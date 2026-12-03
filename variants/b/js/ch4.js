@@ -334,7 +334,7 @@
     },
     *beatHarbour() {
       this.view = 'side'; this.rain = 0;
-      SL.fade(1, 1); yield 1.1;
+      if (this.mob) { SL.fade(1, 1); yield 1.1; } // resumed saves have no overboard scene to fade out of
       this.mobUpdate = dt => { cam.target(0, 1.2, 80); SL.audio && (SL.audio.wind(0.1, 0.2), SL.audio.sea(0.3)); };
       this.mobDraw = c => {
         A.sky(c, ['#2b2f4a', '#6b5a7a', '#d28f78']);

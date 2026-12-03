@@ -9,6 +9,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [01:00 CST] Check-in: builders running; snapshot committed.
 - [02:00 CST] Check-in: builders still running; snapshot committed.
 - C finished: NIGHT EXCHANGE (1958 switchboard), 9 nights, 5 endings, ~56 min est, smoke+selftest pass.
+- B finished: SLACK (father/daughter rope story, kite/belay/swim/sail/...), 10 chapters, 4 endings, ~50 min est, smoke+selftest pass.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

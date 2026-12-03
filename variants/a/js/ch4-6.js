@@ -403,8 +403,9 @@
     yield fsay('I see him. Hold it there.', '·');
     G.hint('Keep the light on Tobi so Father can reach him');
     // Father steers toward the light only while Tobi is lit
-    let prog = 0, litTime = 0; const need = G.settings.patient ? 10 : 13;
+    let prog = 0, litTime = 0, pt = 0; const need = G.settings.patient ? 10 : 13;
     while (prog < 1) {
+      pt += G.dt; if (pt > 50 && !refused) { refused = true; G.hint(null); say('maren', 'It doesn\u2019t matter what I do now. My arms remember it the way it happened.', { wait: false }); }
       if (boy.lit > 0.5) { prog += G.dt / need; litTime += G.dt; }
       father.moveTo = null; father.x = L.lerp(chan[0], boy.x - 6, prog); father.z = L.lerp(chan[1], boy.z + 8, prog); father.dirx = 1;
       P.oil = Math.max(0.35, P.oil - G.dt * 0.03);
