@@ -11,3 +11,11 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 2. If variants/{a,b,c}/index.html missing or incomplete -> (re)launch builder agents with docs/BRIEF.md.
 3. When all 3 exist -> evaluate (Playwright smoke + read DESIGN.md), choose/merge into game/index.html.
 4. Commit + push to branch claude/keen-planck-w6in7m after each step.
+5. When game/ is final, put the line `STATUS: DONE` at the top of this file. From then on each
+   scheduled run does an audit round (see "Audit rounds" below) instead of nothing.
+
+## Audit rounds (only after STATUS: DONE)
+Each round: 2 agents audit playability/retention, 2 agents audit+improve story intrigue/depth.
+Reports go in docs/audits/round-N-*.md; edits to game/ are applied one at a time (never two
+agents editing game/ at once), then `node tools/smoke.js game` must pass before commit.
+Log each round here as `- Audit round N: <one-line outcome>`.
