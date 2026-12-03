@@ -57,7 +57,7 @@
       if (face < 0 && !sup) { this.panic += dt * (0.55 + (-face) * 3) / SL.assistK(); this.under += dt; if (Math.random() < dt * 14) SL.emit({ x: this.wx + 0.6, y: this.wy, vx: (Math.random() - 0.5) * 0.3, vy: 0.6, life: 1, size: 0.03 + Math.random() * 0.03, color: 'rgba(220,240,255,0.8)', layer: 1 }); }
       else this.panic = Math.max(0, this.panic - dt * (sup ? 0.8 : 0.35));
       if (!sup && face > 0.02) this.conf = Math.min(1, this.conf + dt * this.learn);
-      if (sup && this.panic < 0.15 && face > -0.05 && this.overCheck) { this.overT += dt; if (this.overT > 1.4) { this.overT = 0; this.overN++; if (this.overN <= 4) { SL.say('wren', ['I had it, Dad!', 'Let GO. I\'m floating!', 'You\'re not even letting me try!', 'Da-ad.'][this.overN - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt held back'); } } }
+      if (sup && !this.forceHold && this.panic < 0.15 && face > -0.05 && this.overCheck) { this.overT += dt; if (this.overT > (this.overN ? 1.4 : 3)) { this.overT = 0; this.overN++; if (this.overN <= 4) { SL.say('wren', ['I had it, Dad!', 'Let GO. I\'m floating!', 'You\'re not even letting me try!', 'Da-ad.'][this.overN - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt held back'); } } }
       else this.overT = Math.max(0, this.overT - dt);
       if (this.panic >= 1 && !this.flail) { this.flail = true; SL.run(this.rescue(), this); }
     },
@@ -166,15 +166,18 @@
       const p = cam.toScreen(this.wx + 0.6, this.wy + 0.55);
       c.save(); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.arc(p[0] + 36, p[1], 12, 0, 6.283); c.stroke();
       c.strokeStyle = this.panic > 0.6 ? '#ff7a5c' : '#bfe3ff'; c.beginPath(); c.arc(p[0] + 36, p[1], 12, -Math.PI / 2, -Math.PI / 2 + (1 - Math.min(1, this.panic)) * 6.283); c.stroke();
+      c.font = 'italic 13px ' + SL.FONT; c.fillStyle = 'rgba(230,240,255,0.8)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('breath', p[0] + 36, p[1] + 28);
       c.restore();
     },
     // ---------- beats ----------
     *beatFloat() {
       this.active = true; this.style = 'back'; this.learn = 0.07; this.overCheck = false; this.showPanic = true; this.camPPM = 120;
+      this.cx = this.wx - 0.3; this.forceHold = true; // Cal holds her through the intro: no near-drowning before the player is told how
       SL.say('narr', 'August. The lake is warm at the edges and cold in the middle.'); yield 2.6;
       SL.say('wren', 'Don\'t let go. Don\'t let go, okay?', { at: () => this.wrenHead() }); yield 2.2;
       SL.say('cal', 'Lie back. Ears in the water. I\'ve got your back.', { at: () => this.calHead() }); yield 2.2;
       SL.hint('HOLD Space — your hand under her back.   Let go — she floats alone.', 10);
+      this.forceHold = false;
       yield 2;
       SL.say('wren', 'Are you still holding?', { at: () => this.wrenHead() });
       this.overCheck = true;

@@ -88,8 +88,8 @@
       else if (this.th < 0.04 && tgt < 0.12) this.crashed = true;
       const T = this.crashed ? 0 : 0.55 * this.va * this.va * (1 - 0.45 * Math.sin(this.th));
       this.T += (T - this.T) * Math.min(1, dt * 10);
-      if (this.T > this.Tsnap) this.over += dt * (1 + (this.T - this.Tsnap) / 10); else this.over = Math.max(0, this.over - dt);
-      if (this.over > 0.5) { this.snapped = true; this.vx = wind * 0.5; this.vy = 1; }
+      if (this.T > this.Tsnap) this.over += dt; else this.over = Math.max(0, this.over - dt * 2); // a fixed ~0.6 s to react once the line turns red
+      if (this.over > 0.6) { this.snapped = true; this.vx = wind * 0.5; this.vy = 1; }
       const px = this.x, py = this.y; this.place();
       this.vx = (this.x - px) / dt; this.vy = (this.y - py) / dt;
     }

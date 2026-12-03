@@ -94,7 +94,13 @@
           o.u -= dt * (hold ? 0.5 : 0.28); // it slides down the line into your hand
           const i = SL.clamp(Math.round(o.u * (n - 1)), 0, n - 1);
           o.x = SL.damp(o.x, L.x[i], 10, dt); o.y = SL.damp(o.y, L.y[i] + 0.15, 10, dt);
-          if (o.u <= 0.02) { o.kept = true; this.keep(o); }
+          if (o.u <= 0.02 && this.kept.length < 3) { o.kept = true; this.keep(o); }
+          else if (o.u <= 0.02) { // line full: a choice, not first-in-first-out
+            o.u = 0.02;
+            if (o.full == null) { o.full = 1.6; o.hold = 0; SL.hint('Line full — HOLD 1 s to swap it for ' + (NAME[this.kept[0].id] || 'a silence') + '.  Let go to let it pass.', 4); }
+            if (hold) { o.hold += dt; if (o.hold >= 1) { o.kept = true; this.keep(o); } }
+            else { o.hold = 0; o.full -= dt; if (o.full <= 0) { o.caught = false; o.gone = true; SL.whisper('let it pass', () => this.calHead(), '#a9c6ff'); } }
+          }
         }
         o.flash = Math.max(0, (o.flash || 0) - dt);
       }
@@ -170,14 +176,16 @@
       SL.drawParticles(c);
       cam.end(c);
       // the text of each memory, legible near it
-      c.save(); c.font = 'italic 17px ' + SL.FONT; c.textAlign = 'center';
+      c.save(); c.font = 'italic 17px ' + SL.FONT; c.textAlign = 'center'; let tk = 0;
       for (const o of this.motes) if (!o.gone && (o.caught || o.a > 0.5) && o.vis > 0.3) {
-        const p = cam.toScreen(o.x, o.y), txt = o.m.text.length > 52 ? o.m.text.slice(0, 50) + '…' : o.m.text;
+        const p = cam.toScreen(o.x, o.y - (tk++ % 3) * 18 / cam.ppm), txt = o.m.text.length > 52 ? o.m.text.slice(0, 50) + '…' : o.m.text;
         c.fillStyle = o.m.quiet ? `rgba(200,215,255,${(o.caught ? 0.95 : 0.6) * o.vis})` : `rgba(255,240,215,${o.caught ? 0.95 : 0.55})`; c.fillText(txt, SL.clamp(p[0], 230, W - 230), p[1] - 26);
       }
       c.restore();
       // three slots for what the line holds
-      c.save(); for (let i = 0; i < 3; i++) { const x = W / 2 - 40 + i * 40, y = 44; c.strokeStyle = 'rgba(255,230,190,0.5)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.stroke(); const m = this.kept[i]; if (m) { const col = m.quiet || /^q/.test(m.id) ? '#cfe0ff' : '#ffe6b0'; A.glow(c, x, y, 18, col, 0.6, true); c.fillStyle = col; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill(); } } c.restore();
+      c.save(); for (let i = 0; i < 3; i++) { const x = W / 2 - 40 + i * 40, y = 44; c.strokeStyle = 'rgba(255,230,190,0.5)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.stroke(); const m = this.kept[i]; if (m) { const col = m.quiet || /^q/.test(m.id) ? '#cfe0ff' : '#ffe6b0'; A.glow(c, x, y, 18, col, 0.6, true); c.fillStyle = col; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill(); } }
+      if (this.kept.length) { c.font = 'italic 14px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,236,205,0.8)'; c.fillText(this.kept.map(m => NAME[m.id] || 'a silence').join('  ·  '), W / 2, 72); } // what the line holds, by name
+      c.restore();
       this.beach.drawFront(c);
     },
     *wave(n, gaps) {

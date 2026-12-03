@@ -35,8 +35,7 @@
       this.wind.step(dt);
       const w = this.wind.at(0);
       const b = this.boat;
-      const sub = 4; for (let i = 0; i < sub; i++) b.step(dt / sub, w, hold, 1.1);
-      if (this.safe && b.phi > 0.7) { b.phi = 0.7; b.w = Math.min(0, b.w); }
+      const sub = 4; for (let i = 0; i < sub; i++) { b.step(dt / sub, w, hold, 1.1); if (this.safe && b.phi > 0.7) { b.phi = 0.7; b.w = Math.min(0, b.w); } }
       this.dist += b.speed * dt; this.flow += b.speed * dt;
       for (const r of this.rivals) r.d += r.v * dt * (0.9 + 0.2 * SL.noise(SL.time * 0.3 + r.v));
       if (this.palGoal != null) { this.palT = SL.damp(this.palT, this.palGoal, 0.4, dt); this.pal = SL.lerpPal(BRIGHT, SQUALL, this.palT); }
@@ -221,7 +220,9 @@
       this.calling = true; SL.run(this.callLoop(), this);
       yield () => this.dist > this.goal * 0.65;
       this.calling = false; this.gusting = false;
-      // the boom
+      yield () => !this.capsizing; // a capsize in progress finishes before the boom
+      // the boom: scripted, so it can't capsize the boat (that would cost trust and talk over the overboard)
+      this.safe = true;
       this.wind.add(10, 2.5, 1.2);
       SL.say('wren', 'GUST— DAD—', { at: () => this.wrenHead() });
       yield 1.4;
@@ -242,7 +243,7 @@
         yield () => this.throwState === 'landed';
         tries++;
         const miss = this.land - this.mob.x;
-        if (Math.abs(miss) < 1.1 * SL.assistK()) break;
+        if (Math.abs(miss) < (1.1 + 0.4 * (tries - 1)) * SL.assistK()) break; // every miss widens the catch: a few throws, not two dozen
         SL.say('wren', miss > 0 ? 'Short! It\'s SHORT!' : 'Too far! Over me!', { at: () => this.wrenHead() });
         SL.say('cal', ['Again. Again.', 'Come on, come on...', 'Hold on, love!'][tries % 3], { at: () => this.calHead() });
         yield 1.6; this.throwState = 'reel'; yield 1.2;
@@ -313,7 +314,10 @@
       const J = SL.pose.stand(this.cal, this.cx, 0.55 + bob, { lean: throwing ? 0.25 - ch * 0.2 : this.throwState === 'haul' ? 0.35 : 0.1, crouch: this.throwState === 'haul' ? 0.3 : 0.1, hR: throwing ? [this.cx + 0.5 + ch * 0.3, 2.1 + ch * 0.4] : [this.cx - 0.5, 1.8], hL: [this.cx - 0.45, 1.6] });
       this.cal.face = -1; this.cal.draw(c, J);
       if (throwing) { // power arc
-        c.save(); c.lineWidth = 0.05; c.strokeStyle = 'rgba(255,212,138,0.8)'; c.beginPath(); c.arc(this.cx, 1.9, 1.1, Math.PI * 0.55, Math.PI * (0.55 + Math.min(1, ch / 1.5) * 0.6)); c.stroke(); c.restore();
+        c.save(); c.lineWidth = 0.05; c.strokeStyle = 'rgba(255,212,138,0.8)'; c.beginPath(); c.arc(this.cx, 1.9, 1.1, Math.PI * 0.55, Math.PI * (0.55 + Math.min(1, ch / 1.5) * 0.6)); c.stroke();
+        // where the line would land if you let go now: a faint tick on the water
+        const v = 5 + ch * 4.5, vy = v * Math.sin(0.75), lx = this.cx - 0.2 - v * Math.cos(0.75) * (vy + Math.sqrt(vy * vy + 2 * 9.8 * 1.9)) / 9.8;
+        c.strokeStyle = 'rgba(255,212,138,0.55)'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(lx, -0.25); c.lineTo(lx, 0.45); c.stroke(); c.restore();
       }
       // throw rope
       if (this.proj && this.throwState !== 'ready' && this.throwState !== 'charging') A.rope(c, this.throwRope, 0.04, '#e9a23b', '#fff4d0', t);

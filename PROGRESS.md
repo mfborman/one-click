@@ -19,6 +19,8 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - Known nits for audits: bottom caption overlaps the 'progress is saved' line in some chapters; difficulty tuned by bots only.
 - Final round (7am): also publish game/ as a private artifact link (publish_files) for easy play.
 - [04:00 CST] Audit round 1 started (4 auditors).
+- [04:40 CST] Round 1: 4 audit reports in docs/audits; story pass applied (selftest 41/41). Playability fixer running (ch6 soft-lock, ch7 haul, ch1 spool, trust cap, chapter select...).
+- [05:00 CST] Check-in: round 1 playability fixes still running; no new round started. Snapshot committed.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

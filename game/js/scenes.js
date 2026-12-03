@@ -32,10 +32,10 @@
     const save = SL.store.load();
     let menu;
     const F = 2.7; // figures on the sand, scaled up so they carry the frame
-    const kite = new SL.Kite(0, 1.1); kite.len = 22; kite.th = 0.9; kite.place();
+    const kite = new SL.Kite(0, 1.1); kite.maxLen = 24; kite.len = 22; kite.th = 0.9; kite.place();
     const line = new SL.Rope(22), tail = new SL.Rope(9);
     const wind = new SL.Wind(6.2, 3);
-    const beach = SL.Beach(SL.Beach.DUSK);
+    const beach = SL.Beach(SL.Beach.DUSK); beach.noCue = true;
     const cal = A.Person(A.STYLE.cal, { s: F, face: 1 }), wren = A.Person(A.STYLE.wren, { s: 0.6 * F, kid: 1, face: 1 }), isa = A.Person(A.STYLE.isa, { s: 0.96 * F, face: 1 });
     wren.st.hairLen = 3;
     const motes = Array.from({ length: 28 }, (_, i) => ({ x: (i * 173) % W, y: (i * 97) % H, v: 5 + (i * 7) % 12, r: 3 + (i * 5) % 6, ph: i * 1.7 }));
@@ -52,7 +52,14 @@
       if (save) items.push({ label: 'Continue', note: 'Chapter ' + SL.ROMAN[save.chapter] + ' — ' + (save.recap || ''), act: () => start(save) });
       items.push({ label: 'New Game', note: save ? 'begins again (replaces your save)' : 'about 50 minutes · Space only · Esc pauses', act: () => start(SL.newState()) });
       items.push({ label: 'Settings', act: () => { menu = SL.Menu(SL.settingsItems(() => { menu = mainMenu(); })); menu.title = 'Settings'; } });
-      if (SL.debug) items.push({ label: 'Chapter select', act: () => { menu = SL.Menu([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ label: n + '. ' + (SL.chapters[n] ? SL.chapters[n].title : '?'), act: () => { const st = SL.newState(); st.chapter = n; start(st); } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }])); } });
+      const snaps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => SL.store.get('snap' + n, null) && SL.chapters[n]);
+      if (SL.store.get('endings', []).length && snaps.length) items.push({ label: 'Chapter select', note: 'replay a chapter — your choices before it are kept', act: () => {
+        menu = SL.Menu(snaps.map(n => ({ label: SL.ROMAN[n] + '. ' + SL.chapters[n].title, note: SL.chapters[n].sub, act: () => {
+          const st = SL.store.get('snap' + n, null);
+          if (st && st.v === 1 && st.flags && Array.isArray(st.knots)) { st.chapter = n; st.beat = 0; start(st); }
+        } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }]), { rows: 5 }); menu.title = 'Chapter select';
+      } });
+      else if (SL.debug) items.push({ label: 'Chapter select', act: () => { menu = SL.Menu([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ label: n + '. ' + (SL.chapters[n] ? SL.chapters[n].title : '?'), act: () => { const st = SL.newState(); st.chapter = n; start(st); } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }]), { rows: 5 }); } });
       return SL.Menu(items);
     }
     menu = mainMenu();
@@ -61,6 +68,7 @@
       if (Math.random() < dt * 0.12) wind.add(3 + Math.random() * 2, 2 + Math.random() * 2, 3);
       const w = wind.at(0);
       kite.step(dt, w, kite.T > 26 ? false : kite.len > 26);
+      if (kite.th > 0.7) { kite.th = 0.7; kite.place(); } // keep the emblem in frame, just right of the title
       if (kite.snapped || kite.crashed) { kite.snapped = false; kite.crashed = false; kite.len = 20; kite.th = 0.9; }
       line.step(dt, 0, 1.1 * F, kite.x, kite.y - 0.1, kite.len * 1.015, { gravity: 2, wind: 1 });
       tail.step(dt, kite.x, kite.y - 0.85, kite.x + 3, kite.y - 3, 3.2, { gravity: 3, wind: w * 4 });
@@ -111,7 +119,7 @@
       c.font = 'italic 24px ' + SL.FONT; c.fillStyle = '#f6dcc0'; c.fillText('a story told in rope', W / 2, 246);
       // menu on a soft pool of dusk
       const my = menu.title ? 392 : 352, ma = SL.clamp((sc.t - 1.5) / 0.8, 0, 1);
-      c.globalAlpha = ma; pool(c, W / 2, my + menu.items.length * 25 + 4, 980, 140 + menu.items.length * 56, 0.75);
+      c.globalAlpha = ma; pool(c, W / 2, my + menu.rows() * 25 + 4, 980, 140 + menu.rows() * 56, 0.75);
       if (menu.title) { c.font = '30px ' + SL.FONT; c.fillStyle = '#fff3dc'; c.fillText(menu.title, W / 2, my - 44); }
       menu.draw(c, W / 2, my, 50);
       if (save && save.knots && save.knots.length) A.knotCord(c, W / 2, H - 78, save.knots, 1, -1);

@@ -178,19 +178,21 @@
       }
       this.selfT = (this.selfT || 0) - dt;
       if (!this.kicking && ((this.callPending && SL.time >= this.kickAt) || (this.selfT <= 0 && !this.callPending))) {
-        this.kicking = 0.75; this.callPending = false; this.selfT = 2.4 + Math.random() * (SL.state.trust >= 55 ? 0.6 : 2.2);
+        this.kicking = 0.75; this.callPending = false; this.selfT = 2.4 + Math.random() * 0.8; // same rhythm at any trust: a struggling haul shouldn't get fewer kicks
         this.kicks++; SL.tug.fire('wren', false); // she tugs once as she kicks
         SL.audio && SL.audio.thump(0.4); SL.burst(LIP + 0.75, this.wy + 0.3, 8, { color: '#dff2ff', speed: 1, life: 0.6, size: 0.04 });
       }
       if (this.kicking) this.kicking = Math.max(0, this.kicking - dt);
       if (hold) {
         if (this.kicking) { const d = (SL.flag('tugDrop') ? 0.5 : 0.75) * dt; this.wy = Math.min(0, this.wy + d); this.rope.run = (this.rope.run || 0) + d * 3; SL.audio && SL.audio.reel(0.7); this.hauled = (this.hauled || 0) + d; }
+        else if (this.lipFalls >= 2) { this.saw = 0; SL.audio && SL.audio.reel(0); } // the lesson is learnt: dead weight just doesn't move now
         else { this.saw += dt; SL.audio && SL.audio.reel(0); SL.audio && SL.audio.creak(0.8); if (Math.random() < dt * 8) SL.emit({ x: LIP, y: 0.0, vx: 0.4, vy: -0.6, g: 3, life: 0.6, size: 0.03, color: '#ffffff' }); }
       } else { this.saw = Math.max(0, this.saw - dt * 0.4); SL.audio && SL.audio.creak(0.1); }
       if (this.saw > 2.2) { // the lip collapses under the loaded rope
-        this.saw = 0; this.lipFalls++; this.wy -= 0.5; cam.shake(0.4); SL.audio && SL.audio.thump(0.7);
+        this.saw = 0; this.lipFalls++; this.wy = Math.max(this.wy - 0.5, Math.min(this.wy, -3.2)); cam.shake(0.4); SL.audio && SL.audio.thump(0.7);
         for (let i = 0; i < 16; i++) SL.emit({ x: LIP + Math.random() * 0.3, y: 0, vx: Math.random(), vy: -Math.random(), g: 9, life: 1.2, size: 0.05, color: '#eef6fb' });
         SL.say('wren', 'The lip! It\'s breaking off on me!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'you hauled on dead weight');
+        if (this.lipFalls === 2) SL.hint('Pull ONLY when she kicks — feel for it.', 6);
       }
       if (this.wy >= -0.05) this.out = true;
     },

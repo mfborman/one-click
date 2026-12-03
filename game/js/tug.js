@@ -92,7 +92,8 @@
     SL.run((function* () {
       if (o.q) yield T.send(o.q, { lost: o.lost });
       a.t = 0; T.asking = a; T.hudA = 1;
-      yield () => { if (!a.result && a.t >= a.win && parser.t0 == null && !parser.code) a.result = 'silence'; return !!a.result; };
+      // a word in progress gets a grace period, but a rope held down (belaying) can't stall the question forever
+      yield () => { if (!a.result && (a.t >= a.win && parser.t0 == null && !parser.code || a.t >= a.win + 3)) a.result = 'silence'; return !!a.result; };
       if (T.asking === a) T.asking = null;
       if (!o.quiet) {
         const st = F(); (st.tugLog = st.tugLog || []).push({ ch: SL.state.chapter, q: o.q || '', a: a.result });

@@ -165,6 +165,7 @@
   SL.FONT = 'Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif';
   function drawLines(c) {
     let bottomY = H - 70;
+    const placed = SL.gestureActive() ? [{ x: W / 2 - 330, y: 52, w: 660, h: 88 }] : []; // the choice pill, then each anchored caption: no overprinting
     for (const l of lines) {
       const s = SPK[l.who] || SPK.narr, shown = l.text.slice(0, Math.floor(l.t * l.cps));
       const fs = l.small ? 19 : 23;
@@ -177,6 +178,8 @@
       if (a) {
         const p = cam.toScreen(a[0], a[1]);
         x = SL.clamp(p[0] - bw / 2, 16, W - bw - 16); y = SL.clamp(p[1] - bh - 14, 14, H - bh - 90);
+        for (const r of placed) if (x < r.x + r.w && x + bw > r.x && y < r.y + r.h + 6 && y + bh + 6 > r.y) y = r.y - bh - 8 >= 14 ? r.y - bh - 8 : r.y + r.h + 8;
+        placed.push({ x, y, w: bw, h: bh });
       } else { x = W / 2 - bw / 2; y = bottomY - bh; bottomY = y - 8; }
       c.globalAlpha = l.alpha * 0.82; c.fillStyle = 'rgba(12,14,22,0.78)';
       rr(c, x, y, bw, bh, 12); c.fill();
@@ -213,7 +216,7 @@
       c.fillStyle = w.col; c.fillText(w.text, wx, wy);
     }
     c.globalAlpha = 1;
-    if (hint) {
+    if (hint && !paused) {
       hint.t += dt; if (hint.t > hint.dur) hint = null; else {
         const a = Math.min(1, hint.t * 3, (hint.dur - hint.t) * 2.5);
         c.globalAlpha = a * 0.9; c.font = '600 17px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -261,10 +264,10 @@
   }
   function drawGesture(c) {
     const g = gesture; if (!g) return;
-    const a = (g.at && g.at()) || [cam.x, cam.y]; const p = cam.toScreen(a[0], a[1]);
-    const x = SL.clamp(p[0], 160, W - 160), y = SL.clamp(p[1] - (g.dy || 0), 120, H - 140);
+    const x = W / 2, y = 96; // choices always live top-centre, on their own pill (never over a caption)
     const k = g.result ? Math.max(0, 1 - (g.done = (g.done || 0) + 1 / 36)) : 1;
     c.globalAlpha = k;
+    c.fillStyle = 'rgba(10,12,20,0.8)'; rr(c, x - 330, y - 44, 660, 88, 44); c.fill();
     // window timer arc
     const rem = Math.max(0, 1 - g.t / g.win);
     c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,0.18)'; c.beginPath(); c.arc(x, y, 34, 0, 6.283); c.stroke();
@@ -336,12 +339,13 @@
   };
   SL.silences = (from, to) => (SL.state.silence || []).filter(s => s.ch >= (from || 0) && s.ch <= (to || 99));
   SL.adj = function (d, text, at) {
+    const d0 = d; if (text) d = SL.capRepeat(SL.ledger().notes[text], d);
     const out = SL.adjust(SL.state, d), F = SL.state.flags;
     if ((d.freedom || 0) < 0) F.heldBack = (F.heldBack || 0) + 1; // quoted back in ch5
     if ((d.trust || 0) < 0) F.dropped = (F.dropped || 0) + 1;
     if ((d.trust || 0) > 0) F.there = (F.there || 0) + 1;
     if (text) { const N = SL.ledger().notes, q = N[text] || (N[text] = { n: 0, s: 0 }); q.n++; q.s += (d.trust || 0) + (d.freedom || 0); }
-    if (text && at) SL.whisper(text, at, (d.trust || 0) + (d.freedom || 0) >= 0 ? '#ffd9b0' : '#a9c6ff');
+    if (text && at) SL.whisper(text, at, (d0.trust || 0) + (d0.freedom || 0) >= 0 ? '#ffd9b0' : '#a9c6ff');
     if (SL.audio) SL.audio.feel((d.trust || 0) + (d.freedom || 0));
     return out;
   };
@@ -354,7 +358,7 @@
     SL.clearLines(); SL.killTasks(); P.length = 0; gesture = null; hint = null;
     SL.timeScale = 1; cam.trauma = 0; logShow = null;
     if (SL.audio) { SL.audio.heart(0); SL.audio.creak(0); SL.audio.reel(0); }
-    if (beat === 0) SL.state.cur = null;
+    if (beat === 0) { SL.state.cur = null; SL.store.set('snap' + n, SL.state); } // chapter select after the credits replays from here
     SL.ledger();
     self.setup(beat);
     SL.checkpoint(beat);
@@ -534,8 +538,9 @@
     }
     c.restore();
     if (!L.closing && L.t > 0.8) {
-      c.globalAlpha = 0.55 + 0.25 * Math.sin(L.t * 3); c.fillStyle = '#f4ead8'; c.font = 'italic 16px ' + SL.FONT; c.textAlign = 'center';
-      c.fillText(L.w < L.total ? 'Space — finish the page' : 'Space — close the logbook', W / 2, H - 20); c.globalAlpha = 1;
+      c.fillStyle = 'rgba(10,12,20,0.6)'; rr(c, W / 2 - 130, H - 38, 260, 30, 15); c.fill(); // a pill, like the hints: the way on is always readable
+      c.globalAlpha = 0.65 + 0.25 * Math.sin(L.t * 3); c.fillStyle = '#f4ead8'; c.font = 'italic 16px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(L.w < L.total ? 'Space — finish the page' : 'Space — close the logbook', W / 2, H - 23); c.globalAlpha = 1;
     }
   }
 
@@ -560,10 +565,13 @@
     m.next = () => { m.i = (m.i + 1) % m.items.length; SL.audio && SL.audio.tick(); };
     m.prev = () => { m.i = (m.i + m.items.length - 1) % m.items.length; SL.audio && SL.audio.tick(); };
     m.select = () => { const it = m.items[m.i]; SL.audio && SL.audio.confirm(); it.act && it.act(); };
+    m.rows = () => Math.min(m.o.rows || 99, m.items.length); // long lists scroll around the selection
     m.draw = function (c, x, y, gap) {
       gap = gap || 46;
-      m.items.forEach((it, j) => {
-        const sel = j === m.i, yy = y + j * gap;
+      const n = m.rows(), top = SL.clamp(m.i - (n >> 1), 0, m.items.length - n);
+      if (top > 0 || top + n < m.items.length) { c.font = '15px ' + SL.FONT; c.fillStyle = 'rgba(230,225,215,0.4)'; c.textAlign = 'center'; c.textBaseline = 'middle'; if (top > 0) c.fillText('▲', x, y - gap * 0.6); if (top + n < m.items.length) c.fillText('▼', x, y + (n - 0.45) * gap); }
+      m.items.slice(top, top + n).forEach((it, k) => {
+        const j = top + k, sel = j === m.i, yy = y + k * gap;
         const label = typeof it.label === 'function' ? it.label() : it.label;
         c.font = (sel ? '600 ' : '') + '26px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillStyle = sel ? '#fff3dc' : 'rgba(230,225,215,0.55)';
@@ -576,7 +584,7 @@
         }
       });
       c.font = 'italic 15px ' + SL.FONT; c.fillStyle = 'rgba(230,225,215,0.5)'; c.textAlign = 'center';
-      c.fillText('tap Space: next   ·   hold Space: choose', x, y + m.items.length * gap + 12);
+      c.fillText('tap Space: next   ·   hold Space: choose', x, y + n * gap + 12);
     };
     m.key = function (e) {
       if (e.key === 'ArrowDown') m.next(); else if (e.key === 'ArrowUp') m.prev();
@@ -613,7 +621,7 @@
   SL.isPaused = () => paused;
 
   function drawPause(c) {
-    c.fillStyle = 'rgba(6,8,14,0.72)'; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(6,8,14,0.85)'; c.fillRect(0, 0, W, H);
     c.textAlign = 'center'; c.fillStyle = '#fff3dc'; c.font = '44px ' + SL.FONT; c.fillText(pauseMenu.title || 'Paused', W / 2, 150);
     pauseMenu.draw(c, W / 2, 260, 52);
     if (SL.state.knots.length) SL.art.knotCord(c, W / 2, H - 80, SL.state.knots, 1, -1);
@@ -649,7 +657,8 @@
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     if (SL.scene) SL.scene.draw(ctx, dt);
     if (SL.scene && SL.scene.isTitle) drawEndingHint(ctx);
-    drawLines(ctx); drawGesture(ctx); drawKnotShow(ctx, paused ? 0 : dt); drawOverlay(ctx, paused ? 0 : dt); drawLogbook(ctx, paused ? 0 : dt);
+    if (!paused) { drawLines(ctx); drawGesture(ctx); } // nothing shows through the pause menu
+    drawKnotShow(ctx, paused ? 0 : dt); drawOverlay(ctx, paused ? 0 : dt); drawLogbook(ctx, paused ? 0 : dt);
     if (paused && pauseMenu) drawPause(ctx);
     if (SL.debug) {
       ctx.setTransform(scaleK, 0, 0, scaleK, 0, 0); ctx.globalAlpha = 1;

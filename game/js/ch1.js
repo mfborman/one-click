@@ -35,6 +35,12 @@
         const y0 = hz + 2, h = gy - hz - 4;
         c.beginPath(); c.moveTo(x0, y0 + h * 0.15); c.quadraticCurveTo((x0 + x1) / 2, y0 - 2, x1, y0 + h * 0.2); c.lineTo(x1 + 30, y0 + h); c.lineTo(x0 - 30, y0 + h); c.closePath(); c.fill();
         if (gust) { c.strokeStyle = A.rgba('#ffffff', 0.35); c.lineWidth = 1.5; for (let k = 0; k < 7; k++) { const yy = y0 + h * (0.25 + k * 0.1), xx = x0 + ((k * 61 + b.t * 120) % Math.max(20, x1 - x0)); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 18, yy); c.stroke(); } }
+        if (gust && e.xf < 0 && !b.noCue) { // approaching: a soft column of wind in the sky too, so the warning reads at any zoom
+          const d = -e.xf / b.wind.speed, ga = 0.1 + 0.15 * SL.clamp((2 - d) / 2, 0, 1), sg = c.createLinearGradient(0, 0, 0, hz);
+          sg.addColorStop(0, A.rgba(P.gust, ga * 0.3)); sg.addColorStop(1, A.rgba(P.gust, ga)); c.fillStyle = sg; c.fillRect(x0, 0, x1 - x0, hz);
+          c.strokeStyle = A.rgba('#ffffff', Math.min(0.5, ga * 1.8)); c.lineWidth = 1.5;
+          for (let k = 0; k < 12; k++) { const yy = 30 + k * (hz - 40) / 12, xx = x0 + ((k * 73 + b.t * 160) % Math.max(20, x1 - x0)); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 22, yy); c.stroke(); }
+        }
       }
       // waves
       c.strokeStyle = A.rgba('#ffffff', 0.3); c.lineWidth = 1.2;
@@ -55,7 +61,7 @@
       // dune grass tufts in the foreground, bending with the wind
       c.strokeStyle = P.grass; c.lineCap = 'round';
       for (let i = 0; i < 26; i++) {
-        const bx = ((i * 97 - cam.x * cam.ppm * 1.25) % (W + 200) + W + 200) % (W + 200) - 100, by = H + 6, h = 40 + (i * 37) % 50;
+        const bx = ((i * 97 - cam.x * cam.ppm * 1.25) % (W + 200) + W + 200) % (W + 200) - 100, by = H + 6, h = (40 + (i * 37) % 50) * (cam.ppm < 25 ? 0.5 : 1); // zoomed out: keep the water band visible
         const bend = (b.w - 4) * 0.045 + Math.sin(b.t * 3 + i) * 0.06 * (b.w / 6);
         c.lineWidth = 2.5;
         for (let k = -2; k <= 2; k++) { c.beginPath(); c.moveTo(bx + k * 4, by); c.quadraticCurveTo(bx + k * 6, by - h * 0.6, bx + k * 8 + Math.sin(bend + k * 0.2) * h * 0.8, by - h * Math.cos(bend)); c.stroke(); }
@@ -183,7 +189,7 @@
         }
         this.wx += this.wvx * dt; this.wrun += this.wvx * dt * 4.5;
         // Cal jogs after her
-        const gap = this.wx - 0.7 - this.calX; this.calX += SL.clamp(gap * 2.2, -1, this.holdHer ? 6 : 3.4) * dt; this.calRun = (this.calRun || 0) + Math.abs(gap) * dt * 5;
+        const gap = this.wx - (this.holdHer ? 0.35 : 0.7) - this.calX; this.calX += SL.clamp(gap * (this.holdHer ? 8 : 2.2), -1, this.holdHer ? 6 : 3.4) * dt; // holding closes the gap: 'hold on to her' must be reachable this.calRun = (this.calRun || 0) + Math.abs(gap) * dt * 5;
       } else if (this.carry) {
         this.wx = this.calX; this.wy = 1.25 * (this.fs || 1);
       } else {

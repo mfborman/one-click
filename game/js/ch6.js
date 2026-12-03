@@ -183,11 +183,11 @@
       yield 0.6;
     },
     *roofAsk() {
-      yield 0.6;
-      const a = SL.tug.ask({ q: 'OK?', win: 9, silence: { id: 'tug:6:roof', c: 'Over the roof she tugged OK? and I didn\'t answer. I couldn\'t even see her.', w: 'Over the roof I asked if you were there. Nothing came up the rope.' } });
-      yield () => SL.tug.asking === a || a.result;
-      this.hardT = 3.0; // she asks — then pulls straight into a hard move
+      // a hard move first (the rope trembles), THEN her question: answering promptly must never pull her off
+      this.hardT = 3.0;
       if (!SL.flag('tugTremble')) { SL.flag('tugTremble', true); SL.whisper('the rope trembles — she\'s on a hard move', () => [this.B[0] + 0.6, 2.6], '#a9c6ff'); }
+      yield 3.2;
+      const a = SL.tug.ask({ q: 'OK?', win: 9, silence: { id: 'tug:6:roof', c: 'Over the roof she tugged OK? and I didn\'t answer. I couldn\'t even see her.', w: 'Over the roof I asked if you were there. Nothing came up the rope.' } });
       yield a;
       if (a.result === 'yank') { yield () => !this.body && this.mode === 'climb'; return; }
       if (a.result === 'silence') { this.adjSoft({ trust: -2 }, 'you left her question hanging'); return; }
@@ -258,9 +258,9 @@
       if (b.x > xs) { const imp = Math.abs(b.vx); b.x = xs; b.vx = -b.vx * 0.3; if (imp > 1.2) { cam.shake(imp * 0.1); SL.audio && SL.audio.thump(0.4); } }
       if (b.y < 0.75 && b.x > this.B[0] - 1) { if (b.vy < -2) { this.ledge = true; cam.shake(0.6); SL.audio && SL.audio.thump(1); } b.y = 0.75; b.vy = 0; b.vx *= 0.4; if (!this.caught) { this.caught = 'late'; this.L = Math.hypot(b.x - an[0], b.y - an[1]); } }
       this.minY = Math.min(this.minY, b.y);
-      if (T > 50 && !this.catchFx) { this.catchFx = true; const q = SL.clamp(T / 900, 0.2, 1); cam.shake(0.15 + q * 0.45); SL.hitstop(0.04 + q * 0.06); SL.audio && SL.audio.thump(q); this.calLift = SL.clamp(T / 2000, 0.05, 0.35); if (this.who === 'cal') this.wrenLift = SL.clamp(T / 1500, 0.1, 0.4); }
+      if (T > 50 && !this.catchFx && !this.fallDone) { this.catchFx = true; const q = SL.clamp(T / 900, 0.2, 1); cam.shake(0.15 + q * 0.45); SL.hitstop(0.04 + q * 0.06); SL.audio && SL.audio.thump(q); this.calLift = SL.clamp(T / 2000, 0.05, 0.35); if (this.who === 'cal') this.wrenLift = SL.clamp(T / 1500, 0.1, 0.4); }
       this.fallT += dt;
-      if ((this.fallT > 1.8 && Math.abs(b.vy) < 0.5 && this.caught) || this.fallT > 5) { this.fallDone = true; this.catchFx = false; if (!this.caught) this.caught = 'late'; }
+      if ((this.fallT > 1.8 && Math.abs(b.vy) < 0.5 && this.caught) || this.fallT > 5) { this.fallDone = true; if (!this.caught) this.caught = 'late'; } // catchFx stays set until the next slip(): re-arming it here re-fired the hit-stop forever on a taut rope
     },
 
     // ---------------- Cal seconds ----------------
@@ -328,7 +328,7 @@
       const an = this.anchor, T = b.step(SL.dt, an[0], an[1], this.L, { k: 500, c: 30, drag: 0.3 });
       const xs = this.wall.xs(b.y) - 0.22; if (b.x > xs) { b.x = xs; b.vx = -b.vx * 0.3; }
       if (T > 60 && !this.catchFx) { this.catchFx = true; cam.shake(0.25); SL.hitstop(0.05); SL.audio && SL.audio.thump(0.6); this.wrenLift = 0.3; }
-      if (this.fallT > 1.6 && Math.abs(b.vy) < 0.4) { this.catchFx = false; return true; }
+      if ((this.fallT > 1.6 && Math.abs(b.vy) < 0.4) || this.fallT > 5) { this.catchFx = false; return true; }
       return false;
     },
 
@@ -523,6 +523,7 @@
       SL.fade(1, 1); yield 1.1;
     },
     *beatSecond() {
+      this.atTop = false; // set by the lead: without this the crux and the top fire at the foot of the cliff
       this.who = 'cal'; this.wrenTop = true; this.mode = 'cground'; this.palGoal = 0.5; this.cy = 0.95; this.gi = 0; this.pump = 0;
       SL.fade(0, 1); yield 1;
       SL.say('narr', 'Up top she can\'t hear you either. The rope comes tight in your harness. She\'s got you.'); yield 2.6;

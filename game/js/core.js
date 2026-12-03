@@ -44,6 +44,8 @@
     }
     return out;
   };
+  // a repeated mechanical slip (same ledger note) costs trust only twice per chapter: clumsy hands never decide the ending
+  SL.capRepeat = (note, d) => note && note.n >= 2 && (d.trust || 0) < 0 ? Object.assign({}, d, { trust: 0 }) : d;
   // ending lines: [plain, answered Isa's word on the ridge, left 3+ of her rope questions unanswered]
   const ENDL = {
     team: ['She leads. You follow. The rope runs warm between you.', 'She leads. You follow. Some days the rope still says it: short, short, long.', 'She leads. You follow. You still miss half of what the rope says.'],

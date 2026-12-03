@@ -111,6 +111,39 @@
   let maxW = 0; for (let i = 0; i < 300; i++) { w.step(1 / 60); maxW = Math.max(maxW, w.at(0)); }
   ok(maxW > 10, 'gust arrives');
 
+  // ---------- round 1 playability: a repeated slip stops costing trust after twice per chapter ----------
+  { const st = SL.newState(), note = { n: 0 };
+    for (let i = 0; i < 20; i++) { SL.adjust(st, SL.capRepeat(note, { trust: -3, freedom: -1 })); note.n++; }
+    ok(st.trust === 44 && st.freedom === 30 && SL.capRepeat(note, { trust: 2 }).trust === 2, 'trust cap: 20 identical slips cost -6 trust (freedom and gains untouched)'); }
+
+  // ---------- round 1 playability: chapter logic run in node against stubs ----------
+  if (isNode) {
+    const p = require('path'), I = { down: false, pressed: false, released: false };
+    let hits = 0, hints = [];
+    SL.chapters = {}; SL.time = 0;
+    Object.assign(SL, { W: 1280, H: 720, art: {}, input: I, cam: { shake() {} }, defChapter: (n, d) => { SL.chapters[n] = d; }, hitstop: () => hits++, assistK: () => 1,
+      state: SL.newState(), flag: k => SL.state.flags[k], say() {}, whisper() {}, emit() {}, burst() {}, run() {}, hint: t => hints.push(t), tug: { fire() {} }, adj: d => SL.adjust(SL.state, d) });
+    global.window = { SL };
+    for (const n of [6, 7, 9]) require(p.join(__dirname, 'js/ch' + n + '.js'));
+    // ch6: the fall timeout lands while the rope is taut (T >> 50); hit-stop makes dt 0 from then on
+    const c6 = Object.assign(Object.create(SL.chapters[6]), { bolts: [], B: [0, 1], wall: { xs: () => 5 }, who: 'wren', fAnchor: [0, 10], L: 2, bit: true, caught: 'hard', catchFx: false, fallDone: false, fallT: 5.01, minY: 9 });
+    c6.body = new SL.Body(0, 7.5);
+    for (let i = 0; i < 30; i++) c6.fallStep(0, false); // dt 0: the frames inside a hit-stop
+    ok(hits === 1 && c6.fallDone, 'ch6: a fall that times out on a taut rope fires one hit-stop, not one per frame (soft-lock)');
+    // ch7: always holding the haul rope still gets her out; the lip stops collapsing after two lessons
+    const c7 = Object.assign(Object.create(SL.chapters[7]), { wy: -2.5, saw: 0, lipFalls: 0, kicks: 0, swing: 0, rope: {} });
+    SL.state.trust = 30; I.down = true; let minWy = 0, t7 = 0;
+    for (; t7 < 120 && !c7.out; t7 += 1 / 60) { SL.time += 1 / 60; c7.haulStep(1 / 60, true); minWy = Math.min(minWy, c7.wy); }
+    ok(c7.out && c7.lipFalls <= 2 && minWy >= -3.2 && SL.state.trust >= 26 && hints.some(h => /ONLY when she kicks/.test(h)), 'ch7: always-hold haul gets out (no sinking, <= 2 lip falls, rule taught)');
+    // ch9: never pressing after the cornice still lets go — but only after a hint and 3 s, not 1.35 s
+    I.down = false; hints = [];
+    const c9 = Object.assign(Object.create(SL.chapters[9]), { fallT: 0, upT: 0, drag: 0, ropeCut: 0, jumped: false, pressedSince: false, c2x: -0.9, c2y: 0 });
+    c9.body = new SL.Body(1, -1); let t9 = 0;
+    for (; !c9.jumped && t9 < 20; t9 += 1 / 60) c9.fallStep(1 / 60, false);
+    ok(c9.jumped && t9 > 3 && hints.some(h => /let go/.test(h)), 'ch9: the jump is never automatic within 3 s of the fall, and is prompted');
+    delete global.window;
+  }
+
   // ---------- browser-only: chapters ----------
   if (!isNode && SL.chapters) {
     let good = true; for (let n = 1; n <= 10; n++) { const c = SL.chapters[n]; if (!c || !c.beats || !c.beats.length || !c.title) good = false; }

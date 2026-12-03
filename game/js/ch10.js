@@ -50,7 +50,7 @@
       if (this.flying) SL.audio && SL.audio.reel(hold && !this.rig.down ? 0.7 : k.out > 0.3 ? 0.4 : 0);
       // the knot reel: HOLD draws the cord in, one knot at a time
       if (this.reeling) {
-        if (hold) { this.reel = Math.min(this.knots.length, this.reel + dt * 0.3); SL.audio && SL.audio.reel(0.5); }
+        if (hold) { this.reel = Math.min(this.knots.length, this.reel + dt * 0.5); SL.audio && SL.audio.reel(0.5); }
         else SL.audio && SL.audio.reel(0);
         const i = Math.floor(this.reel);
         if (i > (this.shown || 0) && i <= this.knots.length) {
@@ -142,7 +142,7 @@
       if (F.toldTruth === true) m.push({ t: 'Isa\'s cairn. You told her, finally. She put a stone on it for you.' });
       else if (F.toldTruth === false) m.push({ t: 'Isa\'s cairn. "The weather turned. That\'s all." It wasn\'t.', quiet: true });
       m.push({ t: 'Her, asleep on your shoulder, on the walk home. Before the car.' });
-      return m.slice(0, 1).concat(m.slice(1, -1).slice(-12), m.slice(-1));
+      return m.slice(0, 1).concat(m.slice(1, -1).slice(-8), m.slice(-1)); // at most ten: the quiet is the payoff, not a wait
     },
     // ---------- beats ----------
     *beatArrive() {
@@ -203,7 +203,8 @@
           tg.in = inside ? (tg.in || 0) + SL.dt : Math.max(0, (tg.in || 0) - SL.dt * 0.5);
           if (inside && tg.stay && !tg.told) { tg.told = true; SL.say(who, this.hasWren || this.hasKid ? tg.stay : '(' + tg.stay + ')', { at, small }); }
           if (inside && tg.in * SL.assistK() >= (tg.need || 0)) { tg.hit = true; break; }
-          if (SL.time - t0 > 55) break; // tired hands: it is fine not to reach it
+          if (SL.time - t0 > 15 && !tg.grown) { tg.grown = true; tg.r *= 1.4; SL.say(who, this.hasWren || this.hasKid ? 'Nearly! Closer — there!' : '(Nearly! Closer!)', { at, small }); }
+          if (SL.time - t0 > 30) break; // tired hands: it is fine not to reach it
         }
         if (tg.hit) { SL.audio && SL.audio.confirm(); SL.burst(tg.x, tg.y, 30, { color: '#ffe7a0', speed: 4, life: 1.2, size: 0.12, add: true, type: 'glow' }); SL.say(who, got[i], { at, small }); if (this.hasKid) SL.run(this.hop(), this); yield 2.4; tg.gone = tg.kind === 'gull'; }
         else { SL.say(who, this.hasKid ? 'Never mind, Grandad. Next time.' : this.hasWren ? 'Close enough, old man.' : '(Next time.)', { at, small }); yield 2.2; tg.gone = true; }
@@ -284,7 +285,7 @@
       SL.say('narr', 'You sit down on the cold sand. It takes a while.'); yield 1;
       this.sitting = true; SL.audio && SL.audio.step(0.8); yield 2.4;
       const list = this.quietMems();
-      this.quiet = { list, t: 0, per: 6.2 * (SL.settings.assist ? 1.2 : 1), dim: 1, held: 0, heldT: 0 };
+      this.quiet = { list, t: 0, per: 5.0 * (SL.settings.assist ? 1.2 : 1), dim: 1, held: 0, heldT: 0 };
       SL.hint('Don\'t press. Just let them come.', 7);
       SL.audio && (SL.audio.musicLevel(0.55), SL.audio.motif('isa'));
       let nag = 0;

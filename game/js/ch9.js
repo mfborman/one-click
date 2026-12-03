@@ -166,9 +166,10 @@
       const b = this.body; b.step(dt, 0.3, 0.05, this.dragL || (this.dragL = Math.hypot(b.x - 0.3, b.y) + 0.8), { k: 400, c: 30 });
       b.x = Math.max(b.x, -b.y / 1.6 + 0.25);
       if (I.pressed) this.pressedSince = true;
-      // letting go counts once you've grabbed since she fell (or after a beat of not grabbing at all)
-      if (!hold && (this.pressedSince || this.fallT > 1.0)) this.upT += dt; else this.upT = 0;
-      if (this.upT > 0.35 && !this.jumped) { this.jump(); return; }
+      // letting go counts once you've grabbed since she fell (or after a long beat of not grabbing): a deliberate choice, not a misread frame
+      if (this.fallT > 0.6 && !this.pressedSince && !this.hinted) { this.hinted = true; SL.hint('HOLD to dig in — or let go.', 4); }
+      if (!hold && (this.pressedSince || this.fallT > 3.0)) this.upT += dt; else this.upT = 0;
+      if (this.upT > 0.5 && !this.jumped) { this.jump(); return; }
       if (!this.jumped) {
         this.drag = Math.min(1, this.drag + dt * (hold ? 0.09 : 0.25) / SL.assistK());
         this.c2x = SL.lerp(-0.9, -0.12, this.drag); this.c2y = this.face(this.c2x) + 0.1;
