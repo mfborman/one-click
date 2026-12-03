@@ -336,7 +336,7 @@
             SL.flag('cramp', 'late'); this.active = true;
           }
           yield 2.4;
-          this.cramp = false; this.tired = 0; this.conf = 0.55; nearT = -4; // grace to drop back after the rescue
+          this.cramp = false; this.tired = 0; this.conf = 0.55; this.panic = 0; nearT = -4; // grace to drop back after the rescue; panic built while she was held doesn't fire a second rescue
           SL.say('wren', 'It\'s gone. I can do the rest.', { at: () => this.wrenHead() }); yield 1.2;
         }
       }

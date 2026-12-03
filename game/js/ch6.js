@@ -274,14 +274,14 @@
       if (this.mode !== 'csclimb' || this.body || this.event) { this.coil = SL.damp(this.coil, 0, 6, dt); return; }
       const g = this.gaps[this.gi] || 0.7;
       if (hold) {
-        this.coil = Math.min(1.08, this.coil + dt / (1.15 * SL.assistK()));
+        this.coil = Math.min(1.08, this.coil + dt / (1.3 * SL.assistK())); // slow enough that letting go on the 'it fits' tick lands inside the window
         this.pump += dt * (this.coil >= 1 ? 0.22 : 0.07);
         if (!this.wasHeld) SL.audio && SL.audio.step(0.6);
-        if (Math.abs(0.3 + this.coil * 0.95 - (this.gaps[this.gi] || 0.7)) <= 0.15 * SL.assistK() && !this.fitT) { this.fitT = true; SL.audio && SL.audio.tick(); } // the release timing, made audible
+        if (Math.abs(0.3 + this.coil * 0.95 - (this.gaps[this.gi] || 0.7)) <= 0.2 * SL.assistK() && !this.fitT) { this.fitT = true; SL.audio && SL.audio.tick(); } // the release timing, made audible
         this.wasHeld = true;
       } else if (this.wasHeld) {
         this.wasHeld = false; this.fitT = false;
-        const reach = 0.3 + this.coil * 0.95, tol = 0.15 * SL.assistK();
+        const reach = 0.3 + this.coil * 0.95, tol = 0.2 * SL.assistK();
         if (this.coil < 0.2) { // tap: shake out
           const jug = JUGS[this.gi]; this.pump = Math.max(0, this.pump - (jug ? 0.3 : 0.08)); this.shakeT = 0.6;
           if (jug && !this.jugSaid) { this.jugSaid = true; SL.whisper('good hold — shake out', () => this.calHead(), '#ffd9b0'); }

@@ -274,3 +274,31 @@ From `docs/audits/round-3-play-1.md` (first-time feel) and `round-3-play-2.md` (
 - Not done: ch2 rule-hint timing (the teach hint already says "then pause"); ch2 catch has no soft/hard split, so it is unchanged.
 - selftest: +6 checks (tug.js against stubs: real silence, garbled answer, over-long hold, retry after a late fumble, stale HUD,
   Assist timing); each fails on the pre-pass code.
+
+## Try-it tutorials (user playtest: "let me try before it punishes")
+
+Every chapter now teaches each new move as an interactive step before anything can fail or count.
+- **Engine:** `yield* SL.practice({text, nudge, done, need, max, fail})` shows a top-centre panel (live SPACE keycap, the
+  instruction, a progress bar when `need` > 0). The step ends when `done()` has held for `need` s; after 12 s the text swaps to
+  the plainer `nudge` and the border pulses; after `max` s (× Assist) it moves on anyway, so a panel is never a wall. `fail()`
+  ends it early (returns false) so a chapter can say why and offer the step again. `SL.go` clears the panel.
+- **Rule:** while a step is up the move can't hurt: no snap, fall, sink, capsize or score. Mistakes are explained and retried
+  (2–3 tries), then the real section starts from scratch, so practice never uses up the scene's progress.
+- **ch1:** throw (hold), let go (line runs out), hold (reel in, the kite comes down), let go (it climbs); a practice gust with
+  no snap (3 tries, "See the line go red? Hold through a gust and it snaps"); the Wren twist practises hand-on-shoulder, let go,
+  and holding her just before a gust reaches her (2 tries, she can't fall).
+- **ch2:** take in the slack, let go once it's snug, a practice slip (brake hand stops falls at 1 m, 3 tries); lowering and
+  a free ledge pass; SAFE/TAKE taught on the panel; first Slack and Take calls each get a panel.
+- **ch3:** hold to support her, let go so she floats, hold again as the breath ring goes red (she can't go under; ring turns
+  red at 40%); dock-wake practice; raft hang back / swim to her. After a cramp, panic built while held can't fire a second rescue.
+- **ch4:** rigging, a no-capsize gust, Trim!/Ease! calls, overboard (3 free throws, bright marker, haul practice).
+- **ch5:** take the rope; pull, give, and quiet on a rope that can't snap.
+- **ch6:** lead belay feed / take in / clip / a slow-motion test fall; seconding coil and reach (window 1.3 s, ±0.2 × Assist)
+  and shake-out.
+- **ch7:** walk, brace, a practice jump; arrest and haul practice.
+- **ch8:** dip and climb, first lantern and the pale lantern with retries, the full-line panel, a practice gust before the squall.
+- **ch9:** walk/brace with a practice gust (no stumble, storm clock paused); spindrift telegraphs upwind; lowering practice;
+  the counterweight's first two turns can't slip.
+- **ch10:** launch, let go, dive and climb, knot the cord, the moon-gust hint. The last press is untouched.
+- Side effects: a slow first-timer in ch4 now usually earns "You got me" (+6 trust) since practice throws add no cold.
+- Not verified: Assist mode with the new steps; real human feel (bots follow the panel at 400 ms).
