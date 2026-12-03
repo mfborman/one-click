@@ -63,7 +63,7 @@
     *stormAsk() {
       const a = SL.tug.ask({ q: 'OK?', win: 11, accept: ['SAFE', 'OK?', 'HERE', 'COMING'], lost: () => this.gusting(), silence: { id: 'tug:9:storm', c: 'In the storm she tugged OK? along the ridge. I kept walking.', w: 'On the ridge I tugged OK? and you just kept walking.' } });
       yield a;
-      if (a.result === 'silence') this.adjSoft({ trust: -2 }, 'you left her question hanging');
+      if (a.result === 'silence') { if (!a.tried) this.adjSoft({ trust: -2 }, 'you left her question hanging'); }
       else if (a.result !== 'yank') { this.adjSoft({ trust: 2 }, 'you answered her on the rope'); yield 0.6; yield SL.tug.send('SAFE'); }
     },
     *rockStep() { // she climbs over a rock tower: a tug now pulls her off it
@@ -207,17 +207,22 @@
         this.c2x = Math.max(h.cx, -3.2); this.c2y = h.cy;
       }
       if (this.cw) {
-        const c = this.cw;
+        const c = this.cw, last = c.n >= 8, need = last ? 1.9 : 1.3 + c.n * 0.04; // the top is the hardest: turns slow, slips come sooner
         if (c.sig && !c.sig.done) { /* her tugs are still coming up the rope */ }
         else if (c.turn === 'wren') { // she climbs: you must be the weight
-          if (hold) { c.p += dt / 1.3; this.w2y = Math.min(-0.25, this.w2y + dt * 0.45); }
-          else { c.slip += dt; if (c.slip > 0.5) { c.slip = -1; this.w2y = Math.max(this.w2y - 0.3, -2.4); SL.say('wren', 'Hold still! I\'m sliding!', { at: () => this.wrenHead() }); this.cwSlips++; cam.shake(0.2); } }
+          if (hold) { c.p += dt / need; this.w2y = Math.min(-0.25, this.w2y + dt * 0.45); SL.audio && SL.audio.creak(0.35 + c.n * 0.05); } // her whole weight in your fists, heavier toward the top
+          else { SL.audio && SL.audio.creak(0); c.slip += dt; if (c.slip > (last ? 0.3 : 0.5)) { c.slip = -1; this.w2y = Math.max(this.w2y - 0.3, -2.4); SL.say('wren', ['Hold still! I\'m sliding!', 'Dad! Weight! Be my weight!', 'I\'m slipping — HOLD!'][this.cwSlips % 3], { at: () => this.wrenHead() }); this.cwSlips++; cam.shake(0.2); } }
         } else { // you climb: release lets the rope run up over the crest with you
-          if (!hold) { c.p += dt / 1.3; this.c2y = Math.min(-0.25, this.c2y + dt * 0.55); this.cph += dt * 6; }
+          if (!hold) { c.p += dt / need; this.c2y = Math.min(-0.25, this.c2y + dt * 0.55); this.cph += dt * 6; }
           else { c.wait += dt; if (c.wait > 2.5) { c.wait = -3; SL.say('wren', 'Dad, climb! Let it run!', { at: () => this.wrenHead() }); } }
         }
         this.c2x = Math.min(-0.15, this.c2y / 1.25 - 0.15); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3);
-        if (c.p >= 1) { c.p = 0; c.n++; c.turn = c.turn === 'wren' ? 'cal' : 'wren'; SL.audio && SL.audio.note(c.n + 2); c.sig = SL.tug.send(c.turn === 'wren' ? 'TAKE' : 'SLACK'); }
+        if (c.p >= 1) {
+          c.p = 0; c.n++; c.turn = c.turn === 'wren' ? 'cal' : 'wren'; SL.audio && (SL.audio.note(c.n + 2), SL.audio.creak(0)); c.sig = SL.tug.send(c.turn === 'wren' ? 'TAKE' : 'SLACK');
+          cam.shake(0.1 + c.n * 0.012); SL.burst(0, 0.12, 8 + c.n, { color: '#f2f7fb', speed: 1.4, life: 0.7, size: 0.05, g: 3 }); // the rope running over the crest throws spindrift
+          if (c.n === 4) { SL.audio && SL.audio.whoosh(0.8); SL.say('narr', 'A gust tears over the crest. The rope hums between you.'); }
+          if (c.n === 8) SL.say('wren', 'Last bit! Don\'t you dare let go!', { at: () => this.wrenHead() });
+        }
         if (this.w2y >= -0.3 && this.c2y >= -0.3) this.cwDone = true;
       }
     },
@@ -237,7 +242,7 @@
       let ht = 0, lastN = 0; // stuck on a turn for 15 s: say the rule again
       yield () => { if (this.cw.n !== lastN) { lastN = this.cw.n; ht = 0; } else if ((ht += SL.dt) > 15) { ht = 0; SL.hint(this.cw.turn === 'wren' ? 'Her turn — TAKE (— —): HOLD, be her weight.' : 'Your turn — SLACK (· —): RELEASE and climb.', 6); } return this.cwDone || (this.cw.n >= 10); };
       this.cw = null; this.lock = true;
-      SL.audio && SL.audio.bell(5);
+      SL.slowmo(0.5, 1.4); SL.audio && (SL.audio.creak(0), SL.audio.motif('wren'), SL.audio.motif('cal', 1), SL.audio.bell(5)); // the two leitmotifs meet as the hands do
       SL.say('narr', 'Two hands come over the crest at the same moment. Hers and yours.'); yield 3.6;
       this.done9 = true;
     },

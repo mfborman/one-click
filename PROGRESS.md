@@ -27,6 +27,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - Audit round 2: DONE. Story (hook readable after title card, Isa's last page payoff, ch9 plot holes, 12 dialogue edits, no bubble >70 chars) + playability (save-wipe menu bug fixed w/ hold-again-to-overwrite, mid-beat resume no double count, Esc/blur no longer counts as release, tap-only stall timeouts, Slow text fixed, endings now follow play style: hold+answer=Short Rope, let go+answer=Rope Team, hold+silent=Frayed, let go+silent=Free Solo). Full bot runs 44.5-46.7 min; first-timer est. 49-52 min. smoke OK, selftest 54/54, sweep 0 errors.
 - Fixed (main agent): ch9 storm OK? now only accepts SAFE/OK?/HERE/COMING as answers (tug ask `accept` list), so bracing holds that spell TAKE no longer count as answering.
 - [06:35 CST] Audit round 3 started (4 auditors: first-time feel/assist, moment-to-moment fun, endings land, continuity after 2 rounds).
+- [07:00 CST] Final scheduled check-in: round 3 story pass applied (continuity, endings land; release is the last press; selftest 54/54). Round 3 playability fixer running; no new round started.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

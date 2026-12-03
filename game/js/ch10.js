@@ -35,9 +35,12 @@
       const w0 = this.wind.at(0); this.wind.step(dt); this.beach.update(dt, this.wind, w0);
       const hold = I.down && !this.lock;
       this.holding = hold;
+      // the last hold strains: the longer he holds, the harder it pulls; let go and it all goes quiet
+      const strain = this.phase === 'grip' && this.gripT != null && hold ? Math.min(1, this.gripT / 12) : 0;
+      if (this.phase === 'grip') { this.shake = 1.6 + strain * 2; SL.audio && (SL.audio.creak(strain ? 0.3 + strain * 0.5 : 0), SL.audio.heart(strain ? 64 + strain * 40 : 0)); }
       const a = this.anchor(), k = this.rig.kite;
       // old hands: a tremor in the line while he flies it himself
-      const w = w0 + (this.flying ? SL.noise(SL.time * 6) * 1.1 * this.shake : 0);
+      const w = w0 + (this.flying ? SL.noise(SL.time * 6) * 1.1 * this.shake : 0) + strain * (2 + 1.5 * SL.noise(SL.time * 3));
       if (!this.free) {
         this.rig.update(dt, w, this.flying ? hold : false, a[0] + (this.holder ? 0 : Math.sin(SL.time * 13) * 0.02 * this.shake), a[1]);
       } else { // the kite goes free: it rises and drifts away with its line
@@ -69,11 +72,11 @@
       this.fs = SL.damp(this.fs || 1, SL.clamp(42 / cam.ppm, 1, 2.4), 3, dt);
       this.cal.s = 0.97 * this.fs; this.wren.s = 0.98 * this.fs; this.kid.s = 0.58 * this.fs;
       this.cal.wind = this.wren.wind = this.kid.wind = w0;
-      SL.audio && SL.audio.wind(0.2 + w0 / 24, w0 / 14);
+      SL.audio && SL.audio.wind(0.2 + w0 / 24 + strain * 0.3, w0 / 14 + strain * 0.4);
       const kx = this.rig.down ? this.rig.gx : k.x, ky = this.rig.down ? 2 : k.y;
       let tx = kx, ty = ky; const lt = this.targets[this.done]; if (this.flying && lt && !lt.hit) { tx = Math.max(tx, lt.x + lt.r); ty = Math.max(ty, lt.y + lt.r); }
       const minX = Math.min(this.calX, this.wrenX) - 2.5, maxX = Math.max(tx, this.kidX) + 3;
-      const ppm = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.8 / (ty + 4)), 12, 70);
+      const ppm = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.8 / (ty + 4)), 12, 70) * (1 + strain * 0.12); // a slow push-in while he holds
       cam.target((minX + maxX) / 2, Math.max(H / 2 / ppm - (this.phase === 'letgo' || this.phase === 'grip' ? 4.5 : 1.6), ty / 2 + 1), ppm);
     },
     *relaunch() {
@@ -350,12 +353,15 @@
       let nudged = 0;
       yield () => {
         this.gripT += SL.dt;
-        if (this.gripT > 6 && nudged === 0) { nudged = 1; SL.say('wren', this.hasWren ? 'Let it go, Dad. Give it string.' : '(Let it GO, Dad! Give it string!)', { at: () => this.hasWren ? this.wrenHead() : null, small: !this.hasWren }); }
+        if (this.gripT > 3 && nudged === 0 && (this.hasKid || this.hasWren)) { nudged = 0.5; SL.say(this.hasKid ? 'isa' : 'wren', this.hasKid ? 'It\'s pulling, Grandad! It wants to go!' : 'Feel that? It wants to go.', { at: () => this.hasKid ? this.kidHead() : this.wrenHead(), small: true }); }
+        if (this.gripT > 6 && nudged < 1) { nudged = 1; SL.say('wren', this.hasWren ? 'Let it go, Dad. Give it string.' : '(Let it GO, Dad! Give it string!)', { at: () => this.hasWren ? this.wrenHead() : null, small: !this.hasWren }); }
         if (this.gripT > 14 && nudged === 1) { nudged = 2; SL.say('isa', 'When one falls, the other jumps.', { at: () => [this.calX - 1.2, 3.2 * (this.fs || 1)] }); }
         return !I.down;
       };
-      SL.audio && (SL.audio.motif('isa'), SL.audio.bell(7));
-      this.lock = true;
+      this.lock = true; // the release: the strain drops away at once, the kite leaps
+      SL.audio && (SL.audio.creak(0), SL.audio.heart(0), SL.audio.whoosh(0.7), SL.audio.motif('isa'), SL.audio.bell(7));
+      SL.slowmo(0.5, 1.6); cam.shake(0.15);
+      SL.burst(this.anchor()[0], this.anchor()[1], 14, { color: '#fff4dc', speed: 1.2, life: 1.1, size: 0.05, g: -1 });
       if (this.hasKid) { this.holder = 'kid'; SL.say('isa', 'I\'m flying it! Grandad, I\'m FLYING it!', { at: () => this.kidHead() }); yield* this.hop(); yield 2.2; SL.say('wren', e === 'team' ? 'Higher than the house, Isa!' : 'Not too high, love!', { at: () => this.wrenHead() }); yield 2.6; }
       else if (this.hasWren) { this.holder = 'wren'; SL.say('wren', 'Got it. I\'ve got it, Dad.', { at: () => this.wrenHead() }); yield 3; }
       else { this.free = true; SL.say('narr', 'The kite goes up and up, line and all, toward her mountains. Then not even that.'); yield 5; }
@@ -364,7 +370,7 @@
       if (SL.flag('tugHere') && this.hasWren) { SL.say('narr', 'Wren finds your empty hand. Squeezes. Short, short, long.'); yield 3.2; SL.say('cal', 'Here.', { at: () => this.calHead() }); yield 2.4; }
       if (SL.flag('kept') && SL.flag('kept').includes('laugh')) { SL.say('narr', 'Somewhere up there, Isa is laughing into the wind.'); yield 3.6; }
       SL.state.flags.ending = e;
-      const fin = { team: SL.flag('oldPromise') ? 'You told her "not too high" today. Watching her run, you take it back.' : 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: SL.flag('wroteBack') ? 'Your hands are empty. Still, for once. Tonight they\'ll write to her.' : 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
+      const fin = { team: SL.flag('oldPromise') ? 'You told her "not too high" today. Watching her run, you take it back.' : 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you watch her hold it.', frayed: SL.flag('wroteBack') ? 'Your hands are empty. Still, for once. Tonight they\'ll write to her.' : 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
       SL.say('narr', fin); yield 4.6;
       SL.knot(SL.state, 10, e === 'frayed' ? 'frayed' : 'gold', e === 'frayed' ? 'No knot — the line ran out' : this.gripT > 14 ? 'Slipped knot — held to the last, then let go' : this.gripT < 3 ? 'Slipped knot — let go when asked' : 'Slipped knot — let go');
     },

@@ -190,7 +190,7 @@
       const a = SL.tug.ask({ q: 'OK?', win: 9, silence: { id: 'tug:6:roof', c: 'Over the roof she tugged OK? and I didn\'t answer. I couldn\'t even see her.', w: 'Over the roof I asked if you were there. Nothing came up the rope.' } });
       yield a;
       if (a.result === 'yank') { yield () => !this.body && this.mode === 'climb'; return; }
-      if (a.result === 'silence') { this.adjSoft({ trust: -2 }, 'you left her question hanging'); return; }
+      if (a.result === 'silence') { if (!a.tried) this.adjSoft({ trust: -2 }, 'you left her question hanging'); return; } // tried: a fumble, not a silence
       this.adjSoft({ trust: 2 }, 'you answered her on the rope');
       yield 1; yield SL.tug.send(a.result === 'TAKE' ? 'OK?' : 'SAFE'); // TAKE from below reads as "are YOU okay?"
     },
@@ -258,7 +258,12 @@
       if (b.x > xs) { const imp = Math.abs(b.vx); b.x = xs; b.vx = -b.vx * 0.3; if (imp > 1.2) { cam.shake(imp * 0.1); SL.audio && SL.audio.thump(0.4); } }
       if (b.y < 0.75 && b.x > this.B[0] - 1) { if (b.vy < -2) { this.ledge = true; cam.shake(0.6); SL.audio && SL.audio.thump(1); } b.y = 0.75; b.vy = 0; b.vx *= 0.4; if (!this.caught) { this.caught = 'late'; this.L = Math.hypot(b.x - an[0], b.y - an[1]); } }
       this.minY = Math.min(this.minY, b.y);
-      if (T > 50 && !this.catchFx && !this.fallDone) { this.catchFx = true; const q = SL.clamp(T / 900, 0.2, 1); cam.shake(0.15 + q * 0.45); SL.hitstop(0.04 + q * 0.06); SL.audio && SL.audio.thump(q); this.calLift = SL.clamp(T / 2000, 0.05, 0.35); if (this.who === 'cal') this.wrenLift = SL.clamp(T / 1500, 0.1, 0.4); }
+      if (T > 50 && !this.catchFx && !this.fallDone) {
+        this.catchFx = true; const q = SL.clamp(T / 900, 0.2, 1);
+        if (this.caught === 'soft') { // the skilled catch gets its own signature: a float and a bright note, not a smaller jolt
+          SL.slowmo(0.6, 0.45); cam.shake(0.08); SL.audio && (SL.audio.thump(0.25), SL.audio.note(7, 0.06, 1.2), SL.audio.note(11, 0.05, 1.4));
+          SL.burst(b.x, b.y + 0.9, 10, { color: '#ffe6a8', speed: 0.6, life: 0.9, size: 0.045, a: 0.85 });
+        } else { cam.shake(0.15 + q * 0.45); SL.hitstop(0.04 + q * 0.06); SL.audio && SL.audio.thump(q); } this.calLift = SL.clamp(T / 2000, 0.05, 0.35); if (this.who === 'cal') this.wrenLift = SL.clamp(T / 1500, 0.1, 0.4); }
       this.fallT += dt;
       if ((this.fallT > 1.8 && Math.abs(b.vy) < 0.5 && this.caught) || this.fallT > 5) { this.fallDone = true; if (!this.caught) this.caught = 'late'; } // catchFx stays set until the next slip(): re-arming it here re-fired the hit-stop forever on a taut rope
     },

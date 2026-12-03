@@ -320,7 +320,7 @@
         const a = SL.tug.ask({ win: 12, quiet: true });
         yield a; SL.clearHint();
         if (a.result === wd) { this.peek = 2.2; SL.audio && SL.audio.motif('wren', 1); SL.say('wren', done, { at: () => this.wrenHead() }); yield 2.2; return true; }
-        SL.say('wren', a.result === 'silence' ? ['Dad? Did you fall asleep?', 'Daaad. Tug the rope!'][tries % 2] : 'That\'s not ' + wd + ', that\'s ' + a.result + '!', { at: () => this.wrenHead() });
+        SL.say('wren', a.result === 'silence' ? (a.tried ? 'Huh? That was gobbledygook!' : ['Dad? Did you fall asleep?', 'Daaad. Tug the rope!'][tries % 2]) : 'That\'s not ' + wd + ', that\'s ' + a.result + '!', { at: () => this.wrenHead() });
         yield 2; if (tries < 2) { SL.say('cal', line, { at: () => this.calHead() }); yield 2; }
       }
       SL.say('wren', 'You\'re rubbish at this. Mum was probably MUCH better.', { at: () => this.wrenHead() }); yield 2.4;
@@ -335,7 +335,7 @@
       SL.say('wren', 'Rope telephone! I\'m hiding behind the big rock. Don\'t peek!', { at: () => this.wrenHead() });
       this.teleRun = 1.6; yield 2.2;
       this.book = false;
-      SL.tug.begin({ rope: this.tele, onWord: w => { this.peek = 1.5; if (w === 'HERE') SL.say('wren', 'Ooh, the mystery one!', { at: () => this.wrenHead() }); } });
+      SL.tug.begin({ rope: this.tele, coach: true, onWord: w => { this.peek = 1.5; if (w === 'HERE') SL.say('wren', 'Ooh, the mystery one!', { at: () => this.wrenHead() }); } });
       SL.hint('Space is the rope now. Tap = short tug ·   Hold = long tug —   Pause = end of a word.', 7);
       SL.say('cal', 'SAFE is three short tugs. It means: I\'m safe. I\'m fine.', { at: () => this.calHead() }); yield 3.4;
       let ok = 0;
@@ -350,6 +350,7 @@
       SL.hint('OK? (· ·) is a question. Answer it — SAFE means yes.', 8);
       yield q; SL.clearHint();
       if (q.result === 'SAFE') { this.peek = 2; SL.say('wren', 'You\'re SAFE! Good. Me too.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 2 }, 'you answered her on the rope'); }
+      else if (q.result === 'silence' && q.tried) { SL.say('wren', 'Huh? That was gobbledygook! ...I\'ll count it as a yes.', { at: () => this.wrenHead() }); }
       else if (q.result === 'silence') { SL.say('wren', 'DAD. A question ALWAYS gets an answer. That\'s the rule.', { at: () => this.wrenHead() }); yield 2.6; SL.say('cal', 'Who made that rule?', { at: () => this.calHead() }); yield 1.6; SL.say('wren', 'Me. Just now.', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'you left her question hanging'); }
       else { this.peek = 2; SL.say('wren', q.result === 'TAKE' ? 'TAKE? You want a hug? ...Later. I\'m busy.' : q.result + '? That\'s a funny answer. Okay!', { at: () => this.wrenHead() }); this.adjSoft({ trust: 1 }); }
       yield 2.4;
@@ -359,7 +360,7 @@
         yield SL.tug.send(wd);
         const a = SL.tug.ask({ win: 6, quiet: true }); yield a;
         if (a.result === wd) { this.score++; this.peek = 1.2; SL.audio && SL.audio.bell(5 + this.score); SL.whisper(['one!', 'two!', 'three!', 'FOUR!'][this.score - 1], () => this.wrenHead(), '#ffd9b0'); }
-        else SL.say('wren', a.result === 'silence' ? 'Too slow!' : 'Nope! That was ' + wd + '!', { at: () => this.wrenHead() });
+        else SL.say('wren', a.result === 'silence' ? (a.tried ? 'Huh? Gobbledygook!' : 'Too slow!') : 'Nope! That was ' + wd + '!', { at: () => this.wrenHead() });
         yield 0.8;
       }
       SL.flag('ch2code', { taught: ok, score: this.score });

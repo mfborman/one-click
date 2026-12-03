@@ -35,6 +35,10 @@
       this.wind.step(dt);
       const w = this.wind.at(0);
       const b = this.boat;
+      if (!this.gustOn && w > this.wind.base + 3) { // a gust arriving lands: thump of wind, spray off the bow
+        this.gustOn = true; cam.shake(0.12); SL.audio && SL.audio.whoosh(0.5);
+        for (let i = 0; i < 12; i++) SL.emit({ x: BX + 110 + Math.random() * 40, y: BY - 14, vx: 60 + Math.random() * 160, vy: -180 - Math.random() * 160, g: -520, life: 0.7, size: 3.5, color: 'rgba(235,248,255,0.9)', layer: 2 });
+      } else if (this.gustOn && w < this.wind.base + 1) this.gustOn = false;
       const sub = 4; for (let i = 0; i < sub; i++) { b.step(dt / sub, w, hold, 1.1); if (this.safe && b.phi > 0.7) { b.phi = 0.7; b.w = Math.min(0, b.w); } }
       this.dist += b.speed * dt; this.flow += b.speed * dt;
       for (const r of this.rivals) r.d += r.v * dt * (0.9 + 0.2 * SL.noise(SL.time * 0.3 + r.v));
@@ -165,9 +169,10 @@
         let kind = gustSoon ? 'ease' : 'trim';
         if (wrong) kind = kind === 'ease' ? 'trim' : 'ease';
         SL.say('wren', kind === 'ease' ? ['Ease! Ease!', 'Let it out, Dad!', 'EASE!'][n % 3] : ['Trim! Pull it in!', 'Faster! Sheet in!', 'Trim, we\'re slow!'][n % 3], { at: () => this.wrenHead() });
-        let held = 0, tt = 0;
-        while (tt < 1.6) { yield 0; tt += SL.dt; if (I.down) held += SL.dt; }
-        const followed = kind === 'trim' ? held / tt > 0.55 : held / tt < 0.45;
+        // judge 1.6 s of sheet AFTER a reaction lag (the call takes ~0.5 s to read): obeying at 350 ms must count
+        const lag = 0.6 * SL.assistK(); let held = 0, tt = 0;
+        while (tt < lag + 1.6) { yield 0; tt += SL.dt; if (tt > lag && I.down) held += SL.dt; }
+        const followed = kind === 'trim' ? held / 1.6 > 0.55 : held / 1.6 < 0.45;
         yield 1.2;
         const ah2 = this.wind.at(0) > this.wind.base + 2 || this.boat.phi > 0.6;
         const right = kind === 'ease' ? (ah2 || gustSoon) : !gustSoon;

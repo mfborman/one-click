@@ -16,7 +16,7 @@
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d9473f', pants: '#2b3445' }), { s: 0.97, kid: 0, face: 1 });
       this.wren.st.hairLen = 5;
       this.cx = 0; this.wx = 7.5; this.wv = 0; this.wph = 0; this.cph = 0; this.rope = new SL.Rope(32);
-      this.mode = beat === 0 ? 'walk' : beat === 4 ? 'tent' : 'pre'; this.wy = -2.5; this.busyT = 0; this.giveT = 0; SL.tug.reset();
+      this.mode = beat === 0 ? 'walk' : beat === 4 ? 'tent' : 'pre'; this.wy = -2.5; this.busyT = 0; this.giveT = 0; this.tentRope = false; SL.tug.reset();
       this.ev = []; this.drags = 0; this.kicks = 0; this.yanks = 0; this.dragT = 0; this.jumps = 0; this.badJumps = 0;
       this.stam = 1; this.slide = 0; this.depth = 3; this.swing = 0; this.saw = 0; this.lipFalls = 0;
       this.flakes = []; for (let i = 0; i < 80; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 0.5 + Math.random() * 1.5 });
@@ -301,6 +301,10 @@
       c.fillStyle = 'rgba(30,40,60,0.6)'; c.fillText(Math.max(0, LIP - 1.25 - this.cx).toFixed(1) + ' m to the edge', q[0] - 40, q[1] - 40);
       c.restore();
     },
+    tentPath() { // screen-space tent → world points, Cal's bag to Wren's (drawTent is in screen space)
+      const tx = W * 0.5, ty = H * 0.72, w = (sx, sy) => [cam.x + (sx - W / 2 - cam.sx) / cam.ppm, cam.y - (sy - H / 2 - cam.sy) / cam.ppm];
+      return [w(tx - 34, ty + 14), w(tx - 10, ty + 24), w(tx + 16, ty + 24), w(tx + 40, ty + 14)];
+    },
     drawTent(c, t) {
       A.sky(c, ['#050a1c', '#0f1f3f', '#1f3560']);
       // stars
@@ -317,6 +321,7 @@
       c.fillStyle = 'rgba(80,40,20,0.55)';
       c.beginPath(); c.arc(tx - 40, ty - 30, 16, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tx - 40, ty + 5, 26, 32, 0, 0, 6.283); c.fill();
       c.beginPath(); c.arc(tx + 45 + Math.sin(t * 0.8) * 2, ty - 24, 14, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tx + 45, ty + 8, 22, 28, 0, 0, 6.283); c.fill();
+      if (this.tentRope) { const P = this.tentPath().map(p => cam.toScreen(p[0], p[1])); c.strokeStyle = 'rgba(70,35,15,0.7)'; c.lineWidth = 2; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); } // the rope between the bags
       // the journal (a small rectangle in her hands)
       c.fillStyle = 'rgba(60,30,10,0.6)'; c.fillRect(tx + 18, ty - 6, 22, 14);
       c.fillStyle = 'rgba(255,255,255,0.7)'; for (const f of this.flakes) c.fillRect(f.x, f.y, f.s, f.s);
@@ -365,9 +370,9 @@
       SL.say('narr', 'You shout her name into the crevasse. The wind takes it. Nothing comes back.'); yield 3.6;
       SL.tug.begin({ rope: this.rope, risky: () => this.busyT > 0, onYank: () => this.dropAxe() });
       SL.hint('She can\'t hear you. Ask with the rope — OK? is two short tugs:  · ·', 9);
-      let first = null, t = 0; SL.tug.onWord = w => { if (!first) first = w; };
+      let first = null, t = 0; SL.tug.coach = true; SL.tug.onWord = w => { if (!first) first = w; };
       yield () => first || (t += SL.dt) > 9 * SL.assistK();
-      SL.tug.onWord = null; SL.clearHint();
+      SL.tug.onWord = null; SL.tug.coach = false; SL.clearHint();
       if (first) {
         SL.flag('ch7asked', true);
         SL.say('narr', 'You tug ' + first + ' down into the blue. You wait.'); yield 0.8 + (1 - SL.state.trust / 100) * 2.5;
@@ -377,7 +382,8 @@
       } else {
         const q = SL.tug.ask({ q: 'OK?', win: 9, silence: { id: 'tug:7:below', c: 'From the bottom of the crevasse she tugged OK? I didn\'t answer.', w: 'In the crevasse I tugged OK? and the rope just hung there.' } });
         yield q;
-        if (q.result === 'silence') { SL.flag('ch7silent', true); this.adjSoft({ trust: -3 }, 'you left her question hanging'); SL.say('narr', 'The rope goes still. Then, slowly, she starts working anyway. Alone.'); yield 3.4; }
+        if (q.result === 'silence' && q.tried) { SL.say('narr', 'Your tugs come out wrong. She waits, then starts working anyway.'); yield 3; }
+        else if (q.result === 'silence') { SL.flag('ch7silent', true); this.adjSoft({ trust: -3 }, 'you left her question hanging'); SL.say('narr', 'The rope goes still. Then, slowly, she starts working anyway. Alone.'); yield 3.4; }
         else { this.adjSoft({ trust: 1 }, 'you answered her on the rope'); SL.say('narr', 'She asked first. You answered. It will do.'); yield 3; }
       }
       SL.say('narr', 'She\'s rigging prusiks on the rope below you. Ice chips rattle down the walls.'); this.busyT = 4.2; yield 0.5;
@@ -435,6 +441,13 @@
       if (jq.result === 'hold') { SL.say('cal', 'I\'d hold on. I always hold on.'); yield 2.6; SL.say('wren', '...That\'s not what I asked.'); yield 2.8; }
       else { SL.say('narr', 'The wind fills the silence. She doesn\'t ask again.'); yield 3.2; }
       SL.say('wren', SL.flag('ch2here') === false ? 'Short, short, long. You said ask when I\'m older. I\'m nineteen.' : 'Her rope code\'s at the back. And the one with no meaning. Short, short, long.'); yield 3.4;
+      // played, not read: she taps Isa's word on the rope between the sleeping bags, and he may tap it back
+      this.tentRope = true; SL.tug.learn('SAFE', 'OK?', 'TAKE', 'SLACK', 'COMING', 'HERE');
+      SL.tug.begin({ path: () => this.tentPath() });
+      const here = SL.tug.ask({ q: 'HERE', win: 9, quiet: true });
+      yield () => here.t > 0 || here.result; SL.hint('She taps it on the rope between you. Tap it back?   · · —   Or just listen.', 8);
+      yield here; SL.clearHint(); SL.tug.end();
+      if (here.result === 'HERE') { SL.flag('ch7here', true); SL.say('narr', 'Short, short, long, back along the rope. Her hand goes still on it.'); this.adjSoft({ trust: 1 }, 'you tapped Isa\'s word back'); yield 3.2; }
       SL.say('cal', 'It meant "I\'m here." For when we couldn\'t see each other.'); yield 3.4;
       SL.flag('tugHereMeant', true);
       SL.say('wren', SL.flag('ch2here') ? 'You sent it to me once. Behind a rock. I was eight.' : 'That\'s all it meant?'); yield 2.8;

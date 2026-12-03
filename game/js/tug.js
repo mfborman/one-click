@@ -10,14 +10,15 @@
 
   // chapter setup calls this: forget the last scene's rope and listeners
   T.reset = function () {
-    T.on = false; T.rope = null; T.path = null; T.rev = false; T.risky = null; T.onYank = null; T.onWord = null; T.lost = null;
+    T.on = false; T.rope = null; T.path = null; T.rev = false; T.risky = null; T.onYank = null; T.onWord = null; T.lost = null; T.coach = false;
     T.pulses = []; T.out = ''; T.outWord = null; T.outT = 9; T.in = ''; T.inWord = null; T.inT = 9; T.asking = null; T.sending = false;
     T.cardT = 0; T.fresh = {}; T.hitC = 0; T.hitW = 0; T.hudA = 0; T.note = null; T.noteT = 9;
     parser.reset();
   };
   T.reset();
-  // o: {rope: SL.Rope (index 0 = Cal unless rev), path: () => [[x,y]...] Cal→Wren, risky(), onYank(), onWord(w), lost()}
-  T.begin = function (o) { Object.assign(T, { rope: null, path: null, rev: false, risky: null, onYank: null, onWord: null, lost: null }, o); T.on = true; parser.reset(); };
+  // o: {rope: SL.Rope (index 0 = Cal unless rev), path: () => [[x,y]...] Cal→Wren, risky(), onYank(), onWord(w), lost(),
+  //     coach: explain a tug that isn't a word even with no question open (not while belay pulls double as tugs)}
+  T.begin = function (o) { Object.assign(T, { rope: null, path: null, rev: false, risky: null, onYank: null, onWord: null, lost: null, coach: false }, o); T.on = true; parser = SL.TugParser(SL.settings.assist ? { gap: 1.3, max: 2.2 } : null); }; // Assist: longer pauses and holds stay one word
   T.end = function () { T.on = false; parser.reset(); if (T.asking && !T.asking.result) T.asking.result = 'silence'; };
   T.known = () => F().tugWords || [];
   T.learn = function (...ws) {
@@ -88,17 +89,19 @@
   // returns {result}: a known word, 'silence', or 'yank' (you tugged her off mid-move)
   T.ask = function (o) {
     o = o || {};
-    const a = { result: null, q: o.q || null, accept: o.accept || null, t: 0, win: (o.win || 8) * SL.assistK() };
+    const a = { result: null, q: o.q || null, accept: o.accept || null, t: 0, win: (o.win || 8) * SL.assistK(), tried: false };
+    a.win0 = a.win;
     SL.run((function* () {
-      if (o.q) yield T.send(o.q, { lost: o.lost });
+      if (o.q) yield T.send(o.q, { lost: o.lost }); else { T.in = ''; T.inWord = null; } // her old word isn't the question
       a.t = 0; T.asking = a; T.hudA = 1;
       // a word in progress gets a grace period, but a rope held down (belaying) can't stall the question forever
       yield () => { if (!a.result && (a.t >= a.win && parser.t0 == null && !parser.code || a.t >= a.win + 3)) a.result = 'silence'; return !!a.result; };
       if (T.asking === a) T.asking = null;
       if (!o.quiet) {
         const st = F(); (st.tugLog = st.tugLog || []).push({ ch: SL.state.chapter, q: o.q || '', a: a.result });
-        if (a.result !== 'yank') SL.adj({ trust: a.result === 'silence' ? -SL.PRESENCE : SL.PRESENCE }); // being there on the rope is the trust axis of the endings
-        if (a.result === 'silence') {
+        // a fumbled answer (tried, never landed) is neither presence nor a silence: callers see 'silence' + a.tried
+        if (a.result !== 'yank' && !(a.result === 'silence' && a.tried)) SL.adj({ trust: a.result === 'silence' ? -SL.PRESENCE : SL.PRESENCE }); // being there on the rope is the trust axis of the endings
+        if (a.result === 'silence' && !a.tried) {
           st.tugSilence = (st.tugSilence || 0) + 1;
           const s = o.silence || {};
           // gap: a question left hanging, not a kindness (ch5 and ch10 answer gaps differently)
@@ -111,13 +114,24 @@
 
   // ---------- listening ----------
   function down() {
+    if (!parser.code) { T.out = ''; T.outWord = null; } // a new word: don't show the last one as if it's being sent
     parser.down(clock); riskDown = !!(T.risky && T.risky());
     SL.audio && SL.audio.step(0.7);
   }
+  // a try that didn't make a word: say why, and give her question a few more seconds
+  function fumble(msg) {
+    T.say(msg);
+    const a = T.asking; if (!a || a.result) return;
+    a.tried = true; a.win = Math.min(a.win0 + 4, Math.max(a.win, a.t + 3));
+  }
   function up() {
-    const s = parser.up(clock);
+    const h = clock - parser.t0, s = parser.up(clock);
     SL.audio && SL.audio.creak(0);
-    if (s === 'hold') { T.out = ''; return; } // just holding the rope, not talking
+    if (s === 'hold') { // just holding the rope, not talking (a brace in a gust is not a try)
+      T.out = '';
+      if (h < 3.5 && (T.asking || T.coach) && !(T.lost && T.lost())) fumble('too long — that\'s just holding the rope. Let go once it creaks');
+      return;
+    }
     if (!s) return;
     if (riskDown) { yank(); return; } // only a tug that STARTS mid-move pulls her; letting go of a belay pull is not a tug
     const lost = !!(T.lost && T.lost());
@@ -138,12 +152,17 @@
   function word(w) {
     const known = T.known().includes(w.word) ? w.word : null;
     T.outWord = lostWord ? '~' : known || '?'; T.outT = 0; T.out = w.code;
-    if (lostWord) { lostWord = false; T.say('the wind took part of it — she didn\'t get that'); return; }
-    if (!known) { SL.audio && SL.audio.tick(); if (T.asking) T.say((w.code.length > 5 ? '…' : SL.tugGlyphs(w.code)) + '  isn\'t a word in the book'); return; } // belay pulls are just pulls
+    if (lostWord) { lostWord = false; fumble('the wind took part of it — she didn\'t get that'); return; }
+    if (!known) { // belay pulls are just pulls: only explain when she's listening for a word
+      SL.audio && SL.audio.tick();
+      if (T.asking || T.coach) fumble(w.code.length === 1 ? 'the pause ended the word — tug it all in one go' : (w.code.length > 5 ? '…' : SL.tugGlyphs(w.code)) + '  isn\'t a word in the book');
+      return;
+    }
     F().tugN = (F().tugN || 0) + 1;
     const said = F().tugSaid = F().tugSaid || {}; said[known] = (said[known] || 0) + 1;
     SL.audio && SL.audio.note(4, 0.04, 0.9);
     if (T.asking && !T.asking.result && (!T.asking.accept || T.asking.accept.includes(known))) T.asking.result = known; // accept: only these words answer (storm braces spell TAKE by accident)
+    else if (T.asking && !T.asking.result) fumble(known + ' doesn\'t answer ' + (T.asking.q || 'her') + ' — SAFE does');
     else T.onWord && T.onWord(known);
   }
 
@@ -157,7 +176,7 @@
       if (I.released && parser.t0 != null) up();
       if (I.pressed) down();
       if (!I.down && parser.t0 != null) up(); // keyup lost to a blur/pause
-      if (I.down && parser.t0 != null) { const h = clock - parser.t0; SL.audio && SL.audio.creak(h > SL.TUG.dash && h < SL.TUG.max ? 0.5 : 0); }
+      if (I.down && parser.t0 != null) { const h = clock - parser.t0; SL.audio && SL.audio.creak(h > parser.o.dash && h < parser.o.max ? 0.5 : 0); }
       const w = parser.tick(clock, null);
       if (w) word(w);
     }
@@ -201,9 +220,9 @@
     A.glow(c, p[0], p[1], 30 * k, col, 0.6 * k);
   }
   function hud(c) {
-    const a = T.hudA, x = 24, y = 56;
+    const a = T.hudA, x = 24, y = 56, note = T.note && T.noteT < T.noteDur;
     c.save(); c.globalAlpha = a;
-    c.fillStyle = 'rgba(10,12,20,0.55)'; SL.rr(c, x, y, 360, T.on ? 104 : 62, 12); c.fill();
+    c.fillStyle = 'rgba(10,12,20,0.55)'; SL.rr(c, x, y, 360, (T.on ? 104 : 62) + (note ? 30 : 0), 12); c.fill();
     c.textBaseline = 'middle'; c.textAlign = 'left';
     // Wren's row: glyphs as they arrive in your hands, then the word
     c.font = '600 13px ' + SL.FONT; c.fillStyle = CORAL; c.fillText('WREN', x + 14, y + 22);
@@ -230,12 +249,12 @@
       if (wd) { c.font = '600 20px ' + SL.FONT; c.fillStyle = parser.code ? 'rgba(255,212,138,0.55)' : wd === '?' || wd === '~' ? '#a9b4c4' : GOLD; c.fillText('→ ' + wd, x + 86 + gw, y + 72); }
       // hold meter: tap | long | just holding
       c.globalAlpha = a;
-      const bx = x + 74, by = y + 92, bw = 270, D = SL.TUG.dash, M = SL.TUG.max, sc = bw / (M + 0.3);
+      const bx = x + 74, by = y + 92, bw = 270, D = parser.o.dash, M = parser.o.max, sc = bw / (M + 0.3);
       c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(bx, by, D * sc, 4); c.fillStyle = 'rgba(255,212,138,0.25)'; c.fillRect(bx + D * sc, by, (M - D) * sc, 4); c.fillStyle = 'rgba(150,160,175,0.2)'; c.fillRect(bx + M * sc, by, 0.3 * sc, 4);
       if (parser.t0 != null) { const h = clock - parser.t0; c.fillStyle = h < D ? '#ffffff' : h < M ? GOLD : '#8a93a3'; c.fillRect(bx, by - 2, Math.min(h, M + 0.3) * sc, 8); }
-      c.font = 'italic 11px ' + SL.FONT; c.fillStyle = 'rgba(240,230,210,0.6)'; c.fillText('tap ·', bx, by + 13); c.fillText('hold —', bx + D * sc + 4, by + 13); c.fillText('holding', bx + M * sc - 6, by + 13);
+      c.font = 'italic 13px ' + SL.FONT; c.fillStyle = 'rgba(240,230,210,0.8)'; c.fillText('tap ·', bx, by + 13); c.fillText('hold —', bx + D * sc + 4, by + 13); c.fillText('holding', bx + M * sc - 6, by + 13);
     }
-    if (T.note && T.noteT < T.noteDur) { c.globalAlpha = a * SL.clamp((T.noteDur - T.noteT) * 2, 0, 1); c.font = 'italic 15px ' + SL.FONT; c.fillStyle = '#e9e1d2'; c.fillText(T.note, x + 14, y + (T.on ? 122 : 80)); }
+    if (note) { c.globalAlpha = a * SL.clamp((T.noteDur - T.noteT) * 2, 0, 1); c.font = 'italic 15px ' + SL.FONT; c.fillStyle = '#e9e1d2'; c.fillText(T.note, x + 14, y + (T.on ? 122 : 80)); }
     c.restore();
   }
   function card(c) {

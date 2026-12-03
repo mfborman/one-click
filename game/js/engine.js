@@ -221,8 +221,8 @@
       const a = (w.at && w.at()) || [cam.x, cam.y], p = cam.toScreen(a[0], a[1]);
       c.globalAlpha = Math.min(1, w.t * 3) * Math.min(1, (3.2 - w.t) * 1.5);
       c.font = 'italic 18px ' + SL.FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
-      const wx = SL.clamp(p[0] + 26, 10, W - 220), wy = SL.clamp(p[1] + 10 - w.t * 12 + i * 22, 30, H - 60);
-      c.fillStyle = 'rgba(10,12,20,0.45)'; c.fillText(w.text, wx + 1, wy + 1);
+      const tw = c.measureText(w.text).width, wx = SL.clamp(p[0] + 26, 20, W - 20 - tw), wy = SL.clamp(p[1] + 10 - w.t * 12 + i * 30, 30, H - 60);
+      c.fillStyle = 'rgba(10,12,20,0.55)'; rr(c, wx - 10, wy - 14, tw + 20, 28, 14); c.fill(); // readable on snow and sky
       c.fillStyle = w.col; c.fillText(w.text, wx, wy);
     }
     c.globalAlpha = 1;
