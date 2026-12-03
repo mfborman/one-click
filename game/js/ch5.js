@@ -68,7 +68,8 @@
           if (Math.floor(was * 6) !== Math.floor(this.fray * 6)) this.popFibres();
           if (this.fray >= 1) this.snap();
         }
-        SL.audio && (SL.audio.creak(both * 0.9 + this.fray * 0.2), SL.audio.heart(70 + both * 40 + this.fray * 30));
+        // his own pull creaks in his fists even when she goes slack: taking the quiet is audible
+        SL.audio && (SL.audio.creak(Math.max(both * 0.9, this.Fc * 0.45) + this.fray * 0.2), SL.audio.heart(70 + both * 40 + this.fray * 30));
         // lean: back when pulling, dragged forward when losing
         this.lc = SL.damp(this.lc, this.Fc > 0.1 ? -(0.1 + 0.5 * this.Fc) : this.Fw * 0.22, 6, dt);
         this.lw = SL.damp(this.lw, this.Fw > 0.1 ? (0.1 + 0.5 * this.Fw) : -this.Fc * 0.22, 6, dt);
