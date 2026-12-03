@@ -370,9 +370,9 @@
         if (held) { P.fat = Math.min(1, P.fat + dt * (G.settings.patient ? 0.07 : 0.1)); if (P.fat >= 1) { P.forced = 2.2; A.gutter(); G.toast('My arms gave out.', '#f0c8a8'); } }
         else P.fat = Math.max(0, P.fat - dt * 0.2);
         if (P.forced > 0) P.forced -= dt;
-        const tgt = held ? FAR : REST;
-        P.v += ((tgt - P.th) * (held ? 3.2 * (1 - 0.5 * P.fat) : 2.6) - P.v * 1.6) * dt;
-        P.th += P.v * dt; sea.theta = P.th;
+        if (P.auto != null) { P.th = L.smooth(P.th, P.auto, 1.5, dt); P.v = 0; } // memory plays itself
+        else { const tgt = held ? FAR : REST; P.v += ((tgt - P.th) * (held ? 3.2 * (1 - 0.5 * P.fat) : 2.6) - P.v * 1.6) * dt; P.th += P.v * dt; }
+        sea.theta = P.th;
         G.hud.fatigue = P.fat;
       },
     };
@@ -395,7 +395,7 @@
       t += G.dt; boy.seen += boy.lit > 0.5 ? G.dt : 0;
       if (boy.seen > 1.0) found = true;
       if (t > 30 && !refused) { refused = true; G.hint(null); G.flag('memRefused', true); yield say('maren', 'I know. I’ve thought about it too. Leaving him in the dark.'); yield say('maren', 'It wouldn’t have changed anything. Father wasn’t coming back without him.'); G.input.down = false; }
-      if (refused) { P.th = L.smooth(P.th, Math.atan2(boy.x, boy.z), 1.2, G.dt); P.v = 0; }
+      if (refused) P.auto = Math.atan2(boy.x, boy.z);
       yield null;
     }
     G.hint(null);
@@ -409,10 +409,10 @@
       if (boy.lit > 0.5) { prog += G.dt / need; litTime += G.dt; }
       father.moveTo = null; father.x = L.lerp(chan[0], boy.x - 6, prog); father.z = L.lerp(chan[1], boy.z + 8, prog); father.dirx = 1;
       P.oil = Math.max(0.35, P.oil - G.dt * 0.03);
-      if (refused) { P.th = L.smooth(P.th, Math.atan2(boy.x, boy.z), 2, G.dt); }
+      if (refused) P.auto = Math.atan2(boy.x, boy.z);
       yield null;
     }
-    G.hint(null); G.flag('memLit', Math.round(litTime));
+    G.hint(null); G.flag('memLit', Math.round(litTime)); if (refused) P.auto = REST;
     boy.gone = true; father.crew = 2; A.splash(0.3);
     yield fsay('I have him.', '');
     yield 1;
