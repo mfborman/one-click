@@ -6,6 +6,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 ## Status
 - [00:33 CST] Repo initialised. Research starting (research/RESEARCH-1.md passes 1-5, research/RESEARCH-2.md passes 6-10).
 - [00:45 CST] Research done (10 passes). Builders launched in parallel: A=Signal&Navigation (lighthouse), B=Body&Physics (rope/kite/swim), C=Strategy&Scanner (switchboard/radio). Lanes in docs/BRIEF.md.
+- [01:00 CST] Check-in: builders running; snapshot committed.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.
