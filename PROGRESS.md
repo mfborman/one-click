@@ -18,6 +18,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [04:15 CST] M1 (characters/title/credits), M2 (tug code), M3 (logbook, silence ledger, pacing ch1/3/8/10) merged. smoke OK, selftest 34/34, 10-chapter sweep 0 errors, pause menu OK. STATUS: DONE -> hourly runs now do audit rounds.
 - Known nits for audits: bottom caption overlaps the 'progress is saved' line in some chapters; difficulty tuned by bots only.
 - Final round (7am): also publish game/ as a private artifact link (publish_files) for easy play.
+- [04:00 CST] Audit round 1 started (4 auditors).
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.
