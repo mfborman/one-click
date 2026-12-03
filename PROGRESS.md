@@ -25,7 +25,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [05:15 CST] Audit round 2 started early (4 auditors: full-run timing, replay+robustness, hook/seams, dialogue craft).
 - [06:00 CST] Round 2: 4 reports in; story pass applied (selftest 45/45). Playability fixer running (save-wipe menu bug, mid-beat double count, blur-as-release, tap-only stalls, ending balance by play style). No new round started.
 - Audit round 2: DONE. Story (hook readable after title card, Isa's last page payoff, ch9 plot holes, 12 dialogue edits, no bubble >70 chars) + playability (save-wipe menu bug fixed w/ hold-again-to-overwrite, mid-beat resume no double count, Esc/blur no longer counts as release, tap-only stall timeouts, Slow text fixed, endings now follow play style: hold+answer=Short Rope, let go+answer=Rope Team, hold+silent=Frayed, let go+silent=Free Solo). Full bot runs 44.5-46.7 min; first-timer est. 49-52 min. smoke OK, selftest 54/54, sweep 0 errors.
-- Known risk: ch9 storm bracing can be read as a rope answer (tug parse).
+- Fixed (main agent): ch9 storm OK? now only accepts SAFE/OK?/HERE/COMING as answers (tug ask `accept` list), so bracing holds that spell TAKE no longer count as answering.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

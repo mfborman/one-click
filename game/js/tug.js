@@ -88,7 +88,7 @@
   // returns {result}: a known word, 'silence', or 'yank' (you tugged her off mid-move)
   T.ask = function (o) {
     o = o || {};
-    const a = { result: null, q: o.q || null, t: 0, win: (o.win || 8) * SL.assistK() };
+    const a = { result: null, q: o.q || null, accept: o.accept || null, t: 0, win: (o.win || 8) * SL.assistK() };
     SL.run((function* () {
       if (o.q) yield T.send(o.q, { lost: o.lost });
       a.t = 0; T.asking = a; T.hudA = 1;
@@ -143,7 +143,7 @@
     F().tugN = (F().tugN || 0) + 1;
     const said = F().tugSaid = F().tugSaid || {}; said[known] = (said[known] || 0) + 1;
     SL.audio && SL.audio.note(4, 0.04, 0.9);
-    if (T.asking && !T.asking.result) T.asking.result = known;
+    if (T.asking && !T.asking.result && (!T.asking.accept || T.asking.accept.includes(known))) T.asking.result = known; // accept: only these words answer (storm braces spell TAKE by accident)
     else T.onWord && T.onWord(known);
   }
 

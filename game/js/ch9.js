@@ -61,7 +61,7 @@
       yield 0;
     },
     *stormAsk() {
-      const a = SL.tug.ask({ q: 'OK?', win: 11, lost: () => this.gusting(), silence: { id: 'tug:9:storm', c: 'In the storm she tugged OK? along the ridge. I kept walking.', w: 'On the ridge I tugged OK? and you just kept walking.' } });
+      const a = SL.tug.ask({ q: 'OK?', win: 11, accept: ['SAFE', 'OK?', 'HERE', 'COMING'], lost: () => this.gusting(), silence: { id: 'tug:9:storm', c: 'In the storm she tugged OK? along the ridge. I kept walking.', w: 'On the ridge I tugged OK? and you just kept walking.' } });
       yield a;
       if (a.result === 'silence') this.adjSoft({ trust: -2 }, 'you left her question hanging');
       else if (a.result !== 'yank') { this.adjSoft({ trust: 2 }, 'you answered her on the rope'); yield 0.6; yield SL.tug.send('SAFE'); }
