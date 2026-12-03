@@ -219,7 +219,7 @@
     // floor + wall
     const fg = c.createLinearGradient(0, 430, 0, H); fg.addColorStop(0, '#2a2018'); fg.addColorStop(1, '#0c0907');
     c.fillStyle = fg; c.fillRect(0, 430, W, H - 430);
-    c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 2; c.beginPath(); for (let x = -400; x < W + 400; x += 36) { c.moveTo(W / 2 + (x - W / 2) * 0.4, 430); c.lineTo(x, H); } for (let y = 450; y < H; y += 26 + (y - 430) * 0.12) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+    c.strokeStyle = 'rgba(0,0,0,0.22)'; c.lineWidth = 1.5; c.beginPath(); for (let x = -400; x < W + 400; x += 36) { c.moveTo(W / 2 + (x - W / 2) * 0.4, 430); c.lineTo(x, H); } for (let y = 450; y < H; y += 26 + (y - 430) * 0.12) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
     // the lens
     const lx = W / 2, ly = 300;
     c.save();
@@ -233,23 +233,32 @@
     G.glow(c, lx, ly, 40, 'rgba(255,255,240,1)', 0.8);
     // figures on the bench either side
     const gap = 150 + 120 * this.gap;
-    this.figure(c, lx - gap, 600, '#2a2630', '#6b4a38', 1, this.mLean, 0, 0);
-    if (this.tobi) this.figure(c, lx + gap, 600 - this.tStand * 40, '#232c36', '#3a2a1e', -1, this.tLean, this.tTurn, this.tShake);
-    // bench
-    c.fillStyle = '#1a120c'; c.fillRect(lx - gap - 70, 600, 140, 14); c.fillRect(lx + gap - 70, 600, 140, 14);
+    c.fillStyle = '#1a120c'; c.fillRect(lx - gap - 50, 596, 110, 12); c.fillRect(lx + gap - 60, 596, 110, 12);
+    this.figure(c, lx - gap, 600, '#1e1b22', '#4a3226', 1, this.mLean, 0, 0, 'm');
+    if (this.tobi) this.figure(c, lx + gap, 600 - this.tStand * 40, '#1a2028', '#2c3a48', -1, this.tLean, this.tTurn, this.tShake, 't');
   };
-  // seated figure facing the lens (dir 1 = faces right)
-  Room.prototype.figure = function (c, x, y, body, hair, dir, lean, turn, shake) {
-    const sx = shake ? Math.sin(this.t * 40) * shake * 2 : 0;
-    c.save(); c.translate(x + sx, y); c.scale(dir * (1 - turn * 0.25), 1); c.rotate(0.12 * lean - 0.1 * turn);
-    c.fillStyle = body;
-    c.beginPath(); c.moveTo(-22, 0); c.lineTo(-20, -70); c.quadraticCurveTo(0, -84, 20, -72); c.lineTo(26, 0); c.fill();
-    c.fillRect(-20, -6, 56, 14); c.fillRect(26, -6, 12, 52);
-    c.beginPath(); c.arc(4 - turn * 6, -96, 17, 0, TAU); c.fill();
-    c.fillStyle = hair; c.beginPath(); c.arc(0 - turn * 8, -100, 17, Math.PI * 0.85, TAU * 1.02); c.fill();
-    // rim light from the lens
-    c.strokeStyle = 'rgba(255,200,130,0.55)'; c.lineWidth = 3; c.beginPath(); c.arc(4 - turn * 6, -96, 17, -0.9, 0.9); c.stroke();
-    c.beginPath(); c.moveTo(21, -70); c.lineTo(26, -4); c.stroke();
+  // seated figure facing the lens (dir 1 = faces right); dark silhouette, rim-lit by the lens
+  Room.prototype.figure = function (c, x, y, body, hair, dir, lean, turn, shake, who) {
+    const sx = shake ? Math.sin(this.t * 40) * shake * 2 : 0, rim = 'rgba(255,200,130,' + (0.45 + 0.3 * this.glow) + ')';
+    c.save(); c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(x + dir * 14, y + 50, 64, 8, 0, 0, TAU); c.fill(); c.restore();
+    c.save(); c.translate(x + sx, y); c.scale(dir * (1 - turn * 0.25), 1);
+    c.fillStyle = body; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-16, -6); c.lineTo(36, -10); c.lineTo(42, 4); c.lineTo(-14, 10); c.fill(); // thigh
+    c.fillRect(31, -4, 11, 48); c.beginPath(); c.ellipse(42, 46, 12, 4.5, 0, 0, TAU); c.fill(); // shin + boot
+    c.rotate(0.14 * lean - 0.08 * turn);
+    c.beginPath(); c.moveTo(-22, 6); c.quadraticCurveTo(-28, -40, -17, -72); c.quadraticCurveTo(0, -88, 17, -75); c.quadraticCurveTo(25, -40, 22, 6); c.closePath(); c.fill(); // coat
+    c.strokeStyle = body; c.lineWidth = 12; c.beginPath(); c.moveTo(10, -66); c.quadraticCurveTo(22, -34, 36 - lean * 4, -12); c.stroke(); // arm to knee
+    if (who === 'm') { c.fillStyle = '#7a2a24'; c.beginPath(); c.ellipse(4, -80, 15, 6, 0.1, 0, TAU); c.fill(); } // her scarf, the tower's red
+    const hx = 6 - turn * 7, hy = -97;
+    c.fillStyle = body; c.beginPath(); c.arc(hx, hy, 15, 0, TAU); c.fill();
+    c.fillStyle = hair;
+    if (who === 'm') { c.beginPath(); c.arc(hx - 2, hy - 3, 15.5, Math.PI * 0.8, TAU * 1.0); c.fill(); c.beginPath(); c.arc(hx - 15, hy - 4, 7.5, 0, TAU); c.fill(); }
+    else { c.beginPath(); c.ellipse(hx - 1, hy - 7, 17, 11, 0, Math.PI, TAU); c.fill(); c.fillRect(hx - 18, hy - 9, 34, 5); }
+    c.strokeStyle = rim; c.lineWidth = 2.5;
+    c.beginPath(); c.arc(hx, hy, 15, -1.0, 1.0); c.stroke();
+    c.beginPath(); c.moveTo(17, -74); c.quadraticCurveTo(25, -40, 22, 4); c.stroke();
+    c.beginPath(); c.moveTo(16, -62); c.quadraticCurveTo(27, -36, 41 - lean * 4, -14); c.stroke();
+    c.beginPath(); c.moveTo(36, -9); c.lineTo(42, 4); c.lineTo(42, 44); c.stroke();
     c.restore();
   };
   window.RoomScene = Room;

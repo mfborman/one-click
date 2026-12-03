@@ -25,7 +25,7 @@
       talk: { name: 'e_distance', start: 'a', nodes: {
         a: { say: [['thought', 'She went. I let her. It was the hardest thing I ever did on that board, and Mrs. Odell was right: it was a kindness.'],
           ['thought', S.flags.job_offer && !S.flags.job_shaky ? 'In April I took the red stool beside Opal on the Calder toll board. Some nights a girl singer from WCLR calls home to an empty number in the Gap, just to hear it ring, and I put her through anyway.' : 'In April I took work at the mill office. I am good at it. Nobody calls me at three in the morning.'],
-          ['radio', '(the kitchen radio, Saturday night) "…from WCLR Calder City, our newest voice: Miss Adele Calloway."'],
+          ['wclr', '(the kitchen radio, Saturday night) "…from WCLR Calder City, our newest voice: Miss Adele Calloway."'],
           ['dell', '♪ …leave the line open, leave the line open for me.']],
           opts: [{ t: '[Turn it up.]', next: 'b' }, { t: '[Sing along, very quietly.]', next: 'b' }], silence: { next: 'b' }, wait: 12 },
         b: { say: [['thought', 'She writes every week. I answer every letter the day it comes. Nobody hides them. They live in Mama\'s biscuit tin, in the middle of the kitchen table.']], end: true },
@@ -111,7 +111,7 @@
     out.push(S.flags.pruitt_lamp_gift ? 'Walter Pruitt’s son came home at Easter. Martha’s lamp went wherever Hazel went.' : S.stats.pruitt >= 3 ? 'Walter Pruitt bought a clock with a loud tick. He says it keeps him company.' : 'Walter Pruitt never learned the dial. He stopped calling anyone at all.');
     out.push(S.flags.ruth_married ? 'Ruth and Sam Pike had a daughter in Calder City. ' + (S.flags.amos_writes ? 'Amos Hale drove down to see her. He held her for an hour and didn’t say a word.' : 'Her grandfather has not seen her yet.') : S.flags.ruth_escape_plan ? 'Ruth Hale went out the cellar door one Friday in her red coat. The 11:40 waited for her.' : S.flags.gossip_ruth ? 'Ruth Hale is still on the Ridge. Myrtle Greer still answers every ring.' : 'Ruth Hale and Sam Pike are still waiting for the right train.');
     out.push(S.flags.doc_sober ? 'Doc Abernathy has not had a drink since January. He drives himself on Thursdays now.' : (S.flags.nurse_baby || S.flags.nurse_birth || S.flags.nurse_dell) ? 'Nurse Whitlock opened a clinic in the old exchange building. It was Hazel’s idea.' : 'Doc Abernathy still sets out two cups.');
-    out.push(S.stats.town >= 3 ? 'The valley still says “Central” when they pick up the phone. It’s a habit, they say. It isn’t.' : S.stats.town <= -4 ? 'Some in the valley say the night girl listened to everything. Some of them are right.' : 'The valley got used to the dial. It took most of a year.');
+    out.push(S.stats.town >= 3 ? 'The valley still says “Central” when they pick up the phone. It’s a habit, they say. It isn’t.' : S.stats.caught >= 2 ? 'Some in the valley say the night girl listened to everything. Some of them are right.' : S.stats.town <= -4 ? 'Some nights that winter the lamps rang out and nobody came. The valley remembers it the way it remembers weather.' : 'The valley got used to the dial. It took most of a year.');
     out.push(S.flags.odell_covered || S.flags.thanked_odell ? 'Mrs. Odell keeps bees. She has named the queen Hazel.' : 'Mrs. Odell keeps bees, and outlives them, as promised.');
     return out;
   };

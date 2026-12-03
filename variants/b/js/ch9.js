@@ -1,9 +1,398 @@
-// ch9.js — stub (in progress)
+// ch9.js — "Kestrel Ridge": Wren (24) and Cal on Isa's ridge. The climax inverts the verb.
+// Traverse: RELEASE to move, HOLD to brace against gusts (the storm keeps coming).
+// Lowering: HOLD brakes, RELEASE lets her down. Then she falls — and the only way to hold her is to let go and jump.
 (function () {
-  const SL = window.SL;
+  const SL = window.SL, A = SL.art, W = SL.W, H = SL.H, I = SL.input, cam = SL.cam;
+  const GOAL = 58; // metres of ridge to the cairn
+
   SL.defChapter(9, {
-    title: 'Chapter 9', sub: 'in progress',
-    setup() {}, update() {}, draw(c) { SL.art.sky(c, ['#223', '#445']); },
-    beats: [function* () { SL.say('narr', 'This chapter is still being written.'); yield 3; SL.knot(SL.state, 9, 'warm', 'Placeholder'); }],
+    title: 'Kestrel Ridge', sub: 'Wren is twenty-four. Her mother\'s ridge.',
+    music: { root: 57, prog: [[0, 3, 7, 12], [-4, 3, 8, 12], [-2, 2, 5, 10], [-5, 2, 7, 10]], bpm: 66, density: 0.34 },
+    recap: ['Wren is twenty-four. Kestrel Ridge, a storm coming.', 'Isa\'s cairn.', 'Descending the north side. Lowering Wren.', 'Hanging on the ridge.', 'Dawn on the ridge.'],
+    setup(beat) {
+      this.cal = A.Person(Object.assign({}, A.STYLE.cal, { coat: '#c9923e', hair: '#9a948c' }), { s: 1, face: 1 });
+      this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d43f3a', pants: '#26303f' }), { s: 0.98, kid: 0, face: 1 });
+      this.wren.st.hairLen = 5;
+      this.wind = new SL.Wind(5, 77); this.wind.speed = 11;
+      this.cx = 0; this.wx = 6; this.cph = 0; this.wph = 0; this.prog = 0; this.storm = 0; this.brace = 0; this.stumbles = 0; this.overBrace = 0;
+      this.rope = new SL.Rope(24); this.mode = ['traverse', 'cairn', 'lower', 'hang', 'dawn'][beat] || 'traverse';
+      this.plume = []; this.flakes = []; for (let i = 0; i < 140; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 1.6 });
+      this.gustT = 4; this.flash = 0;
+      if (beat >= 1) { this.prog = GOAL; this.cx = GOAL; this.wx = GOAL + 4; this.storm = 0.5; }
+      if (beat >= 2) this.storm = 0.85;
+      if (beat >= 4) this.storm = 0;
+      cam.set(this.cx + 3, 1.5, 60);
+      SL.audio && (SL.audio.wind(0.4, 0.6), SL.audio.sea(0), SL.audio.water(0));
+    },
+    crest(x) { return 0.25 * Math.sin(x * 0.45) + 0.12 * Math.sin(x * 1.7 + 1) + 0.06 * Math.sin(x * 4.3); },
+    calHead() {
+      if (this.mode === 'lower' || this.mode === 'hang' || this.mode === 'alone') return [this.c2x, this.c2y + 0.9];
+      return [this.cx, this.crest(this.cx) + 1.9];
+    },
+    wrenHead() {
+      if (this.mode === 'lower' || this.mode === 'hang' || this.mode === 'alone') return [this.w2x, this.w2y + 0.9];
+      return [this.wx, this.crest(this.wx) + 1.9];
+    },
+    adjSoft(d, text) { SL.adj(d, text, () => this.wrenHead()); },
+    update(dt) {
+      const hold = I.down && !this.lock;
+      this.holding = hold;
+      this.wind.step(dt);
+      this.flash = Math.max(0, this.flash - dt * 3);
+      if (this.storm > 0.6 && Math.random() < dt * 0.08 * this.storm) { this.flash = 1; SL.run(this.thunder(), this); }
+      if (this.mode === 'traverse') this.traverseStep(dt, hold);
+      else if (this.mode === 'lower') this.lowerStep(dt, hold);
+      else if (this.mode === 'fall') this.fallStep(dt, hold);
+      else if (this.mode === 'hang') this.hangStep(dt, hold);
+      // snow
+      const w = this.wind.at(this.cx);
+      for (const f of this.flakes) { f.x += (60 + w * 22) * f.s * dt; f.y += (25 + f.s * 10) * dt; if (f.x > W + 10) { f.x = -10; f.y = Math.random() * H; } if (f.y > H) f.y = -5; }
+      SL.audio && SL.audio.wind(0.25 + w / 20 + this.storm * 0.15, 0.4 + w / 25);
+    },
+    *thunder() { yield 0.4 + Math.random() * 1.2; SL.audio && SL.audio.thump(0.6); cam.shake(0.08); },
+
+    // ---------- traverse ----------
+    traverseStep(dt, hold) {
+      const wNow = this.wind.at(this.cx), gust = wNow > this.wind.base + 3;
+      // gust scheduler: telegraphed by plumes off the crest upwind
+      this.gustT -= dt;
+      if (this.gustT <= 0 && !this.event) { const amp = 7 + Math.random() * 5 + this.storm * 4; this.wind.add(amp, 1.6 + Math.random() * 1.4, 2.4 * SL.assistK(), this.cx); this.gustT = 4.5 + Math.random() * 4 - this.storm * 1.5; }
+      this.brace = SL.damp(this.brace, hold ? 1 : 0, 10, dt);
+      if (!hold && !this.event) {
+        const v = 0.95 * (1 - this.storm * 0.2);
+        this.cx += v * dt; this.cph += dt * 6; this.prog = this.cx;
+        if (gust) { // caught moving in a gust: stagger
+          this.stag = (this.stag || 0) + dt * (wNow - this.wind.base) / 6;
+          if (this.stag > 0.5) { this.stag = -1.2; this.stumbles++; cam.shake(0.5); SL.audio && (SL.audio.thump(0.7), SL.audio.voice('cal', 2)); SL.burst(this.cx, this.crest(this.cx) + 0.2, 14, { color: '#ffffff', speed: 2, life: 0.8, size: 0.05 }); SL.say('wren', ['DAD! Get down when it gusts!', 'Brace! You nearly went over!', 'Dad— please—'][Math.min(2, this.stumbles - 1)], { at: () => this.wrenHead() }); this.adjSoft({ trust: -3 }, 'you nearly went over'); }
+        } else this.stag = Math.max(0, (this.stag || 0) - dt);
+      } else if (hold && !gust && !this.event) {
+        const ah = this.wind.ahead(this.cx);
+        if (!ah || ah.d > 1.8) { this.overBrace += dt; this.storm = Math.min(1, this.storm + dt * 0.012); }
+      }
+      // the storm advances regardless
+      this.storm = Math.min(1, this.storm + dt * 0.0045);
+      // Wren leads at ~5 m ahead, bracing on her own
+      const wg = this.wind.at(this.wx) > this.wind.base + 3;
+      if (!wg && this.wx < this.cx + 5.5) { this.wx += 1.0 * dt; this.wph += dt * 6; }
+      this.wbrace = SL.damp(this.wbrace || 0, wg ? 1 : 0, 8, dt);
+      const a = [this.cx + 0.15, this.crest(this.cx) + 0.95 - this.brace * 0.35], b = [this.wx - 0.12, this.crest(this.wx) + 0.95 - this.wbrace * 0.35];
+      this.rope.step(dt, a[0], a[1], b[0], b[1], 6.2, { floor: x => this.crest(x) + 0.03, wind: wNow * 0.6, damping: 0.96 });
+      // plumes of spindrift lifting off the crest in gusts
+      if (Math.random() < dt * (wNow - 4) * 3) SL.emit({ x: cam.left() + Math.random() * (cam.right() - cam.left()), y: this.crest(this.cx) + Math.random() * 0.5, vx: wNow * 0.8, vy: 0.6 + Math.random(), g: -0.2, drag: 0.6, life: 1.6, size: 0.12 + Math.random() * 0.12, color: 'rgba(255,255,255,0.5)', a: 0.5 });
+      SL.audio && SL.audio.heart(this.storm > 0.7 ? 80 : 0);
+      cam.target((this.cx + this.wx) / 2 + 1, this.crest(this.cx) + 1.4, 62);
+      if (!this.event) for (const e of this.ev || []) if (!e.done && this.cx >= e.x) { e.done = true; SL.say(e.who || 'wren', e.text, { at: () => e.who === 'cal' ? this.calHead() : this.wrenHead() }); break; }
+    },
+
+    // ---------- lowering + the fall (cross-section view) ----------
+    // ridge cross-section: crest at (0,0); south face falls to the left, north face to the right with a cornice
+    face(x) { return x < 0 ? x * 1.25 : -x * 1.6; },
+    lowerStep(dt, hold) {
+      if (this.lock) { this.lv = 0; this.placeLowered(); return; }
+      // Cal sits just south of the crest; the rope runs over the crest to Wren on the north face
+      const v0 = this.lv || 0;
+      this.lv = hold ? Math.max(0, v0 - 6 * dt) : Math.min(1.6, v0 + 1.6 * dt);
+      this.ld += this.lv * dt; SL.audio && SL.audio.reel(this.lv > 0.1 ? this.lv / 1.6 : 0);
+      if (this.lv > 1.3) { this.fast = (this.fast || 0) + dt; if (this.fast > 1.2) { this.fast = -2; SL.say('wren', 'Slower! It\'s icy!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
+      this.placeLowered();
+      if (this.ld >= this.breakAt && !this.stopCall) { this.stopCall = true; this.stopT = 0; SL.say('wren', 'STOP! Hold me here — I\'m checking the snow.', { at: () => this.wrenHead() }); }
+      if (this.stopCall && !this.broke) { this.stopT += dt; this.heldT = hold ? (this.heldT || 0) + dt : 0; if (this.heldT > 1.0 || this.stopT > 5) { this.broke = true; SL.run(this.cornice(), this); } }
+    },
+    placeLowered() {
+      this.c2x = -0.9; this.c2y = this.face(-0.9) + 0.1;
+      const d = this.ld; this.w2x = 0.25 + d * 0.5; this.w2y = this.face(this.w2x) + 0.05 + (this.mode === 'lower' ? 0 : 0);
+    },
+    *cornice() {
+      this.lock = false;
+      SL.say('wren', 'Dad, the snow here is—', { at: () => this.wrenHead() });
+      yield 0.5;
+      // the cornice goes
+      SL.audio && (SL.audio.thump(1), SL.audio.snap(), SL.audio.voice('wren', 4));
+      cam.shake(0.9); SL.hitstop(0.1); SL.slowmo(0.35, 2.2);
+      for (let i = 0; i < 60; i++) SL.emit({ x: this.w2x + Math.random() * 1.5, y: this.w2y + Math.random(), vx: 1 + Math.random() * 2, vy: -Math.random() * 3, g: 9.8, life: 2, size: 0.08 + Math.random() * 0.12, color: '#f2f7fb' });
+      SL.clearHint(); this.mode = 'fall'; this.pressedSince = false; this.fallT = 0; this.drag = 0; this.jumped = false; this.upT = 0; this.ropeCut = 0;
+      this.body = new SL.Body(this.w2x, this.w2y); this.body.vx = 2.5; this.body.vy = 1;
+      if (SL.flag('readJournal')) SL.run(this.echo(), this);
+    },
+    *echo() { yield 1.6; if (this.mode === 'fall') SL.say('isa', 'When one falls, the other jumps.', { at: () => [this.c2x - 1.4, this.c2y + 2.2] }); },
+    fallStep(dt, hold) {
+      this.fallT += dt;
+      // she drags Cal toward the crest. Holding digs in — and gets dragged anyway; the rope saws on the cornice.
+      const b = this.body; b.step(dt, 0.3, 0.05, this.dragL || (this.dragL = Math.hypot(b.x - 0.3, b.y) + 0.8), { k: 400, c: 30 });
+      b.x = Math.max(b.x, -b.y / 1.6 + 0.25);
+      if (I.pressed) this.pressedSince = true;
+      // letting go counts once you've grabbed since she fell (or after a beat of not grabbing at all)
+      if (!hold && (this.pressedSince || this.fallT > 1.0)) this.upT += dt; else this.upT = 0;
+      if (this.upT > 0.35 && !this.jumped) { this.jump(); return; }
+      if (!this.jumped) {
+        this.drag = Math.min(1, this.drag + dt * (hold ? 0.09 : 0.25) / SL.assistK());
+        this.c2x = SL.lerp(-0.9, -0.12, this.drag); this.c2y = this.face(this.c2x) + 0.1;
+        this.ropeCut = Math.min(1, this.ropeCut + dt * (hold ? 0.12 : 0.05));
+        SL.audio && (SL.audio.creak(0.6 + this.drag * 0.4), SL.audio.heart(120));
+        if (Math.random() < dt * 10) SL.emit({ x: 0.15, y: 0.02, vx: 0.5, vy: Math.random(), g: 4, life: 0.5, size: 0.02, color: '#efe3c6' });
+        if (this.fallT > 7.5 * SL.assistK() && this.drag >= 1) this.heldOn();
+      }
+    },
+    jump() {
+      this.jumped = true; this.mode = 'hang'; this.lock = true;
+      SL.audio && (SL.audio.whoosh(1), SL.audio.thump(0.8)); cam.shake(0.6); SL.hitstop(0.1);
+      SL.flag('ridgeJump', true); SL.audio && (SL.audio.heart(0), SL.audio.creak(0));
+      // Cal throws himself off the south side; the rope over the crest catches both
+      this.hb = { cx: this.c2x, cy: this.c2y, vx: -2.6, vy: 1.6 };
+      SL.run(this.afterJump(), this);
+    },
+    heldOn() {
+      this.mode = 'alone'; this.lock = true; this.w2x = this.body.x; this.w2y = this.body.y;
+      SL.flag('ridgeJump', false); SL.audio && (SL.audio.heart(0), SL.audio.creak(0));
+      SL.run(this.aloneSeq(), this);
+    },
+
+    // ---------- counterweight ----------
+    hangStep(dt, hold) {
+      if (this.hb) { // Cal's flight off the south side
+        const h = this.hb; h.vy -= 9.8 * dt; h.cx += h.vx * dt; h.cy += h.vy * dt;
+        if (h.cy < this.cHang) { h.cy = this.cHang; if (!h.landed) { h.landed = true; cam.shake(0.7); SL.audio && SL.audio.thump(1); SL.hitstop(0.12); } h.vx *= 0.3; }
+        this.c2x = Math.max(h.cx, -3.2); this.c2y = h.cy;
+      }
+      if (this.cw) {
+        const c = this.cw;
+        if (c.turn === 'wren') { // she climbs: you must be the weight
+          if (hold) { c.p += dt / 1.3; this.w2y = Math.min(-0.25, this.w2y + dt * 0.45); }
+          else { c.slip += dt; if (c.slip > 0.5) { c.slip = -1; this.w2y -= 0.3; SL.say('wren', 'Hold still! I\'m sliding!', { at: () => this.wrenHead() }); this.cwSlips++; cam.shake(0.2); } }
+        } else { // you climb: release lets the rope run up over the crest with you
+          if (!hold) { c.p += dt / 1.3; this.c2y = Math.min(-0.25, this.c2y + dt * 0.55); this.cph += dt * 6; }
+          else { c.wait += dt; if (c.wait > 2.5) { c.wait = -3; SL.say('wren', 'Dad, climb! Let it run!', { at: () => this.wrenHead() }); } }
+        }
+        this.c2x = Math.min(-0.15, this.c2y / 1.25 - 0.15); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3);
+        if (c.p >= 1) { c.p = 0; c.n++; c.turn = c.turn === 'wren' ? 'cal' : 'wren'; SL.audio && SL.audio.note(c.n + 2); SL.say(c.turn === 'wren' ? 'wren' : 'wren', c.turn === 'wren' ? ['Climbing — be my weight!', 'Me again. Hold!', 'Climbing!'][c.n % 3] : ['Your turn — go!', 'Climb, Dad!', 'Go!'][c.n % 3], { at: () => this.wrenHead() }); }
+        if (this.w2y >= -0.3 && this.c2y >= -0.3) this.cwDone = true;
+      }
+    },
+    *afterJump() {
+      this.cHang = -3.0;
+      yield 1.4;
+      this.hb = null;
+      this.w2x = 1.1; this.w2y = -1.5;
+      SL.say('narr', 'The rope bites into the crest between you. You on the south face, her on the north. Both hanging. Both held.'); yield 4.2;
+      SL.say('wren', 'Dad...? DAD?', { at: () => this.wrenHead() }); yield 2;
+      SL.say('cal', 'I\'m here. Other side. I jumped.', { at: () => this.calHead() }); yield 2.6;
+      SL.say('wren', 'You jumped.', { at: () => this.wrenHead() }); yield 2.2;
+      this.adjSoft({ trust: 6, freedom: 6 }, 'you let go');
+      SL.say('wren', 'Okay. Counterweight. When I climb, you\'re the weight. When you climb, let it run.', { at: () => this.wrenHead() }); yield 4;
+      SL.hint('Her turn: HOLD and be the weight.  Your turn: RELEASE and climb.', 9);
+      this.lock = false; this.cw = { turn: 'wren', p: 0, n: 0, slip: 0, wait: 0 }; this.cwSlips = 0;
+      SL.say('wren', 'Climbing — be my weight!', { at: () => this.wrenHead() });
+      yield () => this.cwDone || (this.cw.n >= 10);
+      this.cw = null; this.lock = true;
+      SL.audio && SL.audio.bell(5);
+      SL.say('narr', 'Two hands come over the crest at the same moment. Hers and yours.'); yield 3.6;
+      this.done9 = true;
+    },
+    *aloneSeq() {
+      SL.say('narr', 'You hold. You hold the way you always have.'); yield 3;
+      SL.audio && SL.audio.snap(); cam.shake(0.4);
+      SL.say('narr', 'At the edge, the axe catches. The rope is half cut through where it ran over the cornice.'); yield 4;
+      SL.say('wren', '...I\'m okay. I\'ve got prusiks. I\'m coming up. Don\'t move. Don\'t pull.', { at: () => this.wrenHead() }); yield 4;
+      for (let t = 0; t < 6; t += SL.dt) { this.w2y = Math.min(-0.3, this.w2y + SL.dt * 0.5); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3); yield 0; }
+      SL.say('narr', 'She climbs out alone, one prusik at a time, past the frayed place in the rope.'); yield 4;
+      SL.say('wren', 'Mum fell here. Didn\'t she. Right here.', { at: () => this.wrenHead() }); yield 3;
+      this.adjSoft({ trust: -2, freedom: -4 }, 'you held on');
+      this.done9 = true;
+    },
+
+    // ---------- drawing ----------
+    draw(c) {
+      const t = SL.time, st = this.storm;
+      const sky = SL.lerpPal({ s: ['#3f6ea8', '#8fb4d6', '#dfe8ee'] }, { s: ['#1b2130', '#3a4152', '#6a6f7c'] }, st).s;
+      A.sky(c, this.mode === 'dawn' ? ['#3a4a7a', '#d79a8a', '#f7d6a8'] : sky);
+      if (this.flash > 0) { c.fillStyle = `rgba(230,235,255,${this.flash * 0.35})`; c.fillRect(0, 0, W, H); }
+      // sea of cloud below + distant peaks
+      const crestView = this.mode === 'traverse' || this.mode === 'cairn' || this.mode === 'dawn';
+      const gy = crestView ? Math.min(H * 0.85, cam.toScreen(0, -2.6)[1]) - 60 : H * 0.66;
+      A.ridge(c, gy - 30, 150, 4.4, cam.x * cam.ppm * 0.04, A.mix('#8ea3c0', '#3a4152', st), { freq: 1.5, sharp: 1 });
+      A.ridge(c, gy + 10, 90, 7.2, cam.x * cam.ppm * 0.08, A.mix('#a9bccf', '#4a5262', st), { freq: 1.1, sharp: 1 });
+      c.fillStyle = A.rgba(A.mix('#eef2f6', '#5a6070', st), 0.85); c.fillRect(0, gy + 60, W, H);
+      for (let i = 0; i < 6; i++) A.cloud(c, ((i * 300 + t * 8) % (W + 400)) - 200, gy + 50 + (i % 3) * 18, 1.4, A.mix('#ffffff', '#6a7080', st), 0.7, i + 90);
+      // storm wall rolling in from the west
+      if (this.mode === 'traverse' || this.mode === 'cairn') { c.fillStyle = A.rgba('#1a1d28', 0.25 + st * 0.5); const sx = -200 + st * 520; c.beginPath(); c.moveTo(0, 0); c.lineTo(sx + 120, 0); for (let y = 0; y <= H; y += 40) c.lineTo(sx + Math.sin(y * 0.03 + t) * 40, y); c.lineTo(0, H); c.fill(); }
+      cam.begin(c);
+      if (this.mode === 'traverse' || this.mode === 'cairn' || this.mode === 'dawn') this.drawCrest(c, t);
+      else this.drawSection(c, t);
+      SL.drawParticles(c);
+      cam.end(c);
+      c.fillStyle = `rgba(255,255,255,${0.35 + st * 0.4})`; for (const f of this.flakes) c.fillRect(f.x, f.y, f.s * (1.5 + this.wind.at(this.cx) * 0.4), f.s);
+      if (this.mode === 'traverse') this.drawClock(c);
+      A.vignette(c, 0.45 + st * 0.2); A.grain(c, 0.06);
+    },
+    drawCrest(c, t) {
+      const L = cam.left() - 1, R = cam.right() + 1;
+      // the ridge: a thin blade of snow and rock with the cloud sea far below
+      const bot = x => this.crest(x) - 2.2 - 0.7 * (0.5 + 0.5 * Math.sin(x * 1.3) * Math.sin(x * 0.37));
+      const g = c.createLinearGradient(0, 0.4, 0, -3.2); g.addColorStop(0, '#f6f8fb'); g.addColorStop(0.25, '#b9c4d0'); g.addColorStop(0.7, '#5d6574'); g.addColorStop(1, '#3a404c');
+      c.fillStyle = g; c.beginPath(); c.moveTo(L, bot(L)); for (let x = L; x <= R; x += 0.2) c.lineTo(x, this.crest(x)); for (let x = R; x >= L; x -= 0.3) c.lineTo(x, bot(x)); c.closePath(); c.fill();
+      // rock ribs running down the faces
+      c.strokeStyle = 'rgba(50,52,64,0.55)'; c.lineWidth = 0.08; c.lineCap = 'round';
+      for (let i = Math.floor(L / 1.7); i < R / 1.7; i++) { const x = i * 1.7 + (i * 7 % 3) * 0.2, y = this.crest(x); c.beginPath(); c.moveTo(x, y - 0.25); c.lineTo(x - 0.25 + (i % 2) * 0.4, y - 1.1); c.lineTo(x - 0.1, bot(x) + 0.2); c.stroke(); }
+      // wind-scoured lip of the crest
+      c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 0.05; c.beginPath(); for (let x = L; x <= R; x += 0.2) x === L ? c.moveTo(x, this.crest(x)) : c.lineTo(x, this.crest(x)); c.stroke();
+      // Isa's cairn
+      const kx = GOAL + 5.5, ky = this.crest(kx);
+      c.fillStyle = '#7a7480'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(kx + (i % 2) * 0.05, ky + 0.12 + i * 0.16, 0.28 - i * 0.04, 0.1, 0, 0, 6.283); c.fill(); }
+      if (this.stone) { c.fillStyle = '#9a94a0'; c.beginPath(); c.ellipse(kx, ky + 0.95, 0.09, 0.06, 0, 0, 6.283); c.fill(); }
+      c.strokeStyle = '#e0782f'; c.lineWidth = 0.04; const fl = Math.sin(t * 9) * 0.12; c.beginPath(); c.moveTo(kx, ky + 0.85); c.quadraticCurveTo(kx + 0.3, ky + 0.85 + fl, kx + 0.55, ky + 0.8 - fl); c.stroke();
+      // people
+      const cy = this.crest(this.cx), wy = this.crest(this.wx), br = this.brace || 0, wb = this.wbrace || 0, moving = !this.holding && this.mode === 'traverse';
+      this.cal.face = 1; this.cal.wind = this.wind.at(this.cx) * 2; this.wren.wind = this.wind.at(this.wx) * 2;
+      const Jc = SL.pose.stand(this.cal, this.cx, cy, { walk: this.cph, walkAmp: moving ? 1 : 0, crouch: br * 0.6, lean: -0.15 * br + (this.stag > 0 ? Math.sin(t * 20) * 0.2 : 0), hL: br > 0.5 ? [this.cx - 0.2, cy + 0.15] : null });
+      this.cal.draw(c, Jc);
+      const wMove = this.mode === 'traverse' && wb < 0.3 && this.wx < this.cx + 5.5;
+      this.wren.face = this.mode === 'cairn' || this.mode === 'dawn' ? -1 : 1;
+      const Jw = SL.pose.stand(this.wren, this.wx, wy, { walk: this.wph, walkAmp: wMove ? 1 : 0, crouch: this.kneel ? 0.7 : wb * 0.6, lean: this.kneel ? 0.2 : -0.15 * wb, hR: this.kneel ? [this.wx - 0.45, wy + 0.5] : null });
+      this.wren.draw(c, Jw);
+      if (this.mode !== 'dawn') A.rope(c, this.rope, 0.04, '#e05a2a', '#ffd16a', this.cx * 2);
+    },
+    drawSection(c, t) {
+      const L = cam.left() - 1, R = cam.right() + 1;
+      // the ridge in cross-section: south face left, north face right with a cornice lip
+      const g = c.createLinearGradient(0, 0.3, 0, -8); g.addColorStop(0, '#f2f6fa'); g.addColorStop(0.3, '#b6c2cf'); g.addColorStop(1, '#3c4352');
+      c.fillStyle = g; c.beginPath(); c.moveTo(L, this.face(L)); c.lineTo(0, 0.05); c.lineTo(R, this.face(R)); c.lineTo(R, -14); c.lineTo(L, -14); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(L, this.face(L)); c.lineTo(0, 0.05); c.lineTo(R, this.face(R)); c.stroke();
+      // rock bands
+      c.fillStyle = 'rgba(60,60,72,0.5)'; for (let i = 0; i < 9; i++) { const x = -3 + i * 0.9, y = this.face(x) - 0.3 - (i % 3) * 0.4; c.beginPath(); c.ellipse(x, y, 0.35, 0.12, x < 0 ? 0.9 : -1.0, 0, 6.283); c.fill(); }
+      if (!this.broke) { c.fillStyle = '#f7fafc'; c.beginPath(); c.moveTo(-0.1, 0.05); c.lineTo(1.6, 0.0); c.quadraticCurveTo(1.8, -0.25, 1.4, -0.4); c.lineTo(0.2, -0.3); c.fill(); }
+      // people
+      const hold = this.holding;
+      this.cal.face = 1; this.wren.face = -1;
+      const cx = this.c2x, cy = this.c2y, wx = this.w2x, wy = this.w2y;
+      // Cal: braced on the south side, or hanging after the jump
+      let Jc;
+      if (this.mode === 'hang' && !this.hb) Jc = SL.pose.hang(this.cal, cx - 0.25, cy, t * 0.5);
+      else if (this.hb && !this.hb.landed) { this.cal.face = -1; Jc = { hip: [cx, cy], chest: [cx - 0.3, cy + 0.45], head: [cx - 0.45, cy + 0.65], hL: [cx + 0.3, cy + 0.9], hR: [cx + 0.1, cy + 1.0], fL: [cx + 0.4, cy - 0.6], fR: [cx + 0.6, cy - 0.4], kneeSgn: -1, elbowSgn: 1 }; }
+      else Jc = { hip: [cx - 0.3, cy + 0.25], chest: [cx + 0.05 + (hold ? -0.15 : 0), cy + 0.7], head: [cx + 0.12 + (hold ? -0.15 : 0), cy + 0.95], hL: [cx + 0.35, cy + 0.55], hR: [cx + 0.3, cy + 0.65], fL: [cx - 0.8, cy - 0.45], fR: [cx - 0.7, cy - 0.3], kneeSgn: 1, elbowSgn: -1 };
+      this.cal.draw(c, Jc);
+      // Wren on the north face / falling / hanging
+      let Jw;
+      if (this.mode === 'fall' || this.mode === 'alone') { const b = this.body || { x: wx, y: wy }; if (this.mode === 'alone') { b.x = wx; b.y = wy; } Jw = SL.pose.hang(this.wren, b.x, b.y, t); }
+      else if (this.mode === 'hang') Jw = SL.pose.hang(this.wren, wx, wy, t * 0.5);
+      else Jw = { hip: [wx, wy + 0.5], chest: [wx - 0.3, wy + 0.95], head: [wx - 0.42, wy + 1.15], hL: [wx - 0.6, wy + 0.95], hR: [wx - 0.55, wy + 1.0], fL: [wx + 0.35, wy - 0.02], fR: [wx + 0.2, wy + 0.08], kneeSgn: -1, elbowSgn: 1 };
+      this.wren.draw(c, Jw);
+      // rope over the crest
+      const wp = (this.mode === 'fall' && this.body) ? [this.body.x, this.body.y + 0.9] : [Jw.hip[0], Jw.hip[1] + 0.05];
+      const cp = [Jc.hip[0] + 0.1, Jc.hip[1] + 0.05];
+      c.lineCap = 'round'; c.lineWidth = 0.045; c.strokeStyle = '#e05a2a';
+      c.beginPath(); c.moveTo(cp[0], cp[1]); c.lineTo(0, 0.1); c.lineTo(wp[0], wp[1]); c.stroke();
+      if (this.ropeCut > 0.05) { A.glow(c, 0.2, 0.05, 0.3 + this.ropeCut * 0.3, '#ffcf8a', 0.5 * this.ropeCut); c.strokeStyle = '#efe3c6'; c.lineWidth = 0.01; for (let i = 0; i < this.ropeCut * 8; i++) { c.beginPath(); c.moveTo(0.15, 0.08); c.lineTo(0.15 + Math.cos(i * 1.7) * 0.12, 0.08 + Math.sin(i * 1.7) * 0.12); c.stroke(); } }
+      // counterweight cue
+      if (this.cw) { const who = this.cw.turn === 'wren' ? Jw.head : Jc.head; A.glow(c, who[0], who[1], 0.6, this.cw.turn === 'wren' ? '#ffd48a' : '#9fd0ff', 0.45 + 0.2 * Math.sin(t * 6)); }
+    },
+    drawClock(c) {
+      // the storm clock: how far to the cairn vs how close the weather is
+      const x0 = W / 2 - 160, y = 40, w = 320, p = SL.clamp(this.prog / GOAL, 0, 1);
+      c.save(); c.lineCap = 'round';
+      c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w, y); c.stroke();
+      c.strokeStyle = '#ffe6b0'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w * p, y); c.stroke();
+      c.fillStyle = '#e0782f'; c.beginPath(); c.arc(x0 + w, y, 6, 0, 6.283); c.fill();
+      c.fillStyle = `rgba(40,44,60,${0.5 + this.storm * 0.5})`; c.beginPath(); c.arc(x0 + w * this.storm, y + 14, 7, 0, 6.283); c.fill();
+      c.font = 'italic 13px ' + SL.FONT; c.fillStyle = 'rgba(255,245,230,0.7)'; c.textAlign = 'center'; c.fillText('the cairn', x0 + w, y - 12); c.fillText('storm', x0 + w * this.storm, y + 34);
+      c.restore();
+    },
+
+    // ---------- beats ----------
+    *beatTraverse() {
+      this.mode = 'traverse';
+      SL.say('narr', 'Kestrel Ridge. Three kilometres of snow and rock, a knife laid on its edge.'); yield 3.8;
+      SL.say('wren', 'Weather\'s coming in from the west. Faster than they said.', { at: () => this.wrenHead() }); yield 3;
+      SL.hint('RELEASE to move along the crest. HOLD to drop and brace when a gust comes.', 9);
+      this.ev = [
+        { x: 10, text: 'See the plumes coming off the crest? That\'s the wind before it hits you.' },
+        { x: 22, who: 'cal', text: 'She used to say the ridge breathes.' },
+        { x: 30, text: 'Tell me about her. Not the accident. Her.' },
+        { x: 36, who: 'cal', text: 'She sang when she was scared. Badly. Every song she knew, all at once.' },
+        { x: 46, text: 'I sing when I\'m scared.' },
+        { x: 52, who: 'cal', text: 'I know. Badly.' },
+        { x: 62, text: 'There. The cairn. Dad, there it is.' },
+      ];
+      yield () => this.prog >= GOAL;
+      SL.flag('ch9storm', +this.storm.toFixed(2));
+      if (this.overBrace > 12) SL.say('wren', 'We\'re too slow. The storm\'s on us.', { at: () => this.wrenHead() });
+      yield 1.5;
+    },
+    *beatCairn() {
+      this.mode = 'cairn'; this.lock = true;
+      for (let t = 0; t < 2.5; t += SL.dt) { this.cx = SL.damp(this.cx, GOAL + 3.6, 2, SL.dt); this.wx = SL.damp(this.wx, GOAL + 4.9, 2, SL.dt); this.cph += SL.dt * 5; this.wph += SL.dt * 5; cam.target(GOAL + 4.5, this.crest(GOAL) + 1.4, 90); yield 0; }
+      cam.target(GOAL + 4.5, this.crest(GOAL) + 1.4, 90);
+      this.kneel = true;
+      SL.say('narr', 'A small stack of stones. A faded orange sling, still knotted.'); yield 3.6;
+      SL.say('wren', 'Hi, Mum.', { at: () => this.wrenHead() }); yield 2.4;
+      this.stone = true; SL.audio && SL.audio.clink();
+      SL.say('wren', 'Dad. What happened here? Really?', { at: () => this.wrenHead() }); yield 2.6;
+      this.lock = false;
+      const ch = SL.choice({ hold: 'keep it to yourself', release: 'tell her', at: () => this.calHead(), win: 9 });
+      yield ch;
+      if (ch.result === 'release') {
+        SL.flag('toldTruth', true);
+        SL.say('cal', 'She went through the cornice. On the north side.', { at: () => this.calHead() }); yield 3.2;
+        SL.say('cal', 'I was supposed to jump. Off the other side. I knew the rule.', { at: () => this.calHead() }); yield 3.6;
+        SL.say('cal', 'I held on instead. I couldn\'t let go. The rope ran over the edge of the cornice and...', { at: () => this.calHead() }); yield 4.4;
+        SL.say('wren', 'Dad.', { at: () => this.wrenHead() }); yield 1.8;
+        SL.say('cal', 'Twenty years I\'ve been holding on to things.', { at: () => this.calHead() }); yield 3;
+        this.adjSoft({ trust: 5 }, 'you told her');
+      } else {
+        SL.flag('toldTruth', false);
+        SL.say('cal', 'The weather turned. That\'s all.', { at: () => this.calHead() }); yield 2.6;
+        SL.say('wren', 'That\'s never all. You never tell me anything about that day.', { at: () => this.wrenHead() }); yield 3.4;
+        this.adjSoft({ trust: -3 }, 'you kept it');
+      }
+      this.kneel = false;
+      SL.say('wren', 'We need to get off this ridge. North side\'s quickest. Lower me down the first bit?', { at: () => this.wrenHead() }); yield 3.6;
+      SL.fade(1, 1); yield 1.1;
+    },
+    *beatLower() {
+      this.mode = 'lower'; this.storm = Math.max(this.storm, 0.85); this.ld = 0; this.lv = 0; this.broke = false; this.lock = true; this.breakAt = 2.6;
+      this.placeLowered();
+      cam.set(0, -0.8, 80); cam.target(0.2, -0.8, 80);
+      SL.fade(0, 1); yield 1;
+      SL.say('narr', 'The ridge in cross-section: you braced on the south side, the rope over the crest, Wren going down the north.'); yield 4;
+      SL.say('wren', 'Lowering! Slowly!', { at: () => this.wrenHead() }); yield 1.4;
+      this.lock = false;
+      SL.hint('RELEASE lets her down. HOLD brakes.', 6);
+      yield () => this.mode === 'hang' || this.mode === 'alone';
+      yield () => this.done9;
+    },
+    *beatHang() {
+      if (!this.done9) { // resumed here: drop straight into the counterweight
+        this.mode = 'hang'; this.c2x = -2.5; this.c2y = -3.0; this.w2x = 1.1; this.w2y = -1.5; this.broke = true; this.lock = true;
+        cam.set(0.2, -0.8, 80);
+        SL.flag('ridgeJump') === false ? SL.run(this.aloneSeq(), this) : (this.hb = { cx: -0.3, cy: -0.5, vx: -2, vy: 0.5 }, SL.run(this.afterJump(), this));
+        yield () => this.done9;
+      }
+      SL.fade(1, 1.4); yield 1.5;
+    },
+    *beatDawn() {
+      this.mode = 'dawn'; this.storm = 0; this.lock = true; this.cx = GOAL + 3.6; this.wx = GOAL + 4.9; this.stone = true;
+      cam.set(GOAL + 4.5, this.crest(GOAL) + 1.4, 80);
+      SL.fade(0, 2); yield 2.2;
+      SL.say('narr', 'Dawn. You sat out the storm in a snow hole below the crest. Neither of you slept.'); yield 4;
+      const jumped = SL.flag('ridgeJump');
+      if (jumped) {
+        SL.say('wren', 'You jumped.', { at: () => this.wrenHead() }); yield 2;
+        SL.say('cal', 'You fell. That\'s the rule.', { at: () => this.calHead() }); yield 2.4;
+        SL.say('wren', 'For twenty years you never let go of anything. And then you just... let go.', { at: () => this.wrenHead() }); yield 4;
+      } else {
+        SL.say('wren', 'You held on.', { at: () => this.wrenHead() }); yield 2;
+        SL.say('cal', 'I couldn\'t do anything else. I\'m sorry. I\'ve never been able to do anything else.', { at: () => this.calHead() }); yield 4;
+        SL.say('wren', 'I know. I climbed out myself. I always knew I\'d have to.', { at: () => this.wrenHead() }); yield 3.6;
+      }
+      const slips = this.cwSlips || 0;
+      SL.knot(SL.state, 9, jumped ? (slips >= 3 ? 'warm' : 'gold') : 'held', jumped ? 'Figure-eight on a bight — when one fell, the other jumped' : 'Munter hitch, half cut — you held, she climbed out alone');
+    },
+    beats: [
+      function* () { yield* this.beatTraverse(); },
+      function* () { yield* this.beatCairn(); },
+      function* () { yield* this.beatLower(); },
+      function* () { yield* this.beatHang(); },
+      function* () { yield* this.beatDawn(); },
+    ],
+    dbg() { return `mode ${this.mode} prog ${this.prog.toFixed(1)} storm ${this.storm.toFixed(2)} wind ${this.wind.at(this.cx).toFixed(1)} ${this.mode === 'fall' ? 'drag ' + this.drag.toFixed(2) + ' up ' + this.upT.toFixed(2) : ''} ${this.cw ? 'cw ' + this.cw.turn + ' ' + this.cw.n + ' ' + this.cw.p.toFixed(2) : ''} w2y ${(this.w2y || 0).toFixed(2)} c2y ${(this.c2y || 0).toFixed(2)}`; },
   });
 })();

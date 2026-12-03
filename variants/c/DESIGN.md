@@ -25,7 +25,8 @@ everything — and everyone can hear the click.
 
 ## Why presses are strategic
 1. **Triage** — several lamps lit, each with patience (blink speed), urgency and a person behind
-   it. The sweep order means choosing *when* is choosing *who*.
+   it. The sweep order means choosing *when* is choosing *who*. A lamp's filament warms ~4 s
+   before its call arrives, so good operators plan (keep a cord free for the doctor's line).
 2. **Attention vs. family** — Dell's calls happen while the board keeps lighting. A
    "[Hold the line]" card parks her (her patience and trust drain) so you can serve the town.
 3. **Eavesdrop push-your-luck** — the juicy line is always last; the click needle is near red.
@@ -39,7 +40,7 @@ everything — and everyone can hear the click.
    tow her out; not listening to Dell makes her trust you enough to tell you herself.
 
 Hidden stats: `bond` (Dell), `honest`, `town`, `ears` (listens), `caught`, `pruitt`, `waived`,
-plus ~40 story flags. Never shown as numbers — shown as the warmth of the room light, Dell's
+plus ~40 story flags. Never shown as numbers — shown as the warmth of the room light (vignettes are tinted amber or blue by bond), Dell's
 posture/distance in vignettes, the town's goodbyes, and the shift report written by Mrs. Odell.
 
 ## Characters

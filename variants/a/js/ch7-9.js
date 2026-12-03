@@ -35,6 +35,7 @@
     for (let i = 0; i < 140; i++) { const z = 30 + r() * 260, x = (r() - 0.5) * 3 * (z + 50); cracks.push([x, z, (r() - 0.5) * 20, (r() - 0.5) * 6]); }
     return { segs, cracks, t: 0 };
   }
+  const PX = -24; // his path runs left of the tower so the tower never hides him
   function leadOpen(s, t) { const slack = (G.settings.patient ? 0.2 : 0) + (s.assist || 0); return L.clamp((Math.sin(TAU * t / s.per + s.ph) - 0.5 - slack) * 2.5, 0, 1); }
   ch.beats.push(function* () {
     const sea = iceSea('winter'); const ice = buildIce();
@@ -45,7 +46,7 @@
     yield say('maren', 'February. The sound froze from the rock to the shore, for the first time since I was a girl.');
     yield say('maren', 'Ida’s launch can’t get through. I’ve been burning the store down a careful gallon at a time.');
     yield 1;
-    const lamp = { x: 0, z: 165, on: false };
+    const lamp = { x: PX, z: 165, on: false };
     sea.extra.push({ z: 165, draw(c, s) { const p = s.proj(lamp.x, 1, lamp.z); if (p) G.glow(c, p.x, p.y, lamp.on ? 30 : 8, 'rgba(255,220,150,1)', lamp.on ? 1 : 0.6); } });
     const flash = function* (pat) { for (const ch2 of pat) { lamp.on = true; A.flashTone(ch2 === '.' ? 0.3 : 0.9, 0); yield ch2 === '.' ? 0.3 : 0.9; lamp.on = false; yield 0.35; } };
     yield* flash('..-');
@@ -78,15 +79,15 @@
         }
       } else if (sg.rev > 0.02) {
         const a = sg.rev;
-        const p0 = s.proj(-14, 0, sg.z0), p1 = s.proj(14, 0, sg.z1);
+        const p0 = s.proj(PX - 14, 0, sg.z0), p1 = s.proj(PX + 14, 0, sg.z1);
         c.fillStyle = 'rgba(40,70,110,' + 0.45 * a + ')'; c.beginPath(); c.ellipse((p0.x + p1.x) / 2, (y0 + y1) / 2, Math.abs(p1.x - p0.x) * 0.7, Math.abs(y1 - y0) * 0.6 + 2, 0, 0, TAU); c.fill();
         c.strokeStyle = 'rgba(20,40,70,' + 0.8 * a + ')'; c.lineWidth = 1.5; c.beginPath();
-        for (let i = 0; i < 7; i++) { const zz = sg.z0 - (sg.z0 - sg.z1) * (i / 6); const q = s.proj(-10 + (i * 37 % 20), 0, zz), q2 = s.proj(-4 + (i * 13 % 14), 0, zz - 2); c.moveTo(q.x, q.y); c.lineTo(q2.x, q2.y); } c.stroke();
+        for (let i = 0; i < 7; i++) { const zz = sg.z0 - (sg.z0 - sg.z1) * (i / 6); const q = s.proj(PX - 10 + (i * 37 % 20), 0, zz), q2 = s.proj(PX - 4 + (i * 13 % 14), 0, zz - 2); c.moveTo(q.x, q.y); c.lineTo(q2.x, q2.y); } c.stroke();
       }
     }
     // the pool of light
     if (spotZ != null) {
-      const r = 8, a = s.proj(-r, 0, spotZ), b = s.proj(r, 0, spotZ), f = s.proj(0, 0, spotZ + r), n = s.proj(0, 0, spotZ - r);
+      const r = 8, a = s.proj(PX - r, 0, spotZ), b = s.proj(PX + r, 0, spotZ), f = s.proj(PX, 0, spotZ + r), n = s.proj(PX, 0, spotZ - r);
       if (a && b && f && n) {
         c.save(); c.globalCompositeOperation = 'lighter';
         const cy = (f.y + n.y) / 2, rx = (b.x - a.x) / 2, ry = Math.max(3, (n.y - f.y) / 2);
@@ -114,7 +115,7 @@
   }
   ch.beats.push(function* () {
     const sea = iceSea('winter'); sea.setPal('winternight', 60); const ice = buildIce();
-    const T = { x: 0, z: 165, walking: false, delayT: 0, fallT: 0, standT: 0, falls: 0, shiver: 0 };
+    const T = { x: PX, z: 165, walking: false, delayT: 0, fallT: 0, standT: 0, falls: 0, shiver: 0 };
     let spot = 160;
     sea.drawSurface = (c, s) => drawIce(c, s, ice, T, spot);
     sea.extra.push({ get z() { return T.z; }, draw: (c, s) => drawWalker(c, s, T) });
@@ -518,8 +519,16 @@
     yield say('maren', 'There was still oil in the tank. More than I’d ever let myself burn in one night.');
     G.hint('Hold it open. As long as you like.');
     G.ctrl = G.Ctrl.shutter(sea, { rate: 0.6 });
-    let held = 0, t = 0;
-    while (t < 32) { t += G.dt; if (G.input.down) { held += G.dt; sea.beamScale = L.smooth(sea.beamScale || 1, 2.2, 0.6, G.dt); sea.power = L.smooth(sea.power, 1.5, 0.6, G.dt); A.musicLevel(1.3); } else { sea.beamScale = L.smooth(sea.beamScale || 1, 1, 1, G.dt); sea.power = L.smooth(sea.power, 1, 1, G.dt); } if (held > 18 && t > 20) break; yield null; }
+    let held = 0, t = 0, k = 0;
+    sea.post = c => { if (k < 0.01) return; const L0 = sea.lantern(); G.glow(c, L0.x, L0.y, 260 + 420 * k, 'rgba(255,214,150,1)', 0.45 * k); G.glow(c, 640, 250, 900, 'rgba(255,200,140,1)', 0.12 * k); };
+    while (t < 32) {
+      t += G.dt; const on = G.input.down && sea.open;
+      if (on) held += G.dt;
+      k = L.smooth(k, on ? 1 : 0, on ? 0.5 : 1.2, G.dt);
+      sea.beamScale = 1 + 1.4 * k; sea.power = 1 + 0.5 * k; sea.rot = TAU / 8 * (1 + 0.8 * k); A.musicLevel(1 + 0.4 * k);
+      if (held > 18 && t > 20) break; yield null;
+    }
+    sea.rot = TAU / 8;
     G.hint(null);
     G.flag('burned', Math.round(held));
     yield say('maren', held > 8 ? 'The brightest Harrow Light has ever been. They said in Saltmouth you could read a newspaper on the slip.' : 'I couldn’t do it. Fifteen years of counting. I let it go round the way it always had.');

@@ -25,7 +25,7 @@
       this.cal = A.Person(Object.assign({}, A.STYLE.cal, { hair: '#8a837c', coat: '#b98a52' }), { s: 1, face: 1 });
       this.wind = new SL.Wind(6.4, 31);
       this.beach = SL.Beach(SL.Beach.DUSK); this.pal = SL.Beach.DUSK;
-      this.rig = SL.KiteRig(0.35, 1.15); this.rig.kite.Tsnap = 999;
+      this.rig = SL.KiteRig(0.35, 1.15); this.rig.kite.Tsnap = 999; this.rig.kite.maxLen = 24;
       this.calX = 0; this.mem = memories(); this.motes = []; this.kept = []; this.next = 0; this.spawnT = 6; this.t = 0;
       this.mode = beat === 0 ? 'fly' : 'sit';
       if (beat === 0) { this.rig.launch(6); this.rig.kite.len = 16; this.rig.kite.th = 0.7; this.rig.kite.place(); }
@@ -131,7 +131,7 @@
       SL.say('narr', 'Wren is twenty-two. Edinburgh, then the Highlands, then everywhere.'); yield 3.6;
       SL.say('narr', 'You found the old kite in the shed. The spool still has her name on it, in crayon.'); yield 4;
       SL.say('cal', 'Just you and me, then.', { at: () => this.calHead() }); yield 2.4;
-      SL.hint('Memories ride the wind. Fly the kite into the ones you want. HOLD to climb, RELEASE to let it drift. You can keep three.', 10);
+      SL.hint('Memories ride the wind. Fly the kite into the ones you want — HOLD reels it in and down, RELEASE lets it climb. You can keep three.', 10);
       yield () => this.next >= this.mem.length && !this.motes.some(o => o.caught || o.x < cam.right() - 2);
       yield 3;
       SL.flag('kept', this.kept.map(m => m.id));

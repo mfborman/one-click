@@ -8,6 +8,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [00:45 CST] Research done (10 passes). Builders launched in parallel: A=Signal&Navigation (lighthouse), B=Body&Physics (rope/kite/swim), C=Strategy&Scanner (switchboard/radio). Lanes in docs/BRIEF.md.
 - [01:00 CST] Check-in: builders running; snapshot committed.
 - [02:00 CST] Check-in: builders still running; snapshot committed.
+- C finished: NIGHT EXCHANGE (1958 switchboard), 9 nights, 5 endings, ~56 min est, smoke+selftest pass.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

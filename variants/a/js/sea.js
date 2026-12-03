@@ -162,7 +162,7 @@
     const tgt = (this.lampOn && (this.open || this.alwaysOpen)) ? 1 : 0;
     this.shut = L.smooth(this.shut, tgt, tgt ? 30 : 22, dt);
     this.beamW = (G.settings.patient ? 0.12 : 0.085) * (this.beamScale || 1);
-    this.range = this.rangeBase != null ? this.rangeBase : (330 - w.rain * 120 - w.storm * 120 - w.fog * 270 - w.snow * 120);
+    this.range = this.rangeBase != null ? this.rangeBase : (330 - w.rain * 55 - w.storm * 65 - w.fog * 270 - w.snow * 100);
     A.light(this.shut * this.power * (this.lampOn ? 1 : 0));
     this.lean = L.smooth(this.lean, G.input.down ? 1 : 0, 10, dt);
     for (const r of this.rocks) r.lit = L.smooth(r.lit, this.beamOnPoint(r.x, r.z, r.r) ? 1 : 0, 10, dt);

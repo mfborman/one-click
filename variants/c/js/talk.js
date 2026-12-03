@@ -6,7 +6,7 @@
     dell: 'DELL', hazel: 'HAZEL', pruitt: 'MR. PRUITT', doc: 'DOC ABERNATHY', rosie: 'ROSIE', odell: 'MRS. ODELL',
     opal: 'OPAL · CALDER TOLL', frank: 'FRANK', ruth: 'RUTH HALE', sam: 'SAM PIKE', amos: 'AMOS HALE', greer: 'MRS. GREER',
     benny: 'BENNY SHAW · WMRC', sheriff: 'SHERIFF DUNMORE', voss: 'MR. VOSS', anna: 'ANNA LINDQVIST', man: 'CALLER', woman: 'CALLER',
-    kid: 'CALLER', radio: 'WMRC', thought: '', depot: 'STATION MASTER', ezra: 'EZRA (MILL)', nurse: 'NURSE PELL',
+    kid: 'CALLER', radio: 'WMRC', thought: '', depot: 'STATION MASTER', ezra: 'EZRA (MILL)', nurse: 'NURSE WHITLOCK', wclr: 'WCLR · CALDER CITY',
   };
   const COLORS = {
     dell: '#ff9a7a', hazel: '#f4dca8', pruitt: '#c9b38a', doc: '#a9c1d6', rosie: '#f0b36a', odell: '#d8c7e6', opal: '#9fd6c9',
@@ -14,7 +14,7 @@
     voss: '#c0c8d0', anna: '#e8c8a0', man: '#c8c0b0', woman: '#d8c8b8', kid: '#f0d0a0', radio: '#e0c070', depot: '#c0b8a0', ezra: '#b8a888', nurse: '#e0d0e8',
   };
   NX.NAMES = NAMES; NX.COLORS = COLORS;
-  NX.voiceOf = who => ({ ezra: 'man', depot: 'man', nurse: 'woman' }[who] || who);
+  NX.voiceOf = who => ({ ezra: 'man', depot: 'man', nurse: 'woman', wclr: 'radio' }[who] || who);
 
   // normalise a node's say into [[who,text],...]
   function lines(node) {

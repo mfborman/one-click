@@ -10,6 +10,7 @@
     const line = new SL.Rope(22), tail = new SL.Rope(9);
     const wind = new SL.Wind(6.2, 3);
     const beach = SL.Beach(SL.Beach.DUSK);
+    const cal = A.Person(A.STYLE.cal, { s: 1, face: 1 }), wren = A.Person(A.STYLE.wren, { s: 0.6, kid: 1, face: 1 }); wren.st.hairLen = 3;
     SL.cam.set(9, 9, 30); SL.fade(0, 1.5);
     SL.audio && SL.audio.music({ root: 62, prog: [[0, 4, 7, 14], [9, 12, 16], [5, 9, 12, 16], [7, 11, 14]], bpm: 60, density: 0.22 });
     function start(st) {
@@ -31,7 +32,7 @@
       const w = wind.at(0);
       kite.step(dt, w, kite.T > 26 ? false : kite.len > 26);
       if (kite.snapped || kite.crashed) { kite.snapped = false; kite.crashed = false; kite.len = 20; kite.th = 0.9; }
-      line.step(dt, 0, 1.1, kite.x, kite.y - 0.1, kite.len * 1.015, { gravity: 2, wind: 1 });
+      line.step(dt, 0, 1.1 * 1.7, kite.x, kite.y - 0.1, kite.len * 1.015, { gravity: 2, wind: 1 });
       tail.step(dt, kite.x, kite.y - 0.85, kite.x + 3, kite.y - 3, 3.2, { gravity: 3, wind: w * 4 });
       beach.update(dt, wind, w);
       SL.audio && (SL.audio.wind(0.25 + w / 30), SL.audio.sea(0.5));
@@ -42,7 +43,11 @@
       SL.cam.begin(c);
       c.lineWidth = 1.4 / SL.cam.ppm; c.strokeStyle = 'rgba(255,245,230,0.7)'; c.beginPath(); c.moveTo(line.x[0], line.y[0]); for (let i = 1; i < line.n; i++) c.lineTo(line.x[i], line.y[i]); c.stroke();
       A.tail(c, tail); A.kite(c, kite.x, kite.y, Math.sin(sc.t * 1.3) * 0.12 - 0.25, 1.3);
-      // two small figures on the sand
+      // two small figures on the sand: Cal with the line, Wren reaching for it
+      const f = 1.7;
+      cal.s = f; wren.s = 0.6 * f; cal.wind = wren.wind = wind.at(0);
+      cal.draw(c, SL.pose.stand(cal, -0.25 * f, 0, { lean: -0.06, hR: [0, 1.1 * f], hL: [-0.05 * f, 1.0 * f] }));
+      wren.draw(c, SL.pose.stand(wren, -0.95 * f, 0, { hR: [-0.6 * f, 1.05 * f + Math.sin(sc.t * 3) * 0.08], nod: -0.2 }));
       SL.cam.end(c);
       beach.drawFront(c);
       // title
@@ -66,6 +71,7 @@
     return sc;
   };
 
+  const HINTS = { team: 'let her lead — and be there when she falls.', short: 'stay close, and catch everything.', solo: 'let go more often than you hold.', frayed: 'hold on, even when she asks you not to.' };
   SL.CreditsScene = function () {
     const sc = { pausable: false, t: 0 };
     const st = SL.state, end = st.flags.ending || SL.ending(st);
@@ -91,6 +97,8 @@
       st.knots.forEach((k, i) => { c.fillText(SL.ROMAN[k.ch] + '.  ' + k.label, W / 2, 440 + i * 22); });
       c.font = 'italic 15px ' + SL.FONT; c.fillStyle = 'rgba(240,230,210,0.5)';
       c.fillText('Played ' + Math.round(st.playMs / 60000) + ' minutes · ' + ends.length + ' of 4 endings found · hold Space to return', W / 2, H - 30);
+      const miss = ['team', 'short', 'solo', 'frayed'].find(k => !ends.includes(k));
+      if (miss) { c.fillStyle = 'rgba(255,217,176,0.6)'; c.fillText('Another way it could go: ' + HINTS[miss], W / 2, H - 54); }
       c.globalAlpha = 1; A.grain(c);
     };
     return sc;

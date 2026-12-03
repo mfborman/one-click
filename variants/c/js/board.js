@@ -805,8 +805,20 @@
     if (this.phase === 'report' || this.phase === 'end') this.drawReport(c);
   };
 
+  // lines whose call is due within ~4 real seconds: their lamp filament warms first (read-ahead for triage)
+  P.soonLines = function () {
+    const s = new Set(), lim = this.clock + 4 * this.rate;
+    for (const e of this.events) {
+      if (e._at > lim || this.fired.has(e._i) || (e.id && this.done.has(e.id))) continue;
+      const from = e.call && typeof e.call === 'object' ? e.call.from : e.talk && e.from ? (typeof e.from === 'function' ? e.from(NX.S) : e.from) : null;
+      if (!from) continue;
+      try { if (e.if && !e.if(NX.S, this)) continue; } catch (_) { continue; }
+      s.add(from);
+    }
+    return s;
+  };
   P.drawLines = function (c) {
-    const t = NX.Game.t, sc = this.scan, tg = this.curTarget();
+    const t = NX.Game.t, sc = this.scan, tg = this.curTarget(), soon = this.soonLines();
     const reqTo = this.routing ? this.routing.to : null;
     for (const l of this.lines) {
       const x = l.x;
@@ -842,6 +854,7 @@
         else if (call.state === 'live') { col = '#b8ff9a'; a = 0.35; }
         else if (call.state === 'done') { col = '#ff4a3a'; a = 0.95; }
       } else if (l.callIn && l.callIn.state === 'dialing') { col = '#ffe08a'; a = (Math.sin(t * 20) > 0 ? 0.9 : 0.3); }
+      else if (soon.has(l.id)) { col = '#ffb347'; a = 0.16 + 0.12 * Math.max(0, Math.sin(t * 6 + x)); if (!this.hintSeen.warm && !this.talk && (NX.S.chapter === 2 || NX.S.chapter === 3)) this.hint('warm', 'A filament warming: that lamp is about to ring. Keep a cord for it.'); }
       l.lampA = NX.damp(l.lampA, a, 30, 1 / 60);
       // glass cap
       c.fillStyle = '#2a1410'; c.beginPath(); c.arc(x, LAMP_Y, 11, 0, Math.PI * 2); c.fill();

@@ -166,7 +166,7 @@
   // HOLD = shutter open on the rotating beam; oil burns while open
   Ctrl.shutter = function (sea, o) {
     o = o || {};
-    const rate = o.rate || 2.0;
+    const rate = o.rate || 1.2;
     return {
       down() { if (G.st.stats.oil <= 0) { A.gutter(); G.toast('The tank is dry.', '#ff9a80'); return; } sea.open = true; A.shutter(true); },
       up() { if (sea.open) A.shutter(false); sea.open = false; },

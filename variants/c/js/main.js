@@ -17,7 +17,7 @@
     },
     startShift(n) { NX.S.chapter = n; NX.Game.fade.busy = false; NX.Game.fade.a = 0; NX.Game.fade.dir = 0; NX.Game.setScene(new NX.Shift(n)); },
     vignette(n) { NX.Game.fade.busy = false; NX.Game.fade.a = 0; NX.Game.fade.dir = 0; NX.Game.setScene(NX.makeVignette(n, NX.CH[n].vignette, () => NX.after(n))); },
-    ending(final) { NX.Game.fade.busy = false; NX.Game.fade.a = 0; NX.Game.fade.dir = 0; NX.Game.setScene(NX.makeEnding(final)); },
+    ending(final) { if (final) NX.S.flags['final_' + final] = true; NX.Game.fade.busy = false; NX.Game.fade.a = 0; NX.Game.fade.dir = 0; NX.Game.setScene(NX.makeEnding(final)); },
     save() { return NX.writeSave(NX.S, { phase: 'card' }); },
     load() { return NX.readSave(); },
     set(stats, flags) { Object.assign(NX.S.stats, stats || {}); Object.assign(NX.S.flags, flags || {}); },

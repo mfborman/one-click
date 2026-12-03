@@ -326,6 +326,7 @@
     SL.state.chapter = n;
     SL.clearLines(); SL.killTasks(); P.length = 0; gesture = null; hint = null;
     SL.timeScale = 1; cam.trauma = 0;
+    if (SL.audio) { SL.audio.heart(0); SL.audio.creak(0); SL.audio.reel(0); }
     self.setup(beat);
     SL.checkpoint(beat);
     if (def.music && SL.audio) SL.audio.music(def.music);

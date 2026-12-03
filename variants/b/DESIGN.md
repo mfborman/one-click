@@ -51,32 +51,34 @@ with one button: **how much slack do you give someone you're terrified of losing
 - Flags (callbacks): `gaveSpool`, `oneMore`, `caughtJump`, `heardTruth`, `followedCalls`,
   `readJournal`, memories kept in ch8, `ridgeJump`, etc. — quoted back 2–6 chapters later.
 
-## Chapters (first-time estimate, interactive majority)
-| # | Title | Age | Tether / verb twist | Min |
+## Chapters (as built; first-time estimate, interactive majority)
+| # | Title | Age | Tether / verb twist (as implemented) | Min |
 |---|-------|-----|----------------------|-----|
-| 1 | **Line** | 5 | Kite on the beach. Hold reel/release pay out; read gusts; snap risk. Twist: she asks for the spool — give it and *hold her* instead as the kite drags her down the sand. | 5 |
-| 2 | **Belay** | 8 | Top-rope at the crag. Take in her slack as she climbs, lock for slips, answer "Slack!/Take!". Twist: lower her (feathering). Choice: "one more" hard route at dusk. | 6 |
-| 3 | **Deep End** | 10 | The lake. Hand under her back: hold = support, release = she floats alone; panic vs confidence; boat wakes. Twist: she jumps from the raft — "catch me?" (catch or let her surface). | 5 |
-| 4 | **Mainsheet** | 12 | Sailing dinghy. Trim/ease against gusts; heel & capsize physics; her calls can be wrong. Twist: man overboard — charge-throw the line, haul in time with the swell. | 6 |
-| 5 | **Tug** | 15 | The fight about Isa's gear, staged as tug-of-war. Pull when she slackens, give when she pulls; both pulling frays the rope; her quiet moments are only heard if you aren't pulling. | 4.5 |
-| 6 | **Second** | 17 | Sea cliffs. Lead-belay her (big slack for clips, soft catches). Twist: Cal climbs for the first time in 14 years — hold to coil/reach, release to latch, pump & nerve. | 6.5 |
-| 7 | **Crevasse** | 19 | Glacier: keep the rope right between you; she breaks a snow bridge — self-arrest (hold!), dig in on her swing, haul in rhythm with her kicks. Isa's journal. | 6 |
-| 8 | **Slack** | 22 | Alone with the old kite (ch1 repeated with variation). Memories ride the wind; you can only reel in three. Rest chapter. | 3.5 |
-| 9 | **Kestrel Ridge** | 24 | Simul-climb in wind, brace gusts against the storm clock, the step. She falls north — **let go** and jump south. Counterweight climb back up together. Isa's cairn. | 7 |
-| 10 | **Let Go** | 30+ | Old Cal, the beach, shaking hands on the spool, the knot cord as memory reel. Final release. | 3.5 |
+| 1 | **Line** | 5 | Kite: HOLD reels (climb, tension), RELEASE pays out; gusts/lulls telegraphed as dark/glassy patches on the sea; snap & crash. Fly to her three wishes (gull, cloud, moon). Twist: give her the spool — then HOLD *her* as the kite drags her down the sand. Walk home: "hold her tighter / let her dream". | 5 |
+| 2 | **Belay** | 8 | Top-rope: HOLD takes in slack, slips are telegraphed (shake + chalk), fall distance = slack (ledge/deck if too much); answer "Slack!"/"Take!"; hauling her up nags. Twist: lowering (release runs, hold brakes, ledge bump). Choice: one more route at dusk. | 6 |
+| 3 | **Deep End** | 10 | Lake cutaway: HOLD = hand under her back, RELEASE = she floats; panic vs confidence; boat wakes on the swim to the buoy; raft (alone or beside, invisible tether with a cramp rescue); she jumps — catch or let her surface. | 5 |
+| 4 | **Mainsheet** | 12 | Stern view dinghy: HOLD sheets in, RELEASE eases; heel/capsize physics; gust patches; Wren's calls (every third is wrong) — follow or override. Squall. Twist: man overboard (side view) — charge-throw the line, haul only while the swell lifts her. | 6 |
+| 5 | **Tug** | 15 | The fight over Isa's things, staged as a tug-of-war on Isa's old rope. HOLD pulls back, RELEASE gives; both pulling frays the rope (fibres, creak) and it can snap; her quiet moments reveal subtext only if you aren't pulling; she quotes how many times you held her back. Outcome: Chamonix yes / no / next year / she storms out. After: give her Isa's harness or put it back. | 4.5 |
+| 6 | **Second** | 17 | Sea cliff lead belay: RELEASE feeds rope, HOLD takes in; "Clipping!" needs an armful fast; soft catch = let it run as the rope bites, then HOLD. Twist: Cal seconds on her rope — HOLD coils, RELEASE reaches (hold glows when it fits), tap shakes out pump; "Take!" or climb on; the crux flake breaks and she catches you. Cliff-top: who leads next. | 6.5 |
+| 7 | **Crevasse** | 19 | Glacier rope team: RELEASE walks, HOLD braces; rope dragging in the snow = deep fall, tight = yanked; jumps over cracks need slack. She breaks a hidden bridge: self-arrest (HOLD on her swing, rest between, grip budget, metres to the lip). Haul: tap to call "Kick!", HOLD while she kicks; her answer lag scales with trust; hauling dead weight saws the lip. Tent: Isa's journal. | 6 |
+| 8 | **Slack** | 22 | Alone at dusk with the old kite. Eight callback memories (built from flags) drift past as paper lanterns; fly the kite into the ones you want — the line holds three. Phone call: "Don't go" / "I'll come". | 3.5 |
+| 9 | **Kestrel Ridge** | 24 | Knife-edge traverse: RELEASE moves, HOLD braces; spindrift plumes telegraph gusts; storm clock punishes over-bracing. Isa's cairn: keep it or tell her what happened (Cal held on; Isa died). Cross-section: lower her down the north side — the cornice breaks. Holding drags you to the edge (the rope saws); **letting go = jumping off the south side**. Counterweight climb out: her turn HOLD, your turn RELEASE. Dawn. | 7 |
+| 10 | **Let Go** | 54 | Old Cal on the chapter-one beach, winter. HOLD reels in the knot cord (each chapter's knot and label). Then the last press: hold the spool as long as you like; releasing gives it to Wren / her daughter Isa, or lets the kite go free (Frayed). | 3.5 |
 | | | | **Total** | **~53** |
 
 Each chapter is kishotenketsu: a safe teach beat → pressured beat → twist that changes what
 the button means → quiet conclusion + a knot. Intensity alternates (5 and 8 are rests after 4 and 7).
 
 ## Branching & endings
-Endings are decided by `trust` × `freedom` plus the ridge outcome (jumped / held on):
-- **Rope Team** (trust ≥ 55, freedom ≥ 55): she leads, you follow; the kite is flown by both hands and let go together.
+Endings are decided by `trust` × `freedom` (the ridge jump/hold is worth ±6 on both):
+- **Rope Team** (trust ≥ 55, freedom ≥ 55): she guides big ridges; you give the spool to her daughter Isa.
 - **Short Rope** (trust ≥ 55, freedom < 55): she stayed close and safe — never higher than you could reach.
-- **Free Solo** (trust < 55, freedom ≥ 55): she climbs alone now; postcards from summits; the kite flies with no one holding it.
-- **Frayed** (both < 55): the rope wore through; one phone call a year.
-- Ridge modifier: if you held on instead of jumping, she climbs out alone with torn hands — the
-  epilogue remembers it either way. Many lines in ch6–10 are conditional callbacks.
+- **Free Solo** (trust < 55, freedom ≥ 55): home for one day between expeditions; she takes the spool.
+- **Frayed** (both < 55): a postcard a year; nobody to give it to — you let the kite go.
+- Callbacks: `heldBack` count (ch5), `alps` (ch6 opening line, ch8 memory), `sawMap`/`sawHarness`
+  (ch7 dialogue), `readJournal` (ch9 echo at the fall), `kept` memories (ch8 → ch10), `ridgeJump`
+  (ch9 dawn), knots for every chapter (pause, title, ceremony, credits). Credits list endings found
+  and one hint toward an unfound one.
 
 ## Saves & tech
 - Autosave (localStorage, primary + backup slot, try/catch, in-memory fallback + notice) at every
@@ -84,8 +86,9 @@ Endings are decided by `trust` × `freedom` plus the ridge outcome (jumped / hel
 - Title & pause: tap = next option, hold = confirm (fill ring). Esc = pause (Resume / Settings / Save & Quit).
   Settings: Assist (wider windows, slower events), Reduced motion, Text speed, Volume.
 - Pause on blur; lost-keyup safe. 1280×720 logical canvas, letterboxed, HiDPI.
-- `window.__game` {state, chapter, skipTo(n)}; `?debug=1` (chapter select + overlay + fast text).
+- `window.__game` {state, chapter, beat, skipTo(n, beat)}; `?debug=1` (digits 1-9/0 jump to chapters, overlay, fast text).
 - `node variants/b/selftest.js` — save/load round trip, corrupt-save recovery, ending table,
   rope/kite/boat/fall simulations stay stable and behave (no NaN, snap, capsize, catch distance).
 - Files: `index.html`, `js/core.js` (pure logic, node-testable), `js/sim.js` (pure physics),
-  `js/audio.js`, `js/engine.js`, `js/art.js`, `js/ch*.js`.
+  `js/audio.js`, `js/engine.js`, `js/art.js`, `js/scenes.js` (title/credits), `js/climb.js` (wall, climber poses, belay rope), `js/ch1.js`…`js/ch10.js`.
+- `selftest.js`: 21 node checks (+1 in the browser: all ten chapters registered).
