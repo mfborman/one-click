@@ -66,7 +66,7 @@
           const was = this.fray;
           this.fray += both * both * dt * 0.11 / SL.assistK();
           if (Math.floor(was * 6) !== Math.floor(this.fray * 6)) this.popFibres();
-          if (this.fray >= 1) this.snap();
+          if (this.fray >= 1 && !this.drill) this.snap();
         }
         // his own pull creaks in his fists even when she goes slack: taking the quiet is audible
         SL.audio && (SL.audio.creak(Math.max(both * 0.9, this.Fc * 0.45) + this.fray * 0.2), SL.audio.heart(70 + both * 40 + this.fray * 30));
@@ -288,10 +288,10 @@
       this.wrenSit = false; SL.audio && SL.audio.step(0.8);
       SL.say('wren', 'Don\'t go to bed. Not this time.', { at: () => [this.wrenX, 1.95] }); yield 2.4;
       SL.say('narr', 'She holds out the ragged end.');
-      SL.hint('Tap Space to take it.', 8);
-      let tw = 0, pressed = false; // a fresh tap (so nobody walks into the tug already pulling); after 15 s she puts it in your hand
-      yield () => !I.down; yield () => { tw += SL.dt; pressed = pressed || I.pressed; return pressed && !I.down || tw > 15 && !I.down; };
-      SL.clearHint();
+      let pressed = false; // a fresh tap (so nobody walks into the tug already pulling); after 15 s she puts it in your hand
+      yield () => !I.down;
+      yield* SL.practice({ text: 'Tap Space: take the rope from her.', nudge: 'Press Space once, then let go', done: () => (pressed = pressed || I.pressed) && !I.down, max: 15 });
+      yield () => !I.down;
       SL.say('narr', 'You take it.'); yield 1.2;
       SL.fade(1, 1); yield 1.1;
     },
@@ -302,8 +302,27 @@
       SL.fade(0, 1.2);
       for (let t = 0; t < 1.6; t += SL.dt) { this.stage = SL.ease.inOutSine(t / 1.6); SL.audio && SL.audio.musicLevel(1 - this.stage * 0.6); yield 0; }
       this.stage = 1;
-      SL.hint('HOLD to pull back.  RELEASE to give her rope.', 6);
-      yield 1.5;
+      // feel the rope before the argument starts: nothing she says yet counts, and it can't part
+      this.drill = true;
+      SL.say('narr', 'Isa\'s rope between you. She takes up the slack.'); this.her = 0.15; yield 2;
+      yield* SL.practice({ text: 'Hold Space: pull back. The red ribbon comes to you.', nudge: 'Press Space and keep holding it', done: () => I.down && this.mv < -0.06, need: 0.8, max: 25 });
+      for (let k = 0; k < 2; k++) { SL.audio && SL.audio.thump(0.4 + k * 0.3); this.lw = 0.25; yield 0.35; } // her tell before a pull
+      this.her = 0.55;
+      yield* SL.practice({ text: 'Let go: give her rope. The ribbon slides to her.', nudge: 'Take your finger off Space', done: () => !I.down && this.mv > 0.06, need: 0.8, max: 25 });
+      this.her = 0.1; this.quiet = true; SL.audio && SL.audio.musicLevel(0.15);
+      for (let k = 0; k < 3; k++) {
+        let pulled = 0;
+        SL.say('wren', '...', { at: () => this.wrenHead() });
+        const got = yield* SL.practice({ text: 'She goes quiet. Let go and wait: she may say something.', nudge: 'Keep your finger off Space and wait', need: 1.8, max: 20,
+          done: () => !I.down && this.Fc < 0.2, fail: () => (pulled += this.Fc * SL.dt) > 0.8 });
+        if (got) { SL.say('narr', 'She turns the ragged end over in her hands. Then she looks up.'); yield 3; break; }
+        SL.say('narr', 'You pulled. Whatever it was, she keeps it.'); yield 2.6;
+      }
+      // back to the middle, clean rope: the practice doesn't tip the argument or wear the rope
+      this.lock = true; this.quiet = false; this.her = 0; SL.audio && SL.audio.musicLevel(0.4);
+      for (let t = 0; t < 1; t += SL.dt) { this.m = SL.damp(this.m, 0, 5, SL.dt); this.mv = 0; yield 0; }
+      this.m = 0; this.fray = 0; this.fib = []; this.frayN = 0; this.lock = false; this.drill = false;
+      SL.hint('HOLD: pull back.   Let go: give her rope.   Quiet: listen.', 7);
       const EX = script();
       this.listened = 0; this.took = 0; this.gave = 0; this.fought = 0;
       for (const e of EX) {

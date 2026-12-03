@@ -191,18 +191,42 @@
       SL.say('narr', 'Since the raft she hasn\'t asked about her mum. Not once. You keep waiting.'); yield 3.4;
       SL.say('wren', 'I steer. You do the rope. Deal?', { at: () => this.wrenHead() }); yield 2.4;
       SL.say('cal', 'Deal, skipper.', { at: () => this.calHead() }); yield 1.4;
-      SL.hint('HOLD Space — sheet in: power, speed, heel.   Let go — ease the sail.', 10);
-      let ht = 0; yield () => { if ((ht += SL.dt) > 15) { ht = 0; SL.hint('HOLD Space — sheet in: power, speed, heel.   Let go — ease the sail.', 8); } return this.dist > 25; };
-      SL.hint('Dark water on the left is a gust coming. Ease before it hits.', 8);
+      // learn the sheet in flat water first: safe is on, so she can heel hard but never go over
+      const b = this.boat;
+      yield* SL.practice({ text: 'Hold Space: sheet in. She speeds up and leans over.', nudge: 'Press Space and keep holding it', done: () => I.down && b.trim > 0.9, need: 0.8, max: 30 });
+      SL.say('wren', 'Whoa. FAST.', { at: () => this.wrenHead() });
+      yield* SL.practice({ text: 'Let go: ease the sail. She slows and sits up.', nudge: 'Take your finger off Space', done: () => !I.down && b.trim < 0.35 && b.phi < 0.3, need: 0.5, max: 30 });
+      SL.say('cal', 'See the dark water on the left? That\'s a gust coming.', { at: () => this.calHead() }); yield 2.2;
+      for (let tries = 0; tries < 3; tries++) { // one gust to learn on before the loop starts: it heels her, but can't capsize her
+        this.wind.add(6, 2.4, 4.5 * SL.assistK());
+        let seen = false, passed = false, worst = 0;
+        const got = yield* SL.practice({ text: 'A gust is coming (dark water). Let go before it hits.', nudge: 'When the dark water reaches the boat, keep OFF Space',
+          done: () => { const on = this.wind.at(0) > this.wind.base + 2; if (on) { seen = true; worst = Math.max(worst, b.phi); } passed = seen && !on; return passed && worst < 0.6; },
+          fail: () => passed && worst >= 0.6, max: 25 });
+        if (got) { SL.say('wren', 'Flat as a table. Nice, Dad.', { at: () => this.wrenHead() }); yield 2; break; }
+        SL.say('wren', 'We nearly went OVER! Ease when the dark water hits!', { at: () => this.wrenHead() }); yield 2.6;
+      }
+      SL.hint('HOLD Space: sheet in.   Let go: ease. Ease before the dark water.', 8);
+      this.goal = this.dist + 95; // the free sail is measured from here: practising doesn't use it up
       this.gusting = true; SL.run(this.gustLoop(4, 6, 4, 6), this);
       yield () => this.dist > this.goal;
       this.gusting = false;
       SL.say('wren', 'Okay. Okay. We\'re fast. Race time.', { at: () => this.wrenHead() }); yield 2;
     },
     *beatRace() {
-      this.safe = false; this.dist = 0; this.goal = 330; this.rivals.forEach(r => r.d = 0);
+      this.safe = true; this.goal = 330;
+      SL.say('narr', 'Three boats on the line, waiting for the gun.'); yield 2.4;
+      SL.say('wren', 'I\'ll call it. Trim means pull. Ease means let go.', { at: () => this.wrenHead() }); yield 2.4;
+      // her calls, tried before the gun: nothing is judged yet and she can't go over
+      SL.say('wren', 'Trim! Pull it in!', { at: () => this.wrenHead() });
+      yield* SL.practice({ text: 'Wren calls "Trim!": hold Space to sheet in.', nudge: 'Press Space and keep holding it', done: () => I.down && this.boat.trim > 0.85, need: 0.5, max: 25 });
+      SL.say('wren', 'Ease! Ease!', { at: () => this.wrenHead() });
+      yield* SL.practice({ text: 'Wren calls "Ease!": let go to ease the sail.', nudge: 'Take your finger off Space', done: () => !I.down && this.boat.trim < 0.4, need: 0.3, max: 25 });
+      SL.say('cal', 'And if you call it wrong?', { at: () => this.calHead() }); yield 1.8;
+      SL.say('wren', 'Then do what the water says. But I won\'t.', { at: () => this.wrenHead() }); yield 2.6;
+      this.safe = false; this.dist = 0; this.rivals.forEach(r => r.d = 0);
       this.marks = [{ d: 110, x: 1.4 }, { d: 220, x: -1.4 }];
-      SL.say('narr', 'Three boats on the line. The gun.'); SL.audio && SL.audio.thump(1); yield 1.5;
+      SL.say('narr', 'The gun.'); SL.audio && SL.audio.thump(1); yield 1.5;
       this.gusting = true; SL.run(this.gustLoop(3.5, 6, 5, 7.5), this);
       this.calling = true; SL.run(this.callLoop(), this);
       SL.say('wren', 'I\'ll call the gusts! Do what I say!', { at: () => this.wrenHead() });
@@ -242,25 +266,41 @@
       cam.set(-4.5, 1.5, 62);
       SL.audio && SL.audio.music({ root: 62, prog: [[0, 3, 7], [-4, 0, 3]], bpm: 70, density: 0.12 });
       SL.say('wren', 'DAD!', { at: () => this.wrenHead() }); yield 1.2;
-      SL.hint('HOLD to wind up the throw — release to throw the line to her.', 12);
-      let tries = 0;
+      SL.say('cal', 'Hang on! Line coming!', { at: () => this.calHead() });
+      // the first three throws are practice: she doesn't chill or drift, and they aren't counted
+      let tries = 0, throws = 0, taught = false; this.drill = true;
       while (true) {
         this.throwState = 'ready'; this.charge = 0; this.charging = false;
+        if (!taught) { // the wind-up stops growing while the tick shows, so the next panel isn't already too late
+          const wound = yield* SL.practice({ text: 'Hold Space: wind up. A tick on the water shows where it lands.', nudge: 'Press Space and keep holding it', done: () => this.wait = this.charge > 0.3, fail: () => this.throwState === 'flying', max: 600 });
+          this.wait = false;
+          if (wound && this.throwState === 'charging') taught = yield* SL.practice({ text: 'Let go as the tick reaches her: the line flies.', nudge: 'Take your finger off Space', done: () => this.throwState !== 'ready' && this.throwState !== 'charging', max: 30 });
+        }
         yield () => this.throwState === 'landed';
-        tries++;
+        throws++; if (!this.drill) tries++;
         const miss = this.land - this.mob.x;
-        if (Math.abs(miss) < (1.1 + 0.4 * (tries - 1)) * SL.assistK()) break; // every miss widens the catch: a few throws, not two dozen
+        if (Math.abs(miss) < (1.1 + 0.4 * (throws - 1)) * SL.assistK()) break; // every miss widens the catch: a few throws, not two dozen
         SL.say('wren', miss > 0 ? 'Short! It\'s SHORT!' : 'Too far! Over me!', { at: () => this.wrenHead() });
-        SL.say('cal', ['Again. Again.', 'Come on, come on...', 'Hold on, love!'][tries % 3], { at: () => this.calHead() });
+        SL.say('cal', ['Again. Again.', 'Come on, come on...', 'Hold on, love!'][throws % 3], { at: () => this.calHead() });
+        if (throws >= 3) this.drill = false;
         yield 1.6; this.throwState = 'reel'; yield 1.2;
       }
-      SL.clearHint();
       SL.say('wren', 'Got it! I\'ve got it!', { at: () => this.wrenHead() });
-      SL.flag('throwTries', tries);
+      SL.flag('throwTries', Math.max(1, tries));
       yield 1;
-      // haul with the swell
-      this.throwState = 'haul';
-      SL.hint('HOLD to pull as the swell lifts her.  Let go as it drops — or the rope slips.', 12);
+      // haul with the swell, learnt first: she doesn't chill or slip back until it's done
+      this.throwState = 'haul'; this.drill = true;
+      SL.say('narr', 'The swell lifts her, then drops her.');
+      yield* SL.practice({ text: 'Hold Space while the swell lifts her (gold): pull her in.', nudge: 'When she glows gold, press and hold Space', done: () => I.down && this.rising, need: 0.6, max: 25 });
+      for (let k = 0; k < 3 && this.mob.x < -1.4; k++) {
+        let slip = 0;
+        const got = yield* SL.practice({ text: 'Let go as she drops (blue), or the rope slips.', nudge: 'When she glows blue, take your finger off Space', need: 0.5, max: 25,
+          done: () => { if (I.down && !this.rising) slip += SL.dt; return !I.down && !this.rising || this.mob.x >= -1.4; }, fail: () => slip > 0.9 });
+        if (got) break;
+        SL.say('cal', 'Feel it slip? When she drops, let go.', { at: () => this.calHead() }); yield 2.2;
+      }
+      this.drill = false;
+      SL.hint('Gold: hold and pull.   Blue: let go.', 8);
       while (this.mob.x < -1.4) yield 0;
       SL.clearHint();
       this.throwState = 'aboard';
@@ -273,10 +313,10 @@
     },
     mobUpdate(dt) {
       const m = this.mob, hold = I.down;
-      m.phase += dt * 2.4; m.y = Math.sin(m.phase) * 0.35; m.cold = Math.min(1, m.cold + dt / 70);
+      m.phase += dt * 2.4; m.y = Math.sin(m.phase) * 0.35; if (!this.drill) m.cold = Math.min(1, m.cold + dt / 70);
       if (this.throwState === 'ready' || this.throwState === 'charging') {
-        m.x += m.v * dt * 0.4; m.x = Math.max(m.x, -11);
-        if (hold) { this.throwState = 'charging'; this.charge = Math.min(1.5, this.charge + dt / 2.2); }
+        if (!this.drill) { m.x += m.v * dt * 0.4; m.x = Math.max(m.x, -11); }
+        if (hold) { this.throwState = 'charging'; if (!this.wait) this.charge = Math.min(1.5, this.charge + dt / 2.2); }
         else if (this.throwState === 'charging') {
           // throw: projectile end of the rope
           const p = this.charge, v = 5 + p * 4.5, a = 0.75;
@@ -292,7 +332,7 @@
       if (this.throwState === 'haul') {
         const rising = Math.cos(m.phase) > 0; // swell lifting her
         this.rising = rising;
-        if (hold) { if (rising) { m.x += dt * 1.25; m.holdT += dt; } else { m.x -= dt * 0.9; m.slip = (m.slip || 0) + dt; if (Math.random() < dt * 10) SL.emit({ x: m.x + 0.2, y: 0.1, vx: 0, vy: 1.2, g: 6, life: 0.4, size: 0.03, color: '#eef8ff' }); } }
+        if (hold) { if (rising) { m.x += dt * 1.25; m.holdT += dt; } else { if (!this.drill) m.x -= dt * 0.9; m.slip = (m.slip || 0) + dt; if (Math.random() < dt * 10) SL.emit({ x: m.x + 0.2, y: 0.1, vx: 0, vy: 1.2, g: 6, life: 0.4, size: 0.03, color: '#eef8ff' }); } }
         SL.audio && SL.audio.reel(hold ? 0.8 : 0);
         this.proj.x = m.x + 0.25; this.proj.y = m.y + 0.5;
       }
@@ -323,7 +363,7 @@
         c.save(); c.lineWidth = 0.05; c.strokeStyle = 'rgba(255,212,138,0.8)'; c.beginPath(); c.arc(this.cx, 1.9, 1.1, Math.PI * 0.55, Math.PI * (0.55 + Math.min(1, ch / 1.5) * 0.6)); c.stroke();
         // where the line would land if you let go now: a faint tick on the water
         const v = 5 + ch * 4.5, vy = v * Math.sin(0.75), lx = this.cx - 0.2 - v * Math.cos(0.75) * (vy + Math.sqrt(vy * vy + 2 * 9.8 * 1.9)) / 9.8;
-        c.strokeStyle = 'rgba(255,212,138,0.55)'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(lx, -0.25); c.lineTo(lx, 0.45); c.stroke(); c.restore();
+        c.strokeStyle = c.fillStyle = 'rgba(255,212,138,0.95)'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(lx, -0.25); c.lineTo(lx, 0.8); c.stroke(); c.beginPath(); c.arc(lx, 0.85, 0.1, 0, 6.283); c.fill(); c.restore(); // the panels point at this: it must read in the rain
       }
       // throw rope
       if (this.proj && this.throwState !== 'ready' && this.throwState !== 'charging') A.rope(c, this.throwRope, 0.04, '#e9a23b', '#fff4d0', t);
