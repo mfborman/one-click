@@ -136,7 +136,7 @@
       this.calX = 0; this.wx = -1.1; this.wy = 0; this.wvx = 0; this.wjump = 0; this.wpoint = null; this.wrun = 0;
       this.wind = new SL.Wind(6.2, 11);
       this.pal = SL.Beach.MORNING; this.beach = SL.Beach(this.pal);
-      this.rig = SL.KiteRig(0.35, 1.15);
+      this.rig = SL.KiteRig(0.35, 1.15); this.rig.kite.maxLen = 48; // the spool ends where the camera does: the kite never flies off the top
       this.mode = 'cal'; // who holds the spool: 'cal' | 'wren'
       this.targets = []; this.done = 0; this.snaps = 0; this.falls = 0; this.safe = true;
       this.gusts = false; this.holdHer = false; this.stumble = 0; this.joy = 0; this.overHold = 0;
@@ -155,7 +155,7 @@
       const hold = I.down && this.mode === 'cal' && !this.lockInput;
       const a = this.anchor();
       const k = this.rig.kite;
-      if (this.safe || SL.time < (this.graceT || 0)) { k.Tsnap = 999; } else k.Tsnap = 34 * (SL.settings.assist ? 1.25 : 1);
+      if (this.safe || SL.time < (this.graceT || 0)) { k.Tsnap = 999; } else k.Tsnap = 42 * (SL.settings.assist ? 1.25 : 1); // letting any gust run stays under it; holding through a real one does not
       if (this.mode === 'wren') { k.Tsnap = 999; k.reel = 0; }
       const wasSnapped = k.snapped;
       this.rig.update(dt, w, this.mode === 'wren' ? true : hold, a[0], a[1]);
@@ -177,7 +177,8 @@
       let kx = this.rig.down ? Math.max(this.rig.gx, this.wx) : k.x, ky = this.rig.down ? 2 : k.y;
       const lt = this.targets[this.done]; if (lt && !lt.hit) { kx = Math.max(kx, lt.x + lt.r); ky = Math.max(ky, lt.y + lt.r); }
       const minX = Math.min(this.calX, this.wx) - 2.5, maxX = Math.max(kx, this.wx, this.calX) + 3;
-      const ppm = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.8 / (ky + 3)), 13, 62);
+      const fit = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.8 / (ky + 3)), 13, 62);
+      const z = this.zoom || fit, ppm = this.zoom = fit < z ? fit : SL.damp(z, fit, 0.3, dt); // zoom out at once, back in slowly, so reeling in reads as the kite coming down
       cam.target((minX + maxX) / 2, Math.max(H / 2 / ppm - 1.6, ky / 2 + 1), ppm);
     },
     updWren(dt, w) {
@@ -312,9 +313,9 @@
       };
       SL.say('wren', 'It\'s flying! It\'s FLYING!', { at: () => this.wrenHead() }); this.jump();
       yield 2.5;
-      SL.say('cal', 'Hold to bring it up. Let go to give it line.', { at: () => this.calHead() });
+      SL.say('cal', 'Let go to give it line. Hold to bring it in.', { at: () => this.calHead() });
       let upT = 0; // same safety net: a re-hint, then the kite is simply high enough
-      yield () => { upT += SL.dt; if (upT > 15 && upT - SL.dt <= 15) SL.hint('Let go to give it line. Hold, briefly, to lift it.', 7); if (upT > 45) this.rig.kite.len = Math.max(this.rig.kite.len, 12); return this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down || upT > 45; };
+      yield () => { upT += SL.dt; if (upT > 15 && upT - SL.dt <= 15) SL.hint('Let go: the line runs out and the kite climbs. Hold: it reels in and comes down.', 7); if (upT > 45) this.rig.kite.len = Math.max(this.rig.kite.len, 12); return this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down || upT > 45; };
       if (this.rig.down) { SL.say('wren', 'It fell! Again!', { at: () => this.wrenHead() }); yield 1.5; yield* this.launchSeq(false); yield () => this.rig.kite.len > 15 && this.rig.kite.alt > 9; }
       SL.say('wren', 'Higher than the house!', { at: () => this.wrenHead() }); this.jump();
       yield 2;
@@ -323,8 +324,8 @@
       this.safe = false;
       this.targets = [
         { kind: 'gull', x: 14, y: 19, r: 3.3, say: 'Touch the bird!', got: 'It said hello!' },
-        { kind: 'cloud', x: 20, y: 21, r: 3.8, say: 'Now the cloud! Make it go in the cloud!', got: 'It\'s IN it!' },
-        { kind: 'moon', x: 26, y: 27, r: 3.6, say: 'The moon. Dad. Touch the moon.', got: 'You touched the MOON.' },
+        { kind: 'cloud', x: 11, y: 9.5, r: 3.8, say: 'Now the cloud! Make it go in the cloud!', got: 'It\'s IN it!' },
+        { kind: 'moon', x: 15, y: 24, r: 3.6, say: 'The moon. Dad. Touch the moon.', got: 'You touched the MOON.' },
       ];
       this.done = 0;
       // gust/lull scheduler
@@ -332,11 +333,13 @@
       SL.run((function* () {
         yield next + 5; // a calm start to learn the line on
         while (self.gusts !== 'off') { // weather, not a metronome: calm stretches, puffs, real gusts, doubles, lulls
-          const lead = 3.2 * SL.assistK(), r = Math.random();
+          const lead = 3.2 * SL.assistK(); let r = Math.random();
+          if (self.wpoint && /moon|star/.test(self.wpoint.kind) && SL.time - (self.lift || 0) > 12) r = 0.25 + Math.random() * 0.63; // a wish that needs a lift is never left waiting long
           if (r < 0.25) { yield 10 + Math.random() * 8; continue; } // a long calm: the time to climb
-          if (r < 0.5) self.wind.add(2.5 + Math.random() * 1.5, 1.5 + Math.random(), lead); // a puff
-          else if (r < 0.75) self.wind.add(4.5 + Math.random() * 2.5, 2.5 + Math.random() * 1.5, lead); // a real gust
-          else if (r < 0.88) { self.wind.add(3 + Math.random(), 1.6, lead); self.wind.add(5 + Math.random() * 2, 2.2, lead + 3.5); } // a puff, then the big one behind it
+          if (r < 0.88) self.lift = SL.time;
+          if (r < 0.5) self.wind.add(2.5 + Math.random() * 1.5, 1.5 + Math.random(), lead); // a puff: enough to lift it to the moon
+          else if (r < 0.75) self.wind.add(4.5 + Math.random() * 2, 2.5 + Math.random() * 1.5, lead); // a real gust
+          else if (r < 0.88) { self.wind.add(3 + Math.random(), 1.6, lead); self.wind.add(5 + Math.random() * 1.5, 2.2, lead + 3.5); } // a puff, then the big one behind it
           else self.wind.add(-3.3, 3 + Math.random() * 2, lead); // a lull: hold to keep it up
           yield 8 + Math.random() * 7;
         }
@@ -352,6 +355,8 @@
       while (this.done < this.targets.length) {
         const t = this.targets[this.done];
         this.wpoint = t; SL.say('wren', t.say, { at: () => this.wrenHead() }); SL.audio && SL.audio.note(this.done * 2 + 2);
+        if (t.kind === 'cloud') SL.hint('Hold to reel in: the kite comes in and dips. Pull it down into the cloud.', 7);
+        if (t.kind === 'moon') { SL.hint('The moon is higher than this wind flies. Keep the line short of it, and when a gust comes, let it run.', 9); SL.run((function* () { yield 2.6; SL.say('cal', 'Too high for this wind. Wait for a gust, and let it carry you.', { at: () => self.calHead() }); })(), this); }
         let lastNag = SL.time; const said = SL.time, tw0 = t.t0 = t.t0 || SL.time; t.s0 = t.s0 == null ? this.snaps : t.s0; // the wish clock survives a snap and relaunch
         while (true) {
           yield 0;
@@ -361,7 +366,7 @@
           if (Math.hypot(k.x - t.x, k.y - t.y) < t.r) { t.hit = true; break; }
           if ((SL.time - tw0 > 90 || this.snaps - t.s0 >= 6) && SL.time - said > 3) { t.hit = true; SL.say('wren', 'That\'s close enough, Dad! It counts!', { at: () => this.wrenHead() }); yield 1.2; break; } // a wish never becomes a wall
           if (SL.time - tw0 > 40 && !t.grown) { t.grown = true; t.r *= 1.6; SL.say('wren', 'Closer! That\'s close enough!', { at: () => this.wrenHead() }); } // the ring visibly widens
-          if (SL.time - lastNag > 22) { lastNag = SL.time; SL.say('wren', k.len < Math.hypot(t.x, t.y) - 3 ? 'More string! Give it more string!' : 'Up! Pull it up!', { at: () => this.wrenHead() }); }
+          if (SL.time - lastNag > 22) { lastNag = SL.time; SL.say('wren', k.len < Math.hypot(t.x, t.y) - 3 ? 'More string! Give it more string!' : k.y > t.y ? 'Down! Pull it down to it!' : 'Wait for a gust! Let it lift it!', { at: () => this.wrenHead() }); }
         }
         if (t.hit) {
           SL.audio && SL.audio.confirm(); SL.burst(t.x, t.y, 30, { color: '#ffe7a0', speed: 4, life: 1.2, size: 0.12, add: true, type: 'glow' });
@@ -395,7 +400,7 @@
       SL.say('wren', 'Dad! A STAR! In the daytime! Touch it before it goes!', { at: () => this.wrenHead() }); this.jump();
       yield 2.2;
       SL.say('cal', 'That\'s Venus. Your mum used to find it for me.', { at: () => this.calHead() });
-      SL.hint('Optional: the star is very high, and it won\'t stay. Ride the gusts out; hold in the calm.', 8);
+      SL.hint('Optional: the star is very high, and it won\'t stay. Line out, then let a gust lift it.', 8);
       this.safe = false;
       const t0 = SL.time, lim = 42 * SL.assistK();
       while (SL.time - t0 < lim) {

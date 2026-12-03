@@ -66,7 +66,7 @@
     constructor(sx, sy) {
       this.sx = sx; this.sy = sy; this.len = 8; this.th = 0.5; this.T = 0; this.over = 0;
       this.snapped = false; this.crashed = false; this.out = 0; this.va = 0;
-      this.reel = 2.4; this.Tsnap = 34; this.minLen = 4; this.maxLen = 80; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
+      this.reel = 3.6; this.Tsnap = 34; this.minLen = 4; this.maxLen = 80; this.x = 0; this.y = 0; this.vx = 0; this.vy = 0;
       this.place();
     }
     place() { this.x = this.sx + this.len * Math.cos(this.th); this.y = this.sy + this.len * Math.sin(this.th); }
@@ -80,11 +80,11 @@
       if (this.crashed) rate = 0;
       this.len = clamp(this.len + rate * dt, this.minLen, this.maxLen);
       this.out = Math.max(0, rate);
-      const air = Math.max(0, rate > 0 ? wind - rate * 0.6 : wind - rate); // the line feels every m/s you reel in: holding through a gust still snaps it
-      // but the kite only climbs on that pull up to a light-wind floor: it keeps a sagging kite flying, and in good wind it brings the kite in and down instead of overhead
-      this.va = Math.max(0, rate > 0 ? air : wind + Math.min(-rate, Math.max(0, 5.6 - wind)));
+      const air = Math.max(0, rate > 0 ? wind - rate * 0.6 : wind); // the load on the line: a gust on a held line spikes it, a running line sheds it
+      // pulling in keeps a sagging kite flying in light air, but in good wind it draws the kite in and down along the line (it dips), never up and over
+      this.va = hold ? Math.max(wind - 1, Math.min(wind + this.reel, 5)) : air;
       const sm = x => x * x * (3 - 2 * x);
-      const tgt = 1.3 * sm(clamp((this.va - 3.2) / 4.3, 0, 1));
+      const tgt = Math.min(1.08, 1.3 * sm(clamp((this.va - 3.2) / 4.3, 0, 1))); // a gust lifts it to ~60 deg, not overhead
       this.th += (tgt - this.th) * dt * (tgt > this.th ? 0.9 : 0.55);
       if (this.crashed) { this.th = 0; if (this.va > 4.5) this.crashed = false; } // relaunch needs some wind
       else if (this.th < 0.04 && tgt < 0.12) this.crashed = true;

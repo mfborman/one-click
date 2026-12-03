@@ -182,7 +182,7 @@
       if (this.hasKid) { this.kidJump = 0; SL.run((function* () { for (let t = 0; t < 0.6; t += SL.dt) { self.kidJump = Math.sin(t / 0.6 * Math.PI) * 0.35; yield 0; } self.kidJump = 0; for (let t = 0; t < 2; t += SL.dt) { self.kidX = SL.damp(self.kidX, 1.6, 2, SL.dt); yield 0; } })(), this); }
       if (this.hasWren) SL.run((function* () { for (let t = 0; t < 2.5; t += SL.dt) { self.wrenX = SL.damp(self.wrenX, -1.6, 1.6, SL.dt); yield 0; } })(), this);
       yield 2;
-      SL.hint('Hold to bring it up. Let go to give it line.', 6);
+      SL.hint('Let go to give it line. Hold to bring it in.', 6);
       let waitT = 0, allT = 0; // the epilogue is not a test: a re-hint every 12 s, and after 40 s the line runs out by itself
       yield () => {
         waitT += SL.dt; allT += SL.dt;
