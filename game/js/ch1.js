@@ -157,6 +157,7 @@
       const k = this.rig.kite;
       if (this.safe || SL.time < (this.graceT || 0)) { k.Tsnap = 999; } else k.Tsnap = 42 * (SL.settings.assist ? 1.25 : 1); // letting any gust run stays under it; holding through a real one does not
       if (this.mode === 'wren') { k.Tsnap = 999; k.reel = 0; }
+      if (this.noSnap) k.over = 0;
       const wasSnapped = k.snapped;
       this.rig.update(dt, w, this.mode === 'wren' ? true : hold, a[0], a[1]);
       if (k.snapped && !wasSnapped) this.onSnap && this.onSnap();
@@ -194,6 +195,7 @@
           const pull = SL.clamp((T - 6) / 10, 0, 3);
           this.wvx = SL.damp(this.wvx, 0.8 + pull * 1.4, 2.5, dt);
           if (T > 19) this.stumble += dt * (T - 19) / 7 / SL.assistK(); else this.stumble = Math.max(0, this.stumble - dt * 0.5);
+          if (this.noFall) this.stumble = Math.min(this.stumble, 0.95); // practising: she staggers but stays up
         }
         this.wx += this.wvx * dt; this.wrun += this.wvx * dt * 4.5;
         // Cal jogs after her
@@ -285,9 +287,7 @@
       SL.say('wren', first ? 'Ready, Dad? I\'ll throw it!' : 'Again! I\'ll throw it!', { at: () => this.wrenHead() });
       yield 0.8;
       this.lockInput = false;
-      SL.hint('HOLD Space — pull the line as she throws', 30);
-      yield () => I.down;
-      SL.clearHint();
+      yield* SL.practice({ text: 'Hold Space: pull the line as she throws.', nudge: 'Press Space', done: () => I.down, max: 600 });
       this.rig.launch(this.wx + 0.4); this.rig.kite.len = 5.5; this.jump(); this.graceT = SL.time + 2.5; // a relaunch never snaps on the throw
       SL.audio && SL.audio.whoosh(0.7); SL.burst(this.wx + 0.4, 1.2, 12, { color: '#fff', speed: 2.5, life: 0.6, size: 0.04 });
       this.wren.face = 1; this.wgoal = -1.2;
@@ -302,20 +302,18 @@
       SL.audio && SL.audio.motif('wren');
       yield 1.5;
       SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() });
-      SL.hint('Let go of Space — the line runs out when the kite pulls', 7);
-      // someone who keeps holding, or keeps tapping, is told again — and after 40 s the wind takes the line anyway: nobody is left at 4 m forever
-      let heldT = 0, waitT = 0, allT = 0;
-      yield () => {
-        heldT = I.down ? heldT + SL.dt : 0; waitT += SL.dt; allT += SL.dt;
-        if (heldT > 5 || waitT > 12) { heldT = -3; waitT = 0; SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() }); SL.hint('Let go of Space — and keep it let go while the kite pulls', 7); }
-        if (allT > 40 && this.rig.kite.len <= 9) { this.rig.kite.len = 9.5; SL.clearHint(); }
-        return this.rig.kite.len > 9;
-      };
+      { let nag = 0; // keeps holding, or keeps tapping: she says it again, and after 40 s the wind takes the line anyway
+        yield* SL.practice({ text: 'Now let go: the kite pulls the line out.', nudge: 'Take your finger off Space and keep it off', max: 40,
+          done: () => { if (I.down && (nag += SL.dt) > 5) { nag = -3; SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() }); } return this.rig.kite.len > 9; } });
+        if (this.rig.kite.len <= 9) this.rig.kite.len = 9.5; }
       SL.say('wren', 'It\'s flying! It\'s FLYING!', { at: () => this.wrenHead() }); this.jump();
       yield 2.5;
-      SL.say('cal', 'Let go to give it line. Hold to bring it in.', { at: () => this.calHead() });
-      let upT = 0; // same safety net: a re-hint, then the kite is simply high enough
-      yield () => { upT += SL.dt; if (upT > 15 && upT - SL.dt <= 15) SL.hint('Let go: the line runs out and the kite climbs. Hold: it reels in and comes down.', 7); if (upT > 45) this.rig.kite.len = Math.max(this.rig.kite.len, 12); return this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down || upT > 45; };
+      SL.say('cal', 'Try it. Hold to bring it in, let go to give it line.', { at: () => this.calHead() });
+      { const k = this.rig.kite; let top = k.len; // nothing can go wrong yet: the wind is steady and the line can't snap
+        yield* SL.practice({ text: 'Hold Space: reel it in. Watch it come down.', nudge: 'Press Space and keep holding it', done: () => { if (!I.down) top = Math.max(top, k.len); return I.down && k.len < top - 2.5 || this.rig.down; }, max: 40 });
+        SL.say('wren', 'It\'s coming DOWN!', { at: () => this.wrenHead() });
+        yield* SL.practice({ text: 'Let go: the line runs out and it climbs.', nudge: 'Take your finger off Space and wait', done: () => !I.down && k.len > 15 && k.alt > 9 || this.rig.down, max: 45 });
+        if (!this.rig.down && k.len < 12) k.len = 12; }
       if (this.rig.down) { SL.say('wren', 'It fell! Again!', { at: () => this.wrenHead() }); yield 1.5; yield* this.launchSeq(false); yield () => this.rig.kite.len > 15 && this.rig.kite.alt > 9; }
       SL.say('wren', 'Higher than the house!', { at: () => this.wrenHead() }); this.jump();
       yield 2;
@@ -328,6 +326,20 @@
         { kind: 'moon', x: 15, y: 24, r: 3.6, say: 'The moon. Dad. Touch the moon.', got: 'You touched the MOON.' },
       ];
       this.done = 0;
+      SL.say('cal', 'Watch the water. Dark patches are gusts coming in.', { at: () => this.calHead() });
+      // one gust to learn on: the line goes red if you hold, but it can't snap yet
+      this.noSnap = true;
+      for (let tries = 0; tries < 3 && !this.rig.down; tries++) {
+        this.wind.add(4.5, 2.4, 4.5 * SL.assistK());
+        let seen = false, passed = false, heldIn = 0;
+        const got = yield* SL.practice({ text: 'A gust is coming (the dark water). Let go and let it run.', nudge: 'When the sky darkens, keep your finger OFF Space',
+          done: () => { const on = this.wind.at(0) > this.wind.base + 1.5; if (on) { seen = true; if (I.down) heldIn += SL.dt; } passed = seen && !on; return passed && heldIn < 0.5; },
+          fail: () => passed && heldIn >= 0.5 || this.rig.down, max: 25 });
+        if (got) { SL.say('cal', 'That\'s it. It climbs on the gust and the line stays safe.', { at: () => this.calHead() }); yield 2.6; break; }
+        if (this.rig.down) break;
+        SL.say('cal', 'See the line go red? Hold through a gust and it snaps. Let it run. Again.', { at: () => this.calHead() }); yield 3.2;
+      }
+      this.noSnap = false;
       // gust/lull scheduler
       const self = this; let next = 3;
       SL.run((function* () {
@@ -350,7 +362,6 @@
         if (this.snaps <= 2) this.adjSoft({ trust: -2 }); // a skill problem, not a choice: it stops costing trust
         if (this.snaps === 3) SL.hint('Struggling? Assist (Settings — title or Esc) widens every timing window.', 8);
       };
-      SL.say('cal', 'Watch the water. Dark patches are gusts coming in.', { at: () => this.calHead() });
       SL.hint('Gusts: let the line run. Calm patches: hold to keep it up.', 9);
       while (this.done < this.targets.length) {
         const t = this.targets[this.done];
@@ -438,19 +449,35 @@
         this.wx = this.calX + 0.8; this.mode = 'wren'; this.wrenLen = this.rig.kite.len; this.rig.kite.reel = 0; this.wren.face = 1;
         SL.audio && SL.audio.motif('wren', 1);
         SL.say('wren', 'I\'m flying it, Dad! I\'m FLYING it!', { at: () => this.wrenHead() });
-        SL.hint('HOLD Space — hold on to her.   Let go — let her run.', 9);
         yield 2;
         SL.say('cal', 'If it pulls too hard, I\'ve got you.', { at: () => this.calHead() });
+        // learn the new meaning of the button with nothing at stake: she can stagger, but not fall, until this is done
+        this.noFall = true;
+        yield* SL.practice({ text: 'Hold Space: your hand on her shoulder.', nudge: 'Press Space and keep holding it', done: () => I.down && Math.abs(this.calX - this.wx) < 0.9, need: 0.8, max: 25 });
+        yield* SL.practice({ text: 'Let go: let her run with it.', nudge: 'Take your finger off Space', done: () => !I.down && this.wx > this.calX + 1.4, max: 25 });
+        SL.say('wren', 'Look, Dad! No hands! Well, my hands.', { at: () => this.wrenHead() });
+        for (let tries = 0; tries < 2; tries++) {
+          this.wind.add(6, 2.4, 4.5 * SL.assistK());
+          let seen = false, passed = false, worst = 0;
+          const got = yield* SL.practice({ text: 'A gust is coming (dark water). Hold her just before it reaches her.', nudge: 'Watch the dark water. Hold Space as it arrives',
+            done: () => { const on = this.wind.at(0) > this.wind.base + 2; if (on) seen = true; worst = Math.max(worst, this.stumble); passed = seen && !on; return passed && worst < 0.6; },
+            fail: () => passed && worst >= 0.6, max: 25 });
+          if (got) break;
+          SL.say('wren', 'Whoa — it nearly pulled me OVER!', { at: () => this.wrenHead() }); yield 2;
+          SL.say('cal', 'Hold her when the gust hits. Let her run when it\'s gone.', { at: () => this.calHead() }); yield 2.6;
+        }
+        this.noFall = false; this.stumble = 0;
+        SL.hint('HOLD Space — hold on to her.   Let go — let her run.', 7);
         // gusts drag her; holding her when calm makes her cross
         const self = this;
         let g = 0;
         SL.run((function* () { while (self.mode === 'wren') { yield 5 + Math.random() * 3; self.wind.add(5.5 + Math.random() * 2.5, 2.5 + Math.random(), 3 * SL.assistK()); g++; } })(), this);
-        let free = 0, nag = 0;
-        while (free < 34 && this.wx < 46) {
+        let free = 0, nag = 0; const x0 = this.wx; // the run is measured from here: practising doesn't use up the beach
+        while (free < 34 && this.wx < x0 + 40) {
           yield 0;
-          const dt = SL.dt, T = this.rig.kite.T;
+          const dt = SL.dt, T = this.rig.kite.T, w0 = this.wind.at(0); // calm air: holding her is just holding her back
           if (!I.down) { free += dt; this.joy += dt; }
-          else if (T < 15) { this.overHold += dt; if (this.overHold > 1.4) { this.overHold = 0; nag++; if (nag <= 3) { SL.say('wren', ['Let GO, Dad! I can do it!', 'Daaad. By MYSELF.', 'You\'re squashing me!'][nag - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -3 }, 'she felt held back'); } } }
+          else if (T < 15 || w0 < this.wind.base + 1) { this.overHold += dt; if (this.overHold > 1.4) { this.overHold = 0; nag++; if (nag <= 3) { SL.say('wren', ['Let GO, Dad! I can do it!', 'Daaad. By MYSELF.', 'You\'re squashing me!'][nag - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -3 }, 'she felt held back'); } } }
           if (this.stumble >= 1) {
             this.stumble = 0; this.falls++;
             SL.audio && SL.audio.thump(0.6); cam.shake(0.3); SL.burst(this.wx + 0.4, 0.2, 24, { color: '#e7d2a6', speed: 3, life: 0.9, g: 8, size: 0.06 });

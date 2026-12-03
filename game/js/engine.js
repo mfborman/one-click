@@ -215,7 +215,41 @@
   let fadeA = 1, fadeT = 0, fadeSp = 1; SL.fade = (to, s) => { fadeT = to; fadeSp = 1 / (s || 1); };
   SL.fadeDone = () => Math.abs(fadeA - fadeT) < 0.01;
   SL.fadeA = () => fadeA;
+  // ---------- try-it panel: teach a verb with nothing at stake until the player has done it ----------
+  // yield* SL.practice({ text, done: () => bool, need: seconds it must last, nudge: plainer text after 12 s, max: seconds before it moves on anyway,
+  //   fail: () => bool (ends the try without a tick, e.g. to let the scene explain and offer another go) }) -> true when done
+  let drill = null;
+  SL.practice = function* (o) {
+    const d = drill = { text: o.text, nudge: o.nudge, t: 0, p: 0, ok: 0, need: o.need || 0 }, max = (o.max || 45) * SL.assistK();
+    let got = true;
+    while (true) {
+      yield 0; d.t += SL.dt;
+      const on = !!o.done(); d.p = on ? d.p + SL.dt : Math.max(0, d.p - SL.dt * 0.5);
+      if (on && d.p >= d.need || d.t > max) break; // never a wall
+      if (o.fail && o.fail()) { got = false; break; }
+    }
+    if (got) { d.ok = 1; SL.audio && SL.audio.confirm(); yield 1; }
+    if (drill === d) drill = null;
+    return got;
+  };
+  SL.practicing = () => drill && !drill.ok ? drill.text : ''; // the live instruction, for scenes and tests
+  function drawDrill(c) {
+    const d = drill, nag = !d.ok && d.nudge && d.t > 12, text = nag ? d.nudge : d.text;
+    c.font = '600 19px ' + SL.FONT; const tw = Math.max(c.measureText(text).width, 120) + 120, x = W / 2 - tw / 2, y = 18, h = 58;
+    c.globalAlpha = Math.min(1, d.t * 4) * (d.ok ? 0.75 : 1); c.fillStyle = 'rgba(10,12,20,0.72)'; rr(c, x, y, tw, h, 14); c.fill();
+    if (nag) { c.strokeStyle = 'rgba(255,214,140,' + (0.45 + 0.35 * Math.sin(d.t * 5)) + ')'; c.lineWidth = 2; rr(c, x, y, tw, h, 14); c.stroke(); }
+    const kx = x + 16, ky = y + 13, on = I.down && !d.ok; // the Space key, lit while it is held
+    c.fillStyle = d.ok ? '#7fd08a' : on ? '#ffd98c' : 'rgba(255,255,255,0.16)'; rr(c, kx, ky, 72, 32, 7); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1.5; rr(c, kx, ky, 72, 32, 7); c.stroke();
+    c.fillStyle = d.ok || on ? '#1a1408' : '#f4ead8'; c.font = '700 13px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(d.ok ? '✓' : 'SPACE', kx + 36, ky + 16);
+    c.fillStyle = '#f4ead8'; c.font = '600 19px ' + SL.FONT; c.textAlign = 'left'; c.fillText(text, kx + 88, y + (d.need ? 25 : 29));
+    c.fillStyle = 'rgba(255,214,140,0.8)'; c.font = '600 11px ' + SL.FONT; c.fillText(d.ok ? 'GOT IT' : 'TRY IT', x + 16, y + 52);
+    if (d.need && !d.ok) { const bw = tw - 120; c.fillStyle = 'rgba(255,255,255,0.15)'; c.fillRect(kx + 88, y + 42, bw, 4); c.fillStyle = '#ffd98c'; c.fillRect(kx + 88, y + 42, bw * SL.clamp(d.p / d.need, 0, 1), 4); }
+    c.globalAlpha = 1;
+  }
   function drawOverlay(c, dt) {
+    if (drill && !paused) drawDrill(c);
     for (let i = whispers.length - 1; i >= 0; i--) {
       const w = whispers[i]; w.t += dt; if (w.t > 3.2) { whispers.splice(i, 1); continue; }
       const a = (w.at && w.at()) || [cam.x, cam.y], p = cam.toScreen(a[0], a[1]);
@@ -562,7 +596,7 @@
   }
 
   // ---------- scene manager ----------
-  SL.go = function (scene) { SL.scene = scene; };
+  SL.go = function (scene) { SL.scene = scene; drill = null; };
   SL.skipTo = function (n, beat) {
     paused = false; pauseMenu = null; heldAtPause = null; frozen = false;
     const st = SL.state; st.chapter = n;
