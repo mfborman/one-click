@@ -205,7 +205,7 @@
         if (c.sig && !c.sig.done) { /* her tugs are still coming up the rope */ }
         else if (c.turn === 'wren') { // she climbs: you must be the weight
           if (hold) { c.p += dt / 1.3; this.w2y = Math.min(-0.25, this.w2y + dt * 0.45); }
-          else { c.slip += dt; if (c.slip > 0.5) { c.slip = -1; this.w2y -= 0.3; SL.say('wren', 'Hold still! I\'m sliding!', { at: () => this.wrenHead() }); this.cwSlips++; cam.shake(0.2); } }
+          else { c.slip += dt; if (c.slip > 0.5) { c.slip = -1; this.w2y = Math.max(this.w2y - 0.3, -2.4); SL.say('wren', 'Hold still! I\'m sliding!', { at: () => this.wrenHead() }); this.cwSlips++; cam.shake(0.2); } }
         } else { // you climb: release lets the rope run up over the crest with you
           if (!hold) { c.p += dt / 1.3; this.c2y = Math.min(-0.25, this.c2y + dt * 0.55); this.cph += dt * 6; }
           else { c.wait += dt; if (c.wait > 2.5) { c.wait = -3; SL.say('wren', 'Dad, climb! Let it run!', { at: () => this.wrenHead() }); } }
@@ -228,7 +228,8 @@
       SL.say('cal', '(Badly.)', { at: () => this.calHead(), small: true }); yield 1.8;
       SL.hint('Her tugs call the turns. TAKE (— —): HOLD, be her weight.  SLACK (· —): RELEASE and climb.', 10);
       this.lock = false; this.cw = { turn: 'wren', p: 0, n: 0, slip: 0, wait: 0, sig: SL.tug.send('TAKE') }; this.cwSlips = 0;
-      yield () => this.cwDone || (this.cw.n >= 10);
+      let ht = 0, lastN = 0; // stuck on a turn for 15 s: say the rule again
+      yield () => { if (this.cw.n !== lastN) { lastN = this.cw.n; ht = 0; } else if ((ht += SL.dt) > 15) { ht = 0; SL.hint(this.cw.turn === 'wren' ? 'Her turn — TAKE (— —): HOLD, be her weight.' : 'Your turn — SLACK (· —): RELEASE and climb.', 6); } return this.cwDone || (this.cw.n >= 10); };
       this.cw = null; this.lock = true;
       SL.audio && SL.audio.bell(5);
       SL.say('narr', 'Two hands come over the crest at the same moment. Hers and yours.'); yield 3.6;

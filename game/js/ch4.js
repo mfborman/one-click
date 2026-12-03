@@ -186,7 +186,7 @@
       SL.say('wren', 'I steer. You do the rope. Deal?', { at: () => this.wrenHead() }); yield 2.4;
       SL.say('cal', 'Deal, skipper.', { at: () => this.calHead() }); yield 1.4;
       SL.hint('HOLD Space — sheet in: power, speed, heel.   Let go — ease the sail.', 10);
-      yield () => this.dist > 25;
+      let ht = 0; yield () => { if ((ht += SL.dt) > 15) { ht = 0; SL.hint('HOLD Space — sheet in: power, speed, heel.   Let go — ease the sail.', 8); } return this.dist > 25; };
       SL.hint('Dark water on the left is a gust coming. Ease before it hits.', 8);
       this.gusting = true; SL.run(this.gustLoop(4, 6, 4, 6), this);
       yield () => this.dist > this.goal;

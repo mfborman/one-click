@@ -84,9 +84,9 @@
       this.slack = s;
       if (!hold) { this.cx += 1.12 * dt; this.cph += dt * 7; if (Math.sin(this.cph) > 0.95 && !this.stepS) { this.stepS = true; SL.audio && SL.audio.step(0.5); } if (Math.sin(this.cph) < 0) this.stepS = false; }
       if (s <= 0.05 && v > 0) { // the rope comes tight: she's yanked
-        v = 0; this.wx = this.cx + ROPE_L - 0.05;
+        v = 0; this.wx = this.cx + ROPE_L - 0.04; // inside the 0.05 test, or the yank flickers on/off and never registers
         this.yankT = (this.yankT || 0) + dt;
-        if (this.yankT > 0.7) { this.yankT = -2.5; this.yanks++; if (this.yanks <= 5) { SL.say('wren', ['Hey— you\'re anchoring me!', 'Dad. Walk.', 'I can\'t move if you plant yourself.', 'You\'re doing it again.', 'DAD.'][this.yanks - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'you held her back'); cam.shake(0.1); } }
+        if (this.yankT > 0.7) { this.yankT = -2.5; this.yanks++; if (this.yanks <= 5) { SL.say('wren', ['Hey— you\'re anchoring me!', 'Dad. Walk.', 'I can\'t move if you plant yourself.', 'You\'re doing it again.', 'DAD.'][this.yanks - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'you held her back'); cam.shake(0.1); } else if ((this.yanks - 5) % 3 === 1) SL.hint('RELEASE Space to walk. She can\'t move while you brace.', 5); }
       } else this.yankT = Math.max(0, (this.yankT || 0) - dt);
       if (this.cx > this.wx - 0.9) this.cx = this.wx - 0.9;
       this.wx += v * dt; if (v > 0) this.wph += dt * 7 * v;

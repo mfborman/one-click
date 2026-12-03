@@ -182,9 +182,11 @@
       SL.say('wren', 'Are you still holding?', { at: () => this.wrenHead() });
       this.overCheck = true;
       // she needs to float alone long enough; catch her before her face goes under. The lake has other ideas.
-      let said = 0, fish = false, fly = false;
+      let said = 0, fish = false, fly = false, heldT = 0;
       while (this.conf < 0.85) {
         yield 0;
+        heldT = I.down ? heldT + SL.dt : 0; // holding forever never floats her: say so again
+        if (heldT > 8) { heldT = -4; SL.hint('Let go — she floats alone. Hold again if her breath ring turns red.', 6); }
         if (this.conf > 0.3 && said === 0) { said = 1; SL.say('wren', 'Wait. Are you holding me?', { at: () => this.wrenHead() }); }
         if (!fish && this.conf > 0.4 && !this.flail) { fish = true; yield* this.fishScare(); }
         if (this.conf > 0.55 && said === 1) { said = 2; SL.say('wren', 'Dad. DAD. I\'m floating!', { at: () => this.wrenHead() }); SL.audio && SL.audio.motif('wren'); }

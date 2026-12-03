@@ -131,3 +131,26 @@ Merged from `docs/audits/round-1-story-1.md` (intrigue) and `round-1-story-2.md`
   `kiteLost` now read (ch10 new red kite); ch10 hands "Not fear, these days. Just years."; ch5 "With you. Before me."; ch5 harness strap no longer
   reads as Isa's bad sewing; ch10 kid remembers the star.
 - selftest: +7 checks (frayed postcard, distinct ending lines, dawn paths: coverage, distinctness, truth on every kept path, "twice", tent echo).
+
+## Round 1 playability pass
+Merged from `docs/audits/round-1-play-2.md` (ch4–10 retention) and `round-1-play-1.md` (first 15 minutes). Rule: failures are fair,
+telegraphed and quick to retry; no state can stall; every press gets feedback. Each bug was reproduced in Playwright before the fix.
+- **Soft-locks:** ch6 lead fall no longer re-arms the catch hit-stop (a 5 s fall on a taut rope froze the game forever); Cal's seconding fall
+  has a 5 s timeout; tug asks time out at window + 3 s even while Space is held; ch6 `atTop` resets for the second (the crux and the top
+  fired at the foot of the cliff); ch7 walk yank no longer flickers at the 0.05 m threshold (holding stalled the beat with no feedback).
+- **Fair failure:** a repeated slip (same ledger note) costs trust only twice per chapter (`SL.capRepeat`, core.js), so clumsy hands never
+  decide the ending. ch7 haul: lip collapses can't sink her below 3.2 m, the saw stops after two and the rule is hinted, kicks keep one rhythm
+  at any trust. ch4: the scripted boom can't capsize the boat. ch6 roof: the hard move comes before her OK?, so a prompt answer is safe.
+  ch9: letting go after the cornice needs 3 s (or a press first) and 0.5 s of release, with a "HOLD to dig in — or let go" prompt.
+  ch1: holding her during the spool run actually reaches her; the kite gets a fixed 0.6 s to react once the line goes red; relaunches have
+  2.5 s grace; snaps stop costing trust after two, the spare lands at her feet, wish rings widen after 40 s, Assist is offered after 3 snaps.
+  ch3: Cal holds her through the intro (no near-drowning before the hint). ch4 throw: tolerance widens per miss, a landing tick while charging.
+- **Readability:** choices sit on a pill at top centre; anchored captions avoid each other and the pill; nothing draws through the pause menu;
+  the logbook prompt and the breath ring are labelled; approaching ch1 gusts also show as a band in the sky (readable at any zoom); the title kite
+  stays in frame. ch5 chalk lines sit where the outcome flips. ch8: a full line asks (HOLD 1 s to swap the oldest, release to let it pass),
+  and the kept memories are named under the slots.
+- **Pacing / hints:** ch10 reel faster, quiet list ≤ 10 at 5 s, wishes time out at 30 s with a wider ring at 15 s. Repeating hints for
+  hold-forever / never-press players: ch1 launch, ch3 float, ch4 rig, ch7 walk, ch9 counterweight.
+- **Replay:** every chapter start saves a snapshot (`snapN`); once an ending is found, the title offers **Chapter select** (tap = next,
+  hold = choose; long lists scroll) and replays from that snapshot with the choices made before it.
+- selftest: +4 checks (trust cap; ch6 hit-stop soft-lock, ch7 always-hold haul, ch9 deliberate jump — chapter code run in node on stubs).

@@ -204,8 +204,9 @@
       // chalk lines on the floor (the tug marks)
       if (this.mode === 'tug') {
         const a = 0.25 + 0.5 * this.stage;
-        c.strokeStyle = `rgba(240,195,122,${a})`; c.lineWidth = 0.035; c.beginPath(); c.moveTo(-1.25, 0.02); c.lineTo(-1.25 - 0.12, -0.5); c.stroke();
-        c.strokeStyle = `rgba(255,138,118,${a})`; c.beginPath(); c.moveTo(1.25, 0.02); c.lineTo(1.25 + 0.12, -0.5); c.stroke();
+        const cl = 0.3 * 1.25; // at the m = ±0.3 where the outcome actually flips: an honest win zone
+        c.strokeStyle = `rgba(240,195,122,${a})`; c.lineWidth = 0.035; c.beginPath(); c.moveTo(-cl, 0.02); c.lineTo(-cl - 0.12, -0.5); c.stroke();
+        c.strokeStyle = `rgba(255,138,118,${a})`; c.beginPath(); c.moveTo(cl, 0.02); c.lineTo(cl + 0.12, -0.5); c.stroke();
         c.strokeStyle = `rgba(255,255,255,${a * 0.4})`; c.setLineDash([0.06, 0.06]); c.beginPath(); c.moveTo(0, 0.02); c.lineTo(0, -0.5); c.stroke(); c.setLineDash([]);
       }
     },

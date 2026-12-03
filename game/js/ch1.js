@@ -148,7 +148,7 @@
       const hold = I.down && this.mode === 'cal' && !this.lockInput;
       const a = this.anchor();
       const k = this.rig.kite;
-      if (this.safe) { k.Tsnap = 999; } else k.Tsnap = 34 * (SL.settings.assist ? 1.25 : 1);
+      if (this.safe || SL.time < (this.graceT || 0)) { k.Tsnap = 999; } else k.Tsnap = 34 * (SL.settings.assist ? 1.25 : 1);
       if (this.mode === 'wren') { k.Tsnap = 999; k.reel = 0; }
       const wasSnapped = k.snapped;
       this.rig.update(dt, w, this.mode === 'wren' ? true : hold, a[0], a[1]);
@@ -189,7 +189,7 @@
         }
         this.wx += this.wvx * dt; this.wrun += this.wvx * dt * 4.5;
         // Cal jogs after her
-        const gap = this.wx - (this.holdHer ? 0.35 : 0.7) - this.calX; this.calX += SL.clamp(gap * (this.holdHer ? 8 : 2.2), -1, this.holdHer ? 6 : 3.4) * dt; // holding closes the gap: 'hold on to her' must be reachable this.calRun = (this.calRun || 0) + Math.abs(gap) * dt * 5;
+        const gap = this.wx - (this.holdHer ? 0.35 : 0.7) - this.calX; this.calX += SL.clamp(gap * (this.holdHer ? 8 : 2.2), -1, this.holdHer ? 6 : 3.4) * dt; this.calRun = (this.calRun || 0) + Math.abs(gap) * dt * 5; // holding closes the gap: 'hold on to her' must be reachable
       } else if (this.carry) {
         this.wx = this.calX; this.wy = 1.25 * (this.fs || 1);
       } else {
@@ -280,7 +280,7 @@
       SL.hint('HOLD Space — pull the line as she throws', 30);
       yield () => I.down;
       SL.clearHint();
-      this.rig.launch(this.wx + 0.4); this.rig.kite.len = 5.5; this.jump();
+      this.rig.launch(this.wx + 0.4); this.rig.kite.len = 5.5; this.jump(); this.graceT = SL.time + 2.5; // a relaunch never snaps on the throw
       SL.audio && SL.audio.whoosh(0.7); SL.burst(this.wx + 0.4, 1.2, 12, { color: '#fff', speed: 2.5, life: 0.6, size: 0.04 });
       this.wren.face = 1; this.wgoal = -1.2;
     },
@@ -294,7 +294,8 @@
       SL.audio && SL.audio.motif('wren');
       yield 1.5;
       SL.hint('Let go of Space — the line runs out when the kite pulls', 7);
-      yield () => this.rig.kite.len > 9;
+      let heldT = 0; // someone who keeps holding is told again, not left at 4 m forever
+      yield () => { heldT = I.down ? heldT + SL.dt : 0; if (heldT > 5) { heldT = -3; SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() }); SL.hint('Let go of Space — the line runs out when the kite pulls', 7); } return this.rig.kite.len > 9; };
       SL.say('wren', 'It\'s flying! It\'s FLYING!', { at: () => this.wrenHead() }); this.jump();
       yield 2.5;
       SL.say('cal', 'Hold to bring it up. Let go to give it line.', { at: () => this.calHead() });
@@ -325,20 +326,22 @@
       this.onSnap = () => {
         this.snaps++; SL.audio && SL.audio.snap(); cam.shake(0.5); SL.slowmo(0.35, 0.8);
         SL.say('wren', ['NO! Dad, it\'s getting away!', 'Not again!', 'Daaad!'][Math.min(2, this.snaps - 1)], { at: () => this.wrenHead() });
-        this.adjSoft({ trust: -2 });
+        if (this.snaps <= 2) this.adjSoft({ trust: -2 }); // a skill problem, not a choice: it stops costing trust
+        if (this.snaps === 3) SL.hint('Struggling? Esc → Settings → Assist widens every timing window.', 8);
       };
       SL.say('cal', 'Watch the water. Dark patches are gusts coming in.', { at: () => this.calHead() });
       SL.hint('Gusts: let the line run. Calm patches: hold to keep it up.', 9);
       while (this.done < this.targets.length) {
         const t = this.targets[this.done];
         this.wpoint = t; SL.say('wren', t.say, { at: () => this.wrenHead() }); SL.audio && SL.audio.note(this.done * 2 + 2);
-        let lastNag = SL.time;
+        let lastNag = SL.time; const tw0 = SL.time;
         while (true) {
           yield 0;
           const k = this.rig.kite;
           if (t.kind === 'gull') { t.x = 12.5 + Math.sin(SL.time * 0.4) * 3; t.y = 13 + Math.sin(SL.time * 0.7) * 1.2; }
           if (k.snapped || this.rig.down) break;
           if (Math.hypot(k.x - t.x, k.y - t.y) < t.r) { t.hit = true; break; }
+          if (SL.time - tw0 > 40 && !t.grown) { t.grown = true; t.r *= 1.6; SL.say('wren', 'Closer! That\'s close enough!', { at: () => this.wrenHead() }); } // the ring visibly widens
           if (SL.time - lastNag > 22) { lastNag = SL.time; SL.say('wren', k.len < Math.hypot(t.x, t.y) - 3 ? 'More string! Give it more string!' : 'Up! Pull it up!', { at: () => this.wrenHead() }); }
         }
         if (t.hit) {
@@ -348,7 +351,7 @@
           yield 2.2; t.gone = t.kind === 'gull';
         } else yield* this.fetchRelaunch();
       }
-      this.wpoint = null;
+      this.wpoint = null; this.safe = true; // no snap during the dialogue: the star beat must start with a kite in the air
       SL.say('cal', 'The moon. Not bad for a Saturday.', { at: () => this.calHead() });
       yield 2.2;
       yield* this.beatStar();
@@ -357,7 +360,7 @@
     *fetchRelaunch() { // snapped or crashed: Wren fetches it, relaunch
       this.wpoint = null;
       yield 1.6;
-      if (this.rig.kite.snapped) { SL.say('cal', 'I tied a spare. Bring it back, love.', { at: () => this.calHead() }); this.rig.down = true; this.rig.gx = 9; this.rig.kite.snapped = false; }
+      if (this.rig.kite.snapped) { SL.say('cal', 'I tied a spare. Bring it back, love.', { at: () => this.calHead() }); this.rig.down = true; this.rig.gx = this.snaps >= 2 ? this.wx + 0.5 : 9; /* the spare at her feet: no second walk */ this.rig.kite.snapped = false; }
       else SL.say('wren', 'It fell asleep. Wake up, kite!', { at: () => this.wrenHead() });
       this.wgoal = this.rig.gx; yield () => this.wgoal == null; yield 0.4;
       yield* this.launchSeq(false);
@@ -366,12 +369,14 @@
     },
     // mastery (optional): a daytime star, very high, for a short while. Skill earns an extra story line.
     *beatStar() {
+      if (this.rig.kite.snapped || this.rig.down) yield* this.fetchRelaunch();
       const star = { kind: 'star', x: 23, y: 40, r: 4 * (SL.settings.assist ? 1.25 : 1) };
       this.targets.push(star); this.done = this.targets.length - 1; this.wpoint = star;
       SL.say('wren', 'Dad! A STAR! In the daytime! Touch it before it goes!', { at: () => this.wrenHead() }); this.jump();
       yield 2.2;
       SL.say('cal', 'That\'s Venus. Your mum used to find it for me.', { at: () => this.calHead() });
       SL.hint('Optional: the star is very high, and it won\'t stay. Ride the gusts out; hold in the calm.', 8);
+      this.safe = false;
       const t0 = SL.time, lim = 42 * SL.assistK();
       while (SL.time - t0 < lim) {
         yield 0; const k = this.rig.kite;
