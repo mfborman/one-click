@@ -17,7 +17,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [03:25 CST] Evaluated (docs/DECISION.md): winner B "Slack" copied to game/. Merge agents M1 (art: art.js, climb.js, scenes.js), M2 (tug code from A: core.js, ch2, ch6, ch7, ch9), M3 (logbook/pacing from C: engine.js, ch3, ch8, ch10, ch1, ch4, ch5) running with disjoint file ownership.
 - [04:15 CST] M1 (characters/title/credits), M2 (tug code), M3 (logbook, silence ledger, pacing ch1/3/8/10) merged. smoke OK, selftest 34/34, 10-chapter sweep 0 errors, pause menu OK. STATUS: DONE -> hourly runs now do audit rounds.
 - Known nits for audits: bottom caption overlaps the 'progress is saved' line in some chapters; difficulty tuned by bots only.
-- Final round (7am): also publish game/ as a private artifact link (publish_files) for easy play.
+- Artifact publishing was refused by the permission system (06:33) — not retried; game is played locally from game/index.html.
 - [04:00 CST] Audit round 1 started (4 auditors).
 - [04:40 CST] Round 1: 4 audit reports in docs/audits; story pass applied (selftest 41/41). Playability fixer running (ch6 soft-lock, ch7 haul, ch1 spool, trust cap, chapter select...).
 - [05:00 CST] Check-in: round 1 playability fixes still running; no new round started. Snapshot committed.
@@ -26,6 +26,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [06:00 CST] Round 2: 4 reports in; story pass applied (selftest 45/45). Playability fixer running (save-wipe menu bug, mid-beat double count, blur-as-release, tap-only stalls, ending balance by play style). No new round started.
 - Audit round 2: DONE. Story (hook readable after title card, Isa's last page payoff, ch9 plot holes, 12 dialogue edits, no bubble >70 chars) + playability (save-wipe menu bug fixed w/ hold-again-to-overwrite, mid-beat resume no double count, Esc/blur no longer counts as release, tap-only stall timeouts, Slow text fixed, endings now follow play style: hold+answer=Short Rope, let go+answer=Rope Team, hold+silent=Frayed, let go+silent=Free Solo). Full bot runs 44.5-46.7 min; first-timer est. 49-52 min. smoke OK, selftest 54/54, sweep 0 errors.
 - Fixed (main agent): ch9 storm OK? now only accepts SAFE/OK?/HERE/COMING as answers (tug ask `accept` list), so bracing holds that spell TAKE no longer count as answering.
+- [06:35 CST] Audit round 3 started (4 auditors: first-time feel/assist, moment-to-moment fun, endings land, continuity after 2 rounds).
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.
