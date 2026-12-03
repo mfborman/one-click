@@ -121,7 +121,7 @@
   SL.defChapter(1, {
     title: 'Line', sub: 'Wren is five. The wind is up.',
     music: MUSIC,
-    recap: ['Wren is five. You promised her the kite.', 'The kite is up. Wren wants it to touch the sky.', 'Wren wants to hold the line herself.', 'Walking home along the tide line.'],
+    recap: ['Wren is five. Two years since Kestrel. You promised.', 'The kite is up. Wren wants it to touch the sky.', 'Wren wants to hold the line herself.', 'Walking home along the tide line.'],
     setup(beat) {
       this.cal = A.Person(A.STYLE.cal, { s: 1, face: 1 });
       this.wren = A.Person(A.STYLE.wren, { s: 0.6, kid: 1, face: 1 });
@@ -286,13 +286,14 @@
     },
     *beatLaunch() {
       this.safe = true;
-      SL.say('narr', 'Two years since Kestrel Ridge. You haven\'t held a rope since.');
-      yield 3.2;
-      SL.say('narr', 'Spring. The first windy Saturday. You promised.');
-      yield 2.5;
+      SL.say('narr', 'Two years since Kestrel Ridge. You came down with half a rope.');
+      yield 4.2;
+      SL.say('narr', 'You haven\'t held one since. Spring. The first windy Saturday. You promised.');
+      yield 3.4;
       yield* this.launchSeq(true);
       SL.audio && SL.audio.motif('wren');
       yield 1.5;
+      SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() });
       SL.hint('Let go of Space — the line runs out when the kite pulls', 7);
       let heldT = 0; // someone who keeps holding is told again, not left at 4 m forever
       yield () => { heldT = I.down ? heldT + SL.dt : 0; if (heldT > 5) { heldT = -3; SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() }); SL.hint('Let go of Space — the line runs out when the kite pulls', 7); } return this.rig.kite.len > 9; };
@@ -387,7 +388,7 @@
       if (star.hit) {
         SL.flag('star', true);
         SL.audio && (SL.audio.confirm(), SL.audio.motif('isa', 1)); SL.burst(star.x, star.y, 40, { color: '#ffffff', speed: 5, life: 1.4, size: 0.14, add: true, type: 'glow' });
-        SL.say('wren', 'You touched a STAR. I\'m telling Mum tonight. She\'s up there, isn\'t she?', { at: () => this.wrenHead() }); this.jump();
+        SL.say('wren', 'You touched a STAR! I\'m telling Mum. She\'s up there, right?', { at: () => this.wrenHead() }); this.jump();
         this.adjSoft({ trust: 2, freedom: 2 }, 'she believed you could do anything');
         yield 3.6;
         SL.say('cal', '(She\'d have loved that.)', { at: () => this.calHead(), small: true }); yield 2.6;
@@ -402,9 +403,9 @@
     *beatGive() {
       this.safe = true;
       this.wgoal = this.calX - 0.6; yield () => this.wgoal == null;
-      SL.say('wren', 'Can I hold it? By myself? Pleeease?', { at: () => this.wrenHead() });
+      SL.say('wren', 'Can I hold it? By myself? It\'s got my NAME on!', { at: () => this.wrenHead() });
       yield 1.2;
-      const ch = SL.choice({ hold: 'keep the line', release: 'give it to her', at: () => [this.calX, 2.4], win: 7, silent: { c: 'She asked to hold the spool. I said nothing, and she flew it.', w: 'When I asked to hold the kite, you didn\'t say anything. You just let me.' } });
+      const ch = SL.choice({ hold: 'keep the line', release: 'give it to her', at: () => [this.calX, 2.4], win: 7, silent: { c: 'She asked to hold the spool. I said nothing, and she flew it.', w: 'I asked to hold the kite. You didn\'t say a word. You just let me.' } });
       yield ch;
       SL.flag('gaveSpool', ch.result === 'release');
       if (ch.result === 'release') {
@@ -412,7 +413,7 @@
         yield 1.4;
         this.wx = this.calX + 0.8; this.mode = 'wren'; this.wrenLen = this.rig.kite.len; this.rig.kite.reel = 0; this.wren.face = 1;
         SL.audio && SL.audio.motif('wren', 1);
-        SL.say('wren', 'I\'M DOING IT!', { at: () => this.wrenHead() });
+        SL.say('wren', 'I\'m flying it, Dad! I\'m FLYING it!', { at: () => this.wrenHead() });
         SL.hint('HOLD Space — hold on to her.   Let go — let her run.', 9);
         yield 2;
         SL.say('cal', 'If it pulls too hard, I\'ve got you.', { at: () => this.calHead() });
@@ -452,7 +453,7 @@
         SL.say('wren', '...Mum would have let me.', { at: () => this.wrenHead() });
         SL.audio && SL.audio.motif('isa');
         yield 3;
-        SL.say('cal', 'Your mum would have let you hold a lot of things.', { at: () => this.calHead() });
+        SL.say('cal', '...She would.', { at: () => this.calHead() });
         yield 3;
         this.knot = ['held', 'Clove hitch — you kept the line'];
       }
@@ -474,7 +475,7 @@
       SL.say('wren', 'Is that why she went up the mountain?', { at: () => this.wrenHead() }); yield 3.6;
       SL.say('cal', '...Something like that.', { at: () => this.calHead() }); yield 3;
       SL.say('wren', 'When I\'m big I\'m going up too. Higher than the moon.', { at: () => this.wrenHead() }); yield 2;
-      const ch = SL.choice({ hold: 'hold her tighter', release: 'let her dream', at: () => [this.calX, 3.2], win: 7, silent: { c: 'She said she\'d go higher than the moon. I didn\'t say a word.', w: 'When I said I\'d go higher than the moon, you didn\'t say a word. I thought that meant yes.' } });
+      const ch = SL.choice({ hold: 'hold her tighter', release: 'let her dream', at: () => [this.calX, 3.2], win: 7, silent: { c: 'She said she\'d go higher than the moon. I didn\'t say a word.', w: 'Higher than the moon, I said. You didn\'t say no. I took that as yes.' } });
       yield ch;
       if (ch.result === 'hold') {
         SL.say('cal', 'Not too high. Promise me.', { at: () => this.calHead() });

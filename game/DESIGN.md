@@ -62,8 +62,8 @@ with one button: **how much slack do you give someone you're terrified of losing
 | 6 | **Second** | 17 | Sea cliff lead belay: RELEASE feeds rope, HOLD takes in; "Clipping!" needs an armful fast; soft catch = let it run as the rope bites, then HOLD. Twist: Cal seconds on her rope — HOLD coils, RELEASE reaches (hold glows when it fits), tap shakes out pump; "Take!" or climb on; the crux flake breaks and she catches you. Cliff-top: who leads next. | 6.5 |
 | 7 | **Crevasse** | 19 | Glacier rope team: RELEASE walks, HOLD braces; rope dragging in the snow = deep fall, tight = yanked; jumps over cracks need slack. She breaks a hidden bridge: self-arrest (HOLD on her swing, rest between, grip budget, metres to the lip). Haul: tap to call "Kick!", HOLD while she kicks; her answer lag scales with trust; hauling dead weight saws the lip. Tent: Isa's journal. | 6 |
 | 8 | **Slack** | 22 | Alone at dusk with the old kite. Eight callback memories (built from flags) drift past as paper lanterns; fly the kite into the ones you want — the line holds three. Phone call: "Don't go" / "I'll come". | 3.5 |
-| 9 | **Kestrel Ridge** | 24 | Knife-edge traverse: RELEASE moves, HOLD braces; spindrift plumes telegraph gusts; storm clock punishes over-bracing. Isa's cairn: keep it or tell her what happened (Cal held on; Isa died). Cross-section: lower her down the north side — the cornice breaks. Holding drags you to the edge (the rope saws); **letting go = jumping off the south side**. Counterweight climb out: her turn HOLD, your turn RELEASE. Dawn. | 7 |
-| 10 | **Let Go** | 54 | Old Cal on the chapter-one beach, winter. HOLD reels in the knot cord (each chapter's knot and label). Then the last press: hold the spool as long as you like; releasing gives it to Wren / her daughter Isa, or lets the kite go free (Frayed). | 3.5 |
+| 9 | **Kestrel Ridge** | 23 | Knife-edge traverse: RELEASE moves, HOLD braces; spindrift plumes telegraph gusts; storm clock punishes over-bracing. Isa's cairn: keep it or tell her what happened (Cal held on; Isa died). Cross-section: lower her down the north side — the cornice breaks. Holding drags you to the edge (the rope saws); **letting go = jumping off the south side**. Counterweight climb out: her turn HOLD, your turn RELEASE. Dawn. | 7 |
+| 10 | **Let Go** | 35 | Old Cal on the chapter-one beach, winter. HOLD reels in the knot cord (each chapter's knot and label). Then the last press: hold the spool as long as you like; releasing gives it to Wren / her daughter Isa, or lets the kite go free (Frayed). | 3.5 |
 | | | | **Total** | **~53** |
 
 Each chapter is kishotenketsu: a safe teach beat → pressured beat → twist that changes what
@@ -154,3 +154,23 @@ telegraphed and quick to retry; no state can stall; every press gets feedback. E
 - **Replay:** every chapter start saves a snapshot (`snapN`); once an ending is found, the title offers **Chapter select** (tap = next,
   hold = choose; long lists scroll) and replays from that snapshot with the choices made before it.
 - selftest: +4 checks (trust cap; ch6 hit-stop soft-lock, ch7 always-hold haul, ch9 deliberate jump — chapter code run in node on stubs).
+
+## Round 2 story pass
+Merged from `docs/audits/round-2-story-1.md` (hook, seams, Isa's mystery) and `round-2-story-2.md` (dialogue craft). Rule: subtext over
+explanation; every motif planted early is cashed in later; anchored bubbles stay at or under 70 characters (two rows).
+- **Hook:** chapter opening lines start after the title card (runner waits 3.4 s, not 1.2 s). ch1 opens on "You came down with half a rope.";
+  Wren says "Let it GO, Dad! Give it string!" at every launch, and adult Wren says it again as ch10's 6 s nudge (no more "You can let go now").
+- **Isa's last page:** ch7 tent ends on the journal's last page (read or not); ch10 opener "The kite was never your idea."; before the final
+  press, Isa's voice reads "After Kestrel: a kite for Wren. A red one." and Cal: "Hers. I promised her. It took me two years." ch1 recap matches.
+- **Plants and payoffs:** ch1 Wren says "I'm flying it, Dad! I'm FLYING it!" (quoted in ch8 and ch10) and "It's got my NAME on!" (the crayon
+  spool); ch2's knot ritual returns at the ch9 lower ("Is it a good knot?" / "Your mum's knot. Never ever."), with the cairn sling tied in a
+  figure eight; ch3's duck race (`duck` flag) returns as the granddaughter's "Race you, gull!" and Wren's aside; ch5 opens on the ragged end.
+- **Holes fixed:** ch9 told path: Cal says "North side." before lowering her; keep path: "Fine. Tell me at the bottom." and the wind cuts Cal
+  off; put-back harness: Cal "re-did the stitching" (no orphan "They'll hold."); Wren is 23 in ch9 (Isa died twenty years ago, July was
+  announced at 22); ch10 child says "Granny Isa"; ch10's handover quotes only silences from ch1–9; ch9 fall echoes "(Don't do it twice.)"
+  on the told path. Ages: Wren 35 and Cal ~71 in ch10 (Cal is 53 in ch6).
+- **Endings:** Team ends "Nobody tells her ‘not too high.’ Not even you."; Frayed says "her name" once (postcards in the kite box, "never once
+  written back"); Solo's moon wish follows the ch1 star.
+- **Logbook:** ch7 and ch9 have hand-written pages (the ridge, the cairn, the dawn); `calVoice` turns every "you" into I/me ("She caught me.").
+- **Bubbles:** lines over 70 characters trimmed (ch1 star, ch2 code, ch6 ledge, ch8 call, ch9 traverse/cairn/dawn, silence quote-backs);
+  composed lines over 70 characters wrap at 560 px instead of 380. Seam lines added at ch4 and ch8 openers; recaps name the open question.

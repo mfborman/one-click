@@ -7,7 +7,7 @@
   SL.defChapter(2, {
     title: 'Belay', sub: 'Wren is eight. Her mother\'s crag.',
     music: { root: 67, prog: [[0, 4, 7, 11], [2, 5, 9, 12], [4, 7, 11, 14], [5, 9, 12, 16]], bpm: 76, density: 0.32 },
-    recap: ['Wren is eight. Her first real climb.', 'Lowering her down the little wall.', 'Rope telephone: her mother\'s code.', 'The big route, with the roof.', 'The sun is going down. One more?', 'Walking out through the pines.'],
+    recap: ['Wren is eight. Her first real climb.', 'Lowering her down the little wall.', 'Rope telephone: her mother\'s code. One word has no meaning.', 'The big route, with the roof.', 'The sun is going down. One more?', 'Walking out through the pines.'],
     setup(beat) {
       this.cal = A.Person(A.STYLE.cal, { s: 1, face: 1 });
       this.wren = A.Person(A.STYLE.wren, { s: 0.72, kid: 0.8, face: 1 });
@@ -288,7 +288,7 @@
     },
     *beatTieIn() {
       this.mode = 'ground'; this.wx = 2.4;
-      SL.say('narr', 'Summer. The sea crag your wife loved. You haven\'t been back in five years.');
+      SL.say('narr', 'Summer. The sea crag your wife loved.');
       yield 3.5;
       SL.say('wren', 'Is it a good knot?', { at: () => this.wrenHead() }); yield 2.2;
       SL.say('cal', 'Figure eight. Your mum\'s knot. It doesn\'t come undone.', { at: () => this.calHead() }); yield 3.4;
@@ -329,7 +329,7 @@
       this.mode = 'tele'; this.wx = 1.9; this.wy = 0.62; this.book = true; this.score = 0;
       SL.say('narr', 'In the rope bag she finds a little notebook. Isa\'s handwriting: dots and dashes, and words.'); yield 3.6;
       SL.say('wren', 'Is it a SECRET CODE?', { at: () => this.wrenHead() }); yield 2;
-      SL.say('cal', 'Your mum\'s. Rope tugs. For when the wind eats your voice and you can\'t see each other.', { at: () => this.calHead() }); yield 3.8;
+      SL.say('cal', 'Your mum\'s. Rope tugs. For when the wind eats your voice.', { at: () => this.calHead() }); yield 3.8;
       SL.tug.learn('SAFE', 'OK?', 'TAKE');
       SL.say('wren', 'Rope telephone! I\'m hiding behind the big rock. Don\'t peek!', { at: () => this.wrenHead() });
       this.teleRun = 1.6; yield 2.2;

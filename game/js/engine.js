@@ -171,7 +171,7 @@
       const fs = l.small ? 19 : 23;
       c.font = (s.italic ? 'italic ' : '') + fs + 'px ' + SL.FONT;
       const a = l.anchor && l.anchor(); // an anchor may return null: fall back to a bottom caption
-      const ws = wrap(c, l.text, a ? 380 : 760);
+      const ws = wrap(c, l.text, a ? (l.text.length > 70 ? 560 : 380) : 760); // a long quote-back widens rather than stacking 4 rows over a head
       const lw = Math.max(...ws.map(w => c.measureText(w).width));
       const lh = fs * 1.3, bh = ws.length * lh + 18, bw = lw + 30;
       let x, y;
@@ -365,7 +365,7 @@
     if (def.music && SL.audio) SL.audio.music(def.music);
     SL.fade(0, 1.2);
     const runner = function* () {
-      if (beat === 0) { SL.card('Chapter ' + SL.ROMAN[n], def.title, def.sub); yield 1.2; }
+      if (beat === 0) { SL.card('Chapter ' + SL.ROMAN[n], def.title, def.sub); yield 3.4; } // the opening line gets its own screen, not the card's
       for (let b = beat; b < def.beats.length; b++) {
         self.beat = b; if (b !== beat) SL.checkpoint(b);
         yield* def.beats[b].call(self);
@@ -409,7 +409,7 @@
   const TIMES = ['', '', 'Twice.', 'Three times.', 'Four times.', 'Five times.'];
   const CALLBACK = ['gaveSpool', 'star', 'promise', 'oneMore', 'raftAlone', 'caughtJump', 'otherEnd', 'cramp', 'dragonfly', 'admittedFear', 'alps', 'sawHarness', 'sawMap', 'gaveHarness', 'ch6take', 'ch6lead', 'readJournal', 'jumpAnswer', 'journal', 'kept', 'ch8', 'kiteLost', 'toldTruth', 'ridgeJump'];
   const KCOL = { warm: '#f2b544', free: '#ff7a5c', held: '#7fb2ff', frayed: '#8b8f99', gold: '#e8c860' };
-  const calVoice = s => { s = s.replace(/^you were\b/, 'I was').replace(/^you\b/, 'I'); return s[0].toUpperCase() + s.slice(1); };
+  const calVoice = s => { s = s.replace(/\byou (were|could)\b/g, (m, v) => 'I ' + (v === 'were' ? 'was' : v)).replace(/^you\b/, 'I').replace(/\byou\b/g, 'me'); return s[0].toUpperCase() + s.slice(1); };
   function autoLines(L) {
     const notes = Object.entries(L.notes).sort((a, b) => b[1].n - a[1].n), out = [];
     for (const e of [notes.find(e => e[1].s > 0), notes.find(e => e[1].s < 0)]) if (e) out.push(calVoice(e[0]) + '.' + (e[1].n > 1 ? ' ' + (TIMES[e[1].n] || 'Again and again.') : ''));

@@ -6,7 +6,7 @@
   SL.defChapter(3, {
     title: 'Deep End', sub: 'Wren is ten. The lake, late in August.',
     music: { root: 63, prog: [[0, 4, 7, 14], [5, 9, 12, 16], [9, 12, 16, 19], [7, 11, 14, 17]], bpm: 64, density: 0.28 },
-    recap: ['Wren is ten. Teaching her to float.', 'Kicking to the dock, boats passing.', 'Wren wants to swim to the raft alone.', 'On the raft. She wants to jump.', 'Sunset on the raft.'],
+    recap: ['Wren is ten. Teaching her to float.', 'Kicking to the dock, boats passing.', 'Wren wants to swim to the raft alone.', 'On the raft. She wants to jump.', 'Sunset on the raft. She has a question about her mum.'],
     setup(beat) {
       this.cal = A.Person(A.STYLE.cal, { s: 1, face: 1 });
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#e9605a', coat2: '#c04640', pants: '#e9605a' }), { s: 0.8, kid: 0.6, face: 1 });
@@ -245,7 +245,7 @@
         if (this.boat) { sinceBoat += dt; if (sinceBoat > 1.2 && !this.boat.waked) { this.boat.waked = true; this.waves.push({ x: cam.right() + 3, v: -3.2, a: 0.32, life: 1.6 }, { x: cam.right() + 5.5, v: -3.2, a: 0.26, life: 1.6 }); } if (this.boat.x > cam.right() + 10) { this.boat = null; boatT = 3 + Math.random() * 2; } }
       }
       this.adjSoft({ freedom: 2 });
-      const won = this.duck.x < this.buoyX - 0.55; this.duckWon = !won;
+      const won = this.duck.x < this.buoyX - 0.55; this.duckWon = !won; SL.flag('duck', won);
       SL.say('wren', won ? 'I touched the buoy! I beat a DUCK!' : 'I touched the buoy! I SWAM! ...The duck won, though.', { at: () => this.wrenHead() }); this.active = false; this.wy = 0.05; SL.audio && SL.audio.bell(4);
       yield 2.2; this.duck.v = 0.9;
     },

@@ -31,7 +31,7 @@
   SL.defChapter(5, {
     title: 'Tug', sub: 'Wren is fifteen. A kitchen, late.',
     music: { root: 57, prog: [[0, 3, 7, 10], [-4, 0, 3, 7], [-2, 2, 5, 9], [-5, -1, 2, 7]], bpm: 54, density: 0.16, vol: 0.8 },
-    recap: ['Wren is fifteen. She found Isa\'s things.', 'The argument.', 'After the argument.'],
+    recap: ['Wren is fifteen. She found Isa\'s things.', 'The argument.', 'After the argument. Isa\'s rope on the floor, ragged end up.'],
     setup(beat) {
       this.cal = A.Person(A.STYLE.cal, { s: 1, face: 1 });
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#3f6d8c', coat2: '#2c4f68' }), { s: 0.96, kid: 0.1, face: -1 });
@@ -285,8 +285,8 @@
       SL.say('wren', 'One end\'s all ragged. Like something sawed through it.', { at: () => [this.wrenX, 1.6] }); yield 2.8;
       SL.say('narr', 'Twelve years, and you have never looked at that end.'); yield 3.2;
       this.wrenSit = false; SL.audio && SL.audio.step(0.8);
-      SL.say('wren', 'We need to talk. Properly. Don\'t walk away this time.', { at: () => [this.wrenX, 1.95] }); yield 3.2;
-      SL.say('narr', 'Some arguments happen on a rope, even when there isn\'t one.'); yield 3.4;
+      SL.say('wren', 'Don\'t go to bed. Not this time.', { at: () => [this.wrenX, 1.95] }); yield 2.4;
+      SL.say('narr', 'She holds out the ragged end. You take it.'); yield 3;
       SL.fade(1, 1); yield 1.1;
     },
     *beatTug() {
@@ -332,7 +332,7 @@
           SL.audio && SL.audio.musicLevel(0.4);
           if (e.last) {
             this.lastPull = avg;
-            if (avg < 0.2) SL.silenceMark({ c: 'She said "Say something." I didn\'t. I let the rope go quiet.', w: 'In the kitchen I asked you to say something. You just held the rope. Like I was holding it.', gap: true });
+            if (avg < 0.2) SL.silenceMark({ c: 'She said "Say something." I didn\'t. I let the rope go quiet.', w: 'In the kitchen I said "Say something." You just held the rope.', gap: true });
             break;
           }
           if (avg >= 0.2) { this.took++; SL.say('cal', e.P, { at: () => this.calHead() }); yield 2.2; SL.say('wren', e.Pw, { at: () => this.wrenHead() }); this.adjSoft({ trust: -3 }, 'you took the quiet'); yield 2.6; }

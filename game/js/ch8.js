@@ -35,7 +35,7 @@
   SL.defChapter(8, {
     title: 'Slack', sub: 'Wren is twenty-two. The house is very quiet.',
     music: { root: 60, prog: [[0, 4, 7, 14], [-3, 4, 9, 12], [-7, 0, 4, 9], [-5, 2, 7, 11]], bpm: 58, density: 0.22 },
-    recap: ['Wren is twenty-two and far away. The old kite.', 'The wind gets up. The later memories.', 'Her name lights up the phone.', 'The tide coming in.'],
+    recap: ['Wren is twenty-two and far away. The old kite.', 'The wind gets up. The later memories.', 'Her name lights up the phone.', 'The tide coming in. Kestrel Ridge. July.'],
     setup(beat) {
       this.cal = A.Person(Object.assign({}, A.STYLE.cal, { hair: '#8a837c', coat: '#b98a52' }), { s: 1, face: 1 });
       this.wind = new SL.Wind(6.4, 31);
@@ -196,7 +196,7 @@
     },
     *beatFly() {
       this.mode = 'fly'; this.fragile = true;
-      SL.say('narr', 'Wren is twenty-two. Edinburgh, then the Highlands, then everywhere.'); yield 3.6;
+      SL.say('narr', 'Edinburgh, then the Highlands, then everywhere. She hasn\'t said "Kestrel" since the glacier.'); yield 4.4;
       SL.say('narr', 'You found the old kite in the shed. The spool still has her name on it, in crayon.'); yield 4;
       SL.say('cal', 'Just you and me, then.', { at: () => this.calHead() }); yield 2;
       SL.hint('Memories ride the wind. Fly the kite into the ones you want. The line holds three.', 9);
@@ -258,12 +258,12 @@
         SL.flag('ch8', 'plead');
         SL.say('cal', 'Don\'t go. Please. Not that ridge.', { at: () => this.calHead() }); this.adjSoft({ freedom: -3 }, 'you asked her not to'); yield 3;
         if (SL.flag('otherEnd')) { SL.say('wren', 'I\'m going, Dad. On the raft I said I\'d always be on the other end.'); yield 3.6; SL.say('wren', 'Now I need you on mine.'); yield 2.6; }
-        else { SL.say('wren', heard >= 2 ? 'I\'m going, Dad. I told you I\'m scared. I\'m going anyway. I\'d just rather you were on the other end of the rope.' : 'I\'m going, Dad. I\'d just rather you were on the other end of the rope.'); yield 4; }
+        else { SL.say('wren', heard >= 2 ? 'I\'m going, Dad. Scared and all. I\'d rather you were on the other end.' : 'I\'m going, Dad. I\'d just rather you were on the other end of the rope.'); yield 4; }
         SL.say('cal', '...Then I\'d better be.', { at: () => this.calHead() }); yield 2.6;
       } else {
         SL.flag('ch8', 'join');
         SL.say('cal', 'I\'ll come. Somebody has to carry the stove.', { at: () => this.calHead() }); this.adjSoft({ freedom: 3, trust: 1 }, 'you said yes'); yield 3;
-        SL.say('wren', heard >= 2 ? 'Dad. You let me be scared. Nobody lets me be scared.' : 'Dad. Thank you.'); yield 3;
+        SL.say('wren', heard >= 2 ? 'Dad. You let me be scared. Nobody lets me be scared.' : 'You hate carrying the stove.'); yield 3;
       }
       this.phone = false; this.lock = true; this.noRelaunch = true;
       for (let t = 0; t < 4 && !this.rig.down; t += SL.dt) { this.rig.kite.len = Math.max(4, this.rig.kite.len - SL.dt * 5); yield 0; }

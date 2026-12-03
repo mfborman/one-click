@@ -10,7 +10,7 @@
   SL.defChapter(7, {
     title: 'Crevasse', sub: 'Wren is nineteen. A glacier, roped together.',
     music: { root: 64, prog: [[0, 7, 12, 16], [-3, 4, 9, 12], [-7, 0, 5, 9], [-5, 2, 7, 11]], bpm: 60, density: 0.2 },
-    recap: ['Wren is nineteen. Crossing the glacier, roped together.', 'She went through a snow bridge.', 'She\'s under the lip. Only the rope can talk.', 'Hauling her out of the crevasse.', 'Night in the tent. Isa\'s journal.'],
+    recap: ['Wren is nineteen. Crossing the glacier, roped together.', 'She went through a snow bridge.', 'She\'s under the lip. Only the rope can talk.', 'Hauling her out of the crevasse.', 'Night in the tent. Isa\'s journal, and her rule.'],
     setup(beat) {
       this.cal = A.Person(Object.assign({}, A.STYLE.cal, { coat: '#d8a24a', coat2: '#a8782e', hair: '#7a7068' }), { s: 1, face: 1 });
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d9473f', pants: '#2b3445' }), { s: 0.97, kid: 0, face: 1 });
@@ -406,7 +406,7 @@
       SL.audio && SL.audio.bell(4);
       this.wy = 0;
       SL.say('wren', 'Out. I\'m out.', { at: () => [LIP - 0.5, 1.2] }); yield 2;
-      SL.say('narr', 'She crawls to you on her knees. Neither of you says anything for a long time.'); yield 3.6;
+      SL.say('narr', 'She crawls to you on her knees. Neither of you lets go of the rope.'); yield 3.6;
     },
     *beatTent() {
       this.mode = 'tent';
@@ -425,7 +425,7 @@
       SL.say('wren', 'You knew it.'); yield 1.8;
       SL.say('cal', 'She wrote it about me. Kestrel, the first year. I fell. She jumped.'); yield 4;
       SL.say('wren', 'And when she fell? Did you jump?'); yield 2.6;
-      SL.say('narr', 'You look at the tent wall for a long time.'); yield 3;
+      SL.say('narr', 'You look at the tent wall.'); yield 3;
       SL.flag('readJournal', true);
       // the climax question, asked out loud: the answer comes back at the fall (ch9 echo) and at dawn
       SL.say('wren', 'Would you? Jump? For me?'); yield 1;
@@ -446,9 +446,15 @@
       yield ch;
       if (ch.result === 'hold') { SL.flag('journal', 'cal'); SL.say('cal', 'I\'ll keep it. For now.'); this.adjSoft({ trust: 1 }); yield 2.4; }
       else { SL.flag('journal', 'wren'); SL.say('cal', 'It\'s yours. It was always going to be yours.'); this.adjSoft({ freedom: 2 }, 'you let her carry it'); yield 3; }
+      SL.say('narr', SL.flag('journal') === 'wren' ? 'She falls asleep over it, open at the last page before the blank ones.' : 'You lie awake with it on your chest. You don\'t turn to the last page.'); yield 3.6;
       const lip = SL.flag('ch7arrest') === 'lip', bad = (this.lipFalls || 0) >= 2 || this.badJumps >= 2;
       SL.knot(SL.state, 7, lip || bad ? 'frayed' : (this.yanks || 0) >= 3 ? 'held' : 'warm', lip ? 'Prusik, frozen — dragged to the lip' : bad ? 'Prusik, rough — the lip kept breaking' : 'Prusik — she climbed out on your haul');
     },
+    logbook() { const F = SL.state.flags; return { lines: [
+      F.ch7arrest === 'lip' ? 'Snow bridge went under her. Stopped her at the lip. Only just.' : 'Snow bridge went under her. The axe held. So did I.',
+      F.tugDrop ? 'Hauled her out. Kick, pull. I owe her an ice axe.' : 'Hauled her out. Kick, pull. Kick, pull.',
+      F.jumpAnswer === 'hold' ? 'She asked if I\'d jump for her. I said I\'d hold on.' : 'She says the bridge was her fault. Going too fast. She was.',
+    ], remember: 'When one falls, the other jumps.' }; },
     beats: [
       function* () { yield* this.beatWalk(); },
       function* () { yield* this.beatArrest(); },

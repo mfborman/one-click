@@ -473,11 +473,11 @@
       const line = { yes: 'Chamonix taught me to clip fast. You\'ll have to keep up.', no: 'I\'ve been leading at the wall all year. You never came to watch.', defied: 'I led forty routes in Chamonix. You never asked about one.', mid: 'You said I could lead. So I\'m leading.' }[alps] || 'You said I could lead. So I\'m leading.';
       SL.say('wren', line, { at: () => this.wrenHead() }); yield 3.6;
       SL.say('cal', 'I\'m keeping up.', { at: () => this.calHead() }); yield 2;
-      SL.say('wren', 'Soft catches, okay? If I come off, don\'t lock up. Let it run, then catch.', { at: () => this.wrenHead() }); yield 4;
+      SL.say('wren', 'Soft catches. If I come off, let it run, then catch.', { at: () => this.wrenHead() }); yield 4;
       SL.say('cal', 'Let it run. Then catch.', { at: () => this.calHead() }); yield 2.2;
       SL.say('wren', 'Over the roof you won\'t hear me. The sea\'s too loud. So — Mum\'s code.', { at: () => this.wrenHead() }); yield 3.2;
       SL.tug.learn('SAFE', 'OK?', 'TAKE', 'HERE'); SL.tug.learn('SLACK', 'COMING');
-      SL.say('wren', 'There are two more in her book. SLACK, short-long. COMING, long-short. Send me SLACK.', { at: () => this.wrenHead() });
+      SL.say('wren', 'Two more in her book. SLACK and COMING. Send me SLACK.', { at: () => this.wrenHead() });
       SL.tug.begin({ rope: this.rA });
       const a = SL.tug.ask({ win: 12, quiet: true }); yield a;
       SL.say('wren', a.result === 'SLACK' ? 'Good. Now don\'t mix them up when I\'m sixty feet up.' : a.result === 'silence' ? 'Dad. Practise later then. Watch the card.' : 'That\'s ' + a.result + '. SLACK is short-long. Close enough — watch the card.', { at: () => this.wrenHead() });
@@ -607,7 +607,7 @@
         SL.say('cal', 'Your lead. I\'ll second.', { at: cx }); yield 2.2;
         SL.say('wren', 'You\'re getting good at this, you know. Following.', { at: hx }); this.adjSoft({ freedom: 3 }, 'you let her lead'); yield 3;
       }
-      SL.say('wren', 'Mum\'s book stops at Kestrel. Every page after it is blank.', { at: hx }); yield 3.4;
+      SL.say('wren', 'Mum\'s journal stops at Kestrel. Every page after it is blank.', { at: hx }); yield 3.4;
       SL.say('narr', 'She says it like a plan.'); yield 2.8;
       const s = this.soft || 0, hurt = this.hurt || 0;
       const k = hurt ? ['frayed', 'Clove hitch, scuffed — she hit the ledge'] : SL.flag('ch6lead') === 'wren' ? ['free', 'Clove hitch — you seconded her rope'] : s >= 2 ? ['warm', 'Clove hitch — soft catches, all day'] : ['held', 'Clove hitch — you took the sharp end back'];

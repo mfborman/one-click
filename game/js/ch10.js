@@ -148,20 +148,22 @@
     *beatArrive() {
       this.phase = 'arrive'; this.holder = null;
       const e = this.end, self = this;
-      SL.say('narr', 'Thirty years after the kite. The same beach, in winter.');
+      SL.say('narr', 'The same beach, in winter. The kite was never your idea.');
       this.walk = 0; this.kidRun = 0; this.kidKite = this.hasKid;
       for (let t = 0; t < 3.4; t += SL.dt) { const d = SL.dt * 1.45; this.calX += d; this.wrenX += d; this.kidX += d * 1.6; this.walk += d * 3; this.kidRun += d * 6; if (Math.random() < SL.dt * 1.5) SL.audio && SL.audio.step(0.4); yield 0; }
       this.walk = 0; this.kidRun = 0; yield 0.6;
       if (e === 'team') { SL.say('narr', 'Wren guides on the big ridges now. Her daughter is six. They named her Isa.'); yield 4.2; }
       else if (e === 'short') { SL.say('narr', 'Wren lives two streets away. She teaches at the wall. Top-rope only. Her daughter is six. They named her Isa.'); yield 5; }
       else if (e === 'solo') { SL.say('narr', 'Wren is home for one day between expeditions. Tomorrow, the Karakoram.'); yield 4; }
-      else { SL.say('narr', 'Wren sends a postcard every winter. This year\'s came from very high up. Nothing on the back but her name.'); yield 4.6; }
+      else { SL.say('narr', 'Wren sends a postcard every winter. You keep them in the kite box.'); yield 3.8; }
       SL.say('narr', 'Your hands shake now. Not fear, these days. Just years.'); yield 3;
       if (SL.flag('kiteLost')) { SL.say('narr', 'A new kite. Red, like hers. The old one went out to sea the night she called.'); yield 3.8; }
       // the launch, as in chapter one — someone else throws now
       const tx = 4.2;
       if (this.hasKid) {
+        SL.say('isa', 'Race you, gull!', { at: () => this.kidHead() });
         for (let t = 0; t < 1.6; t += SL.dt) { this.kidX = SL.damp(this.kidX, tx, 3, SL.dt); this.kidRun = (this.kidRun || 0) + SL.dt * 6; yield 0; } this.kidRun = 0;
+        SL.say('wren', SL.flag('duck') === false ? '(The duck won, though.)' : '(I beat a duck once.)', { at: () => this.wrenHead(), small: true }); yield 1.8;
         SL.say('isa', 'Ready, Grandad? I\'ll throw it!', { at: () => this.kidHead() });
       } else if (this.hasWren) {
         for (let t = 0; t < 1.6; t += SL.dt) { this.wrenX = SL.damp(this.wrenX, tx, 3, SL.dt); this.walk = (this.walk || 0) + SL.dt * 4; yield 0; } this.walk = 0;
@@ -185,7 +187,7 @@
       this.phase = 'wishes'; this.flying = true; this.rig.kite.maxLen = 40; this.holder = null;
       if (this.rig.down && !this.relaunching) { this.rig.launch(6); }
       const who = this.hasKid ? 'isa' : this.hasWren ? 'wren' : 'wren', at = () => this.hasKid ? this.kidHead() : this.hasWren ? this.wrenHead() : null, small = !this.hasWren;
-      const ask = this.hasKid ? ['Touch the bird, Grandad!', 'Now the cloud! Make it go IN the cloud!', SL.flag('star') ? 'Mummy says you touched a STAR once. Now the moon!' : 'Now the moon! Mummy says you touched the moon once.'] : this.hasWren ? ['Go on. The gull. Like you used to.', 'The cloud. Remember the cloud?', 'And the moon. You owe me a moon.'] : ['(Touch the bird, Dad!)', '(Now the cloud!)', '(The moon. Dad. Touch the moon.)'];
+      const ask = this.hasKid ? ['Touch the bird, Grandad!', 'Now the cloud! Make it go IN the cloud!', SL.flag('star') ? 'Mummy says you touched a STAR once. Now the moon!' : 'Now the moon! Mummy says you touched the moon once.'] : this.hasWren ? ['Go on. The gull. Like you used to.', 'The cloud. Remember the cloud?', SL.flag('star') ? 'And the moon. You\'ve done harder.' : 'And the moon. You still owe me a star.'] : ['(Touch the bird, Dad!)', '(Now the cloud!)', '(The moon. Dad. Touch the moon.)'];
       const got = this.hasKid ? ['It said hello!', 'It\'s IN it!', 'You touched the MOON, Grandad.'] : this.hasWren ? ['Show-off.', 'Ha. In it.', '...You did. You touched the moon.'] : ['(It said hello!)', '(It\'s IN it!)', '(You touched the MOON.)'];
       if (!this.hasWren) { SL.say('narr', 'A voice that isn\'t there anymore. Five years old.'); yield 3; }
       this.targets = [{ kind: 'gull', x: 10, y: 10, r: 3.4 }, { kind: 'cloud', x: 16, y: 17, r: 3.8, need: 2.2, stay: 'Stay IN it! Stay in it!' }, { kind: 'moon', x: 13, y: 25, r: 3.8, need: 1.8, stay: 'Hold it there... hold it...' }];
@@ -228,7 +230,7 @@
       yield 1.2;
       let ch;
       if (this.hasKid) {
-        yield K('Grandad? Was Great-Granny Isa good at kites?', 3.2);
+        yield K('Grandad? Was Granny Isa good at kites?', 3.2);
         yield C('She was good at anything that went up.', 3);
         yield K('When I\'m big I\'m going up too. Higher than the moon.', 2.4);
         ch = SL.choice({ hold: 'not too high. Promise me.', release: 'let her dream', at: () => [this.calX, 3.4], win: 7, silent: { c: 'The little one said she\'d go higher than the moon. I said nothing. Again.', w: 'She told you she\'d go higher than the moon, and you let her.' } });
@@ -253,7 +255,7 @@
       } else {
         yield N('You walk the tide line alone. Thirty years ago you carried her along here, asleep.', 4);
         yield C('Higher than the moon, she said.', 2.8);
-        yield N('This winter\'s postcard is in your pocket. Nothing on the back but her name.', 2.4);
+        yield N('This winter\'s postcard is in your pocket. You have never once written back.', 3.4);
         ch = SL.choice({ hold: 'write back tonight', release: 'let it be', at: () => [this.calX, 3.4], win: 7, silent: { c: 'Another postcard. I let it be.', w: 'You never wrote back.' } });
         yield ch;
         if (ch.result === 'hold') { SL.flag('wroteBack', true); yield N('Tonight you\'ll write back. Three lines. It will take you all evening.', 4); }
@@ -309,7 +311,7 @@
     },
     *beatLetGo() {
       this.phase = 'letgo'; this.holder = null; this.reeling = false; this.lock = false; this.flying = false; this.sitting = false; this.rig.kite.maxLen = 13;
-      const e = this.end, sil = SL.silences(), last = sil[sil.length - 1];
+      const e = this.end, last = SL.silences(0, 9).pop(); // a memory, not the walk five minutes ago
       // who asks for the spool
       if (this.hasKid) {
         SL.say('isa', 'Grandad, can I fly it? By myself?', { at: () => this.kidHead() }); yield 3;
@@ -320,8 +322,13 @@
       } else {
         SL.say('narr', 'Nobody to give it to. Just the kite, and the line, and the wind.'); yield 3.4;
       }
-      if (last && this.hasWren) { SL.say('wren', 'You know what I remember? ' + last.w, { at: () => this.wrenHead() }); yield 4.2; }
+      if (last && this.hasWren) { SL.say('wren', last.w, { at: () => this.wrenHead() }); yield 4.2; }
       else if (last) { SL.say('narr', 'You remember: ' + last.c.charAt(0).toLowerCase() + last.c.slice(1)); yield 4; }
+      // Isa's last page: the kite in chapter one was her plan, and Cal's promise to her
+      SL.say('narr', 'Isa\'s last page, before the blank ones:'); yield 2;
+      SL.say('isa', '"After Kestrel: a kite for Wren. A red one."', { at: () => [this.calX - 1.2, 3.2 * (this.fs || 1)] }); yield 3.6;
+      if (this.hasWren) { SL.say('wren', 'I always thought the kite was yours.', { at: () => this.wrenHead() }); yield 2.4; SL.say('cal', 'Hers. I promised her. It took me two years.', { at: () => this.calHead() }); yield 3; }
+      else { SL.say('cal', '(Hers. I promised her. It took me two years.)', { at: () => this.calHead(), small: true }); yield 3; }
       SL.say('narr', { team: 'The old spool. WREN in crayon. Under it, newer: ISA.', short: 'The old spool. WREN in crayon. Under it, newer: ISA.', solo: 'The old spool. Her name in crayon, nearly worn off.', frayed: 'The old spool. Her name in crayon. You never sanded it off.' }[e]); yield 3.4;
       SL.hint('Hold on as long as you like. Then let go.', 8);
       this.shake = 1.6; this.phase = 'grip';
@@ -332,7 +339,7 @@
       let nudged = 0;
       yield () => {
         this.gripT += SL.dt;
-        if (this.gripT > 6 && nudged === 0) { nudged = 1; SL.say(this.hasWren ? 'wren' : 'narr', this.hasWren ? 'Dad. You can let go now.' : 'You can let go now.', { at: () => this.hasWren ? this.wrenHead() : null }); }
+        if (this.gripT > 6 && nudged === 0) { nudged = 1; SL.say('wren', this.hasWren ? 'Let it go, Dad. Give it string.' : '(Let it GO, Dad! Give it string!)', { at: () => this.hasWren ? this.wrenHead() : null, small: !this.hasWren }); }
         if (this.gripT > 14 && nudged === 1) { nudged = 2; SL.say('isa', 'When one falls, the other jumps.', { at: () => [this.calX - 1.2, 3.2 * (this.fs || 1)] }); }
         return !I.down;
       };
@@ -345,7 +352,7 @@
       // Isa's word, said out loud at last, once the spool has left his hands
       if (SL.flag('tugHere') && this.hasWren) { SL.say('narr', 'Wren finds your empty hand. Squeezes. Short, short, long.'); yield 3.2; SL.say('cal', 'Here.', { at: () => this.calHead() }); yield 2.4; }
       SL.state.flags.ending = e;
-      const fin = { team: 'You stand on the sand between them, hands empty and warm.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
+      const fin = { team: 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
       SL.say('narr', fin); yield 4.6;
       if (SL.flag('kept') && SL.flag('kept').includes('laugh')) { SL.say('narr', 'Somewhere up there, Isa is laughing into the wind.'); yield 3.6; }
       SL.knot(SL.state, 10, e === 'frayed' ? 'frayed' : 'gold', e === 'frayed' ? 'No knot — the line ran out' : 'Slipped knot — let go');

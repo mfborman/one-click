@@ -1,4 +1,4 @@
-// ch9.js — "Kestrel Ridge": Wren (24) and Cal on Isa's ridge. The climax inverts the verb.
+// ch9.js — "Kestrel Ridge": Wren (23) and Cal on Isa's ridge. The climax inverts the verb.
 // Traverse: RELEASE to move, HOLD to brace against gusts (the storm keeps coming).
 // Lowering: HOLD brakes, RELEASE lets her down. Then she falls — and the only way to hold her is to let go and jump.
 (function () {
@@ -6,9 +6,9 @@
   const GOAL = 58; // metres of ridge to the cairn
 
   SL.defChapter(9, {
-    title: 'Kestrel Ridge', sub: 'Wren is twenty-four. Her mother\'s ridge.',
+    title: 'Kestrel Ridge', sub: 'Wren is twenty-three. Her mother\'s ridge.',
     music: { root: 57, prog: [[0, 3, 7, 12], [-4, 3, 8, 12], [-2, 2, 5, 10], [-5, 2, 7, 10]], bpm: 66, density: 0.34 },
-    recap: ['Wren is twenty-four. Kestrel Ridge, a storm coming.', 'Isa\'s cairn.', 'Descending the north side. Lowering Wren.', 'Hanging on the ridge.', 'Dawn on the ridge.'],
+    recap: ['Wren is twenty-three. Kestrel Ridge. She doesn\'t know.', 'Isa\'s cairn. Wren wants to know what happened here.', 'Lowering Wren down the north side. Where Isa fell.', 'Hanging on the ridge.', 'Dawn on the ridge.'],
     setup(beat) {
       this.cal = A.Person(Object.assign({}, A.STYLE.cal, { coat: '#c9923e', hair: '#9a948c' }), { s: 1, face: 1 });
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d43f3a', pants: '#26303f' }), { s: 0.98, kid: 0, face: 1 });
@@ -159,6 +159,8 @@
       const a = SL.flag('jumpAnswer');
       if (a === 'hold') SL.say('cal', '(I\'d hold on. I always hold on.)', { at: () => this.calHead(), small: true });
       else if (a === 'quiet') SL.say('wren', '(Would you? Jump?)', { small: true });
+      yield 2.2; if (this.mode !== 'fall' || !SL.flag('toldTruth')) return; // the cairn confession, heard while you decide
+      SL.say('wren', '(Don\'t do it twice.)', { small: true });
     },
     fallStep(dt, hold) {
       this.fallT += dt;
@@ -383,10 +385,10 @@
       SL.say('wren', 'Weather\'s coming in from the west. Faster than they said.', { at: () => this.wrenHead() }); yield 3;
       SL.hint('RELEASE to move along the crest. HOLD to drop and brace when a gust comes.', 9);
       this.ev = [
-        { x: 10, text: 'See the plumes coming off the crest? That\'s the wind before it hits you.' },
+        { x: 10, text: 'See the plumes off the crest? That\'s the wind, before it hits.' },
         { x: 22, who: 'cal', text: 'She used to say the ridge breathes.' },
         { x: 30, text: 'Tell me about her. Not the accident. Her.' },
-        { x: 36, who: 'cal', text: 'She sang when she was scared. Badly. Every song she knew, all at once.' },
+        { x: 36, who: 'cal', text: 'She sang when she was scared. Badly. Every song at once.' },
         { x: 40.5, text: 'I sing when I\'m scared.' },
         { x: 43.5, who: 'cal', text: 'I know. Badly.' },
         { x: 46, run: this.stormCode },
@@ -405,10 +407,10 @@
       for (let t = 0; t < 2.5; t += SL.dt) { this.cx = SL.damp(this.cx, GOAL + 3.6, 2, SL.dt); this.wx = SL.damp(this.wx, GOAL + 4.9, 2, SL.dt); this.cph += SL.dt * 5; this.wph += SL.dt * 5; cam.target(GOAL + 4.5, this.crest(GOAL) + 1.4, 90); yield 0; }
       cam.target(GOAL + 4.5, this.crest(GOAL) + 1.4, 90);
       this.kneel = true;
-      SL.say('narr', 'A small stack of stones. A faded orange sling, still knotted.'); yield 3.6;
+      SL.say('narr', 'A small stack of stones. A faded orange sling, tied in a figure eight.'); yield 3.6;
       SL.say('wren', 'Hi, Mum.', { at: () => this.wrenHead() }); yield 2.4;
       const reader = SL.flag('journal') === 'cal' ? 'cal' : 'wren';
-      SL.say(reader, '"Top of Kestrel. Cal fell. I jumped. We laughed the whole way back up."', { at: () => reader === 'cal' ? this.calHead() : this.wrenHead() }); yield 4.2;
+      SL.say(reader, '"Top of Kestrel. Cal fell. I jumped. We laughed all the way back up."', { at: () => reader === 'cal' ? this.calHead() : this.wrenHead() }); yield 4.2;
       this.stone = true; SL.audio && SL.audio.clink();
       SL.say('wren', 'Dad. What happened here? Really?', { at: () => this.wrenHead() }); yield 2.6;
       this.lock = false;
@@ -430,10 +432,13 @@
         SL.say('wren', 'On the raft you said nobody was on her other end. Who was?', { at: () => this.wrenHead() }); yield 3.4;
         // the player learns it anyway; Wren gets it at dawn
         SL.say('narr', 'You look at the stones. Her word came up the rope. Your hands wouldn\'t open. Then it went light.'); yield 4.6;
+        SL.say('wren', 'Fine. Tell me at the bottom.', { at: () => this.wrenHead() }); yield 2.4;
         this.adjSoft({ trust: -3 }, 'you kept it');
       }
       this.kneel = false;
-      SL.say('wren', 'We need to get off this ridge. North side\'s quickest. Lower me down the first bit?', { at: () => this.wrenHead() }); yield 3.6;
+      SL.say('wren', 'North side\'s quickest off. Lower me down the first bit?', { at: () => this.wrenHead() }); yield 3.2;
+      if (SL.flag('toldTruth')) { SL.say('cal', 'North side.', { at: () => this.calHead() }); yield 1.8; SL.say('wren', 'I know. I\'ll test every step.', { at: () => this.wrenHead() }); yield 2.6; }
+      else { SL.say('narr', 'North side. You open your mouth. The wind gets there first.'); yield 3.4; }
       SL.fade(1, 1); yield 1.1;
     },
     *beatLower() {
@@ -441,9 +446,11 @@
       this.placeLowered();
       cam.set(0, -0.8, 80); cam.target(0.2, -0.8, 80);
       SL.fade(0, 1); yield 1;
-      SL.say('narr', 'The ridge in cross-section: you braced on the south side, the rope over the crest, Wren going down the north.'); yield 4;
+      SL.say('narr', 'You, braced on the south side. The rope over the crest. Wren, going down the north.'); yield 4;
       SL.say('wren', SL.flag('gaveHarness') ? 'Mum\'s harness. My bar-tacks. Check them?' : 'I took Mum\'s harness from the attic. I didn\'t ask.', { at: () => this.wrenHead() }); yield 2.8;
-      SL.say('cal', 'They\'ll hold.', { at: () => this.calHead() }); yield 1.8;
+      SL.say('cal', SL.flag('gaveHarness') ? 'They\'ll hold.' : 'I know. I re-did the stitching before we left.', { at: () => this.calHead() }); yield 2.4;
+      SL.say('wren', 'Is it a good knot?', { at: () => this.wrenHead() }); yield 1.8;
+      SL.say('cal', 'Your mum\'s knot. Never ever.', { at: () => this.calHead() }); yield 2.4;
       SL.say('wren', 'Lowering! Slowly!', { at: () => this.wrenHead() }); yield 1.4;
       this.lock = false;
       SL.hint('RELEASE lets her down. HOLD brakes.', 6);
@@ -467,15 +474,20 @@
       const jumped = SL.flag('ridgeJump');
       for (const [who, t] of SL.dawnLines(SL.state.flags)) { SL.say(who, t, { at: () => who === 'cal' ? this.calHead() : this.wrenHead() }); yield 1.3 + t.length / 18; }
       if (SL.flag('tugHere')) { SL.say('wren', 'Short, short, long. You sent it back.', { at: () => this.wrenHead() }); yield 2.8; SL.say('cal', 'It was hers. Now it\'s yours.', { at: () => this.calHead() }); yield 2.8; }
-      else { const n = SL.flag('tugSilence') || 0; if (n >= 2) { SL.say('wren', 'All the times I tugged a question up a rope and it just hung there. I counted. ' + (['', '', 'Twice.', 'Three times.', 'Four times.'][n] || 'More than four.'), { at: () => this.wrenHead() }); yield 4.4; } }
+      else { const n = SL.flag('tugSilence') || 0; if (n >= 2) { SL.say('wren', 'My questions on the rope just hung there. I counted. ' + (['', '', 'Twice.', 'Three times.', 'Four times.'][n] || 'More than four.'), { at: () => this.wrenHead() }); yield 4.4; } }
       // Venus, the morning star: she finds it for him now
       SL.say('wren', 'Look. Over the col. Venus.', { at: () => this.wrenHead() }); yield 2.4;
       SL.say('cal', 'Your mum used to find it for me.', { at: () => this.calHead() }); yield 2.6;
-      SL.say('wren', 'I know. Now I do.', { at: () => this.wrenHead() }); yield 2.6;
+      SL.say('wren', 'I know. My turn.', { at: () => this.wrenHead() }); yield 2.6;
       SL.say('narr', 'Below you, the whole range. She\'s already looking at the next ridge.'); yield 3.6;
       const slips = this.cwSlips || 0;
       SL.knot(SL.state, 9, jumped ? (slips >= 3 ? 'warm' : 'gold') : 'held', jumped ? 'Figure-eight on a bight — when one fell, the other jumped' : 'Munter hitch, half cut — you held, she climbed out alone');
     },
+    logbook() { const F = SL.state.flags; return { lines: [
+      F.ridgeJump ? 'Kestrel. She went through the cornice. I jumped. Twenty years late.' : 'Kestrel. She went through the cornice. I held on. Again.',
+      F.toldTruth ? 'Told her at the cairn. All of it. The rope going light.' : 'Kept it at the cairn. She had it out of me by morning.',
+      F.tugHere ? 'Her word came over the crest. I sent it back.' : 'Venus over the col at dawn. She found it for me.',
+    ], remember: F.ridgeJump ? 'Both hanging. Both held.' : 'She climbed out alone.' }; },
     beats: [
       function* () { yield* this.beatTraverse(); },
       function* () { yield* this.beatCairn(); },

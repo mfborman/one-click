@@ -8,7 +8,7 @@
   SL.defChapter(4, {
     title: 'Mainsheet', sub: 'Wren is twelve. Her first race, on the tiller.',
     music: { root: 69, prog: [[0, 4, 7], [-2, 2, 5], [5, 9, 12], [0, 4, 7, 14]], bpm: 96, density: 0.42 },
-    recap: ['Wren is twelve. Rigging the dinghy.', 'The club race. Wren calls the gusts.', 'A squall on the way home.', 'Wren is in the water.', 'Back at the harbour, in towels.'],
+    recap: ['Wren is twelve. Rigging the dinghy.', 'The club race. Wren calls the gusts.', 'A squall on the way home.', 'Wren is in the water.', 'Back at the harbour. Your hands won\'t stop shaking.'],
     setup(beat) {
       this.cal = A.Person(A.STYLE.cal, { s: 1, face: -1 });
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#f2c14e', coat2: '#c99a2e' }), { s: 0.86, kid: 0.35, face: -1 });
@@ -183,6 +183,7 @@
     *beatRig() {
       this.safe = true; this.goal = 120; this.dist = 0;
       SL.say('narr', 'Saturday. The sailing club. Wren has been on the tiller all summer.'); yield 3;
+      SL.say('narr', 'Since the raft she hasn\'t asked about her mum. Not once. You keep waiting.'); yield 3.4;
       SL.say('wren', 'I steer. You do the rope. Deal?', { at: () => this.wrenHead() }); yield 2.4;
       SL.say('cal', 'Deal, skipper.', { at: () => this.calHead() }); yield 1.4;
       SL.hint('HOLD Space — sheet in: power, speed, heel.   Let go — ease the sail.', 10);
