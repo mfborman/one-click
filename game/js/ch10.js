@@ -74,7 +74,7 @@
       let tx = kx, ty = ky; const lt = this.targets[this.done]; if (this.flying && lt && !lt.hit) { tx = Math.max(tx, lt.x + lt.r); ty = Math.max(ty, lt.y + lt.r); }
       const minX = Math.min(this.calX, this.wrenX) - 2.5, maxX = Math.max(tx, this.kidX) + 3;
       const ppm = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.8 / (ty + 4)), 12, 70);
-      cam.target((minX + maxX) / 2, Math.max(H / 2 / ppm - 1.6, ty / 2 + 1), ppm);
+      cam.target((minX + maxX) / 2, Math.max(H / 2 / ppm - (this.phase === 'letgo' || this.phase === 'grip' ? 4.5 : 1.6), ty / 2 + 1), ppm);
     },
     *relaunch() {
       yield 1.4;
@@ -273,7 +273,7 @@
         else yield N('You let it be. The sea does the talking.', 3.4);
       }
       // the ledger, read back on the walk (the last silence is saved for the very end)
-      const sils = SL.silences();
+      const sils = SL.silences(0, 9);
       if (sils.length >= 2) {
         const gap = sils[0].gap;
         if (this.hasWren) { yield Wr(sils[0].w, 3.6); yield C(gap ? 'I heard you. I never knew what to say back.' : 'I was listening. I was always listening.', 3); if (this.hasKid) yield K('Grandad listens to EVERYTHING.', 2.6); }
@@ -291,7 +291,7 @@
       yield 3.6;
       this.reeling = false; this.logLine = null;
       const kept = SL.flag('kept') || [];
-      if (kept.length) { SL.say('cal', kept.includes('isa') || kept.includes('laugh') ? 'Isa. You\'d have liked her.' : 'All of it. I kept all of it.', { at: () => this.calHead() }); yield 3; }
+      if (kept.length) { SL.say('cal', kept.includes('isa') || kept.includes('laugh') ? 'Isa. You\'d have liked her.' : 'Not all of it. The parts that mattered.', { at: () => this.calHead() }); yield 3; }
     },
     *beatQuiet() {
       this.phase = 'quiet'; this.flying = false; this.reeling = false;
@@ -358,15 +358,15 @@
       this.lock = true;
       if (this.hasKid) { this.holder = 'kid'; SL.say('isa', 'I\'m flying it! Grandad, I\'m FLYING it!', { at: () => this.kidHead() }); yield* this.hop(); yield 2.2; SL.say('wren', e === 'team' ? 'Higher than the house, Isa!' : 'Not too high, love!', { at: () => this.wrenHead() }); yield 2.6; }
       else if (this.hasWren) { this.holder = 'wren'; SL.say('wren', 'Got it. I\'ve got it, Dad.', { at: () => this.wrenHead() }); yield 3; }
-      else { this.free = true; SL.say('narr', 'The kite goes up and up, line and all, until it is just a mark on the sky. Then not even that.'); yield 5; }
+      else { this.free = true; SL.say('narr', 'The kite goes up and up, line and all, toward her mountains. Then not even that.'); yield 5; }
       this.wrenHand = this.hasWren;
       // Isa's word, said out loud at last, once the spool has left his hands
       if (SL.flag('tugHere') && this.hasWren) { SL.say('narr', 'Wren finds your empty hand. Squeezes. Short, short, long.'); yield 3.2; SL.say('cal', 'Here.', { at: () => this.calHead() }); yield 2.4; }
-      SL.state.flags.ending = e;
-      const fin = { team: SL.flag('oldPromise') ? 'You told her "not too high" today. Watching her run, you take it back.' : 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
-      SL.say('narr', fin); yield 4.6;
       if (SL.flag('kept') && SL.flag('kept').includes('laugh')) { SL.say('narr', 'Somewhere up there, Isa is laughing into the wind.'); yield 3.6; }
-      SL.knot(SL.state, 10, e === 'frayed' ? 'frayed' : 'gold', e === 'frayed' ? 'No knot — the line ran out' : 'Slipped knot — let go');
+      SL.state.flags.ending = e;
+      const fin = { team: SL.flag('oldPromise') ? 'You told her "not too high" today. Watching her run, you take it back.' : 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: SL.flag('wroteBack') ? 'Your hands are empty. Still, for once. Tonight they\'ll write to her.' : 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
+      SL.say('narr', fin); yield 4.6;
+      SL.knot(SL.state, 10, e === 'frayed' ? 'frayed' : 'gold', e === 'frayed' ? 'No knot — the line ran out' : this.gripT > 14 ? 'Slipped knot — held to the last, then let go' : this.gripT < 3 ? 'Slipped knot — let go when asked' : 'Slipped knot — let go');
     },
     logbook() {
       const e = this.end, F = SL.state.flags, sil = SL.silences().length;
@@ -374,7 +374,7 @@
         lines: [
           { team: 'Gave the spool to Isa. She didn\'t let go once.', short: 'Gave the spool to Isa. Wren stood right behind her.', solo: 'Gave the spool to Wren. One day home. It was enough.', frayed: 'Let the kite go. Line and all.' }[e],
           F.oldMoon ? 'Touched the moon again. Shaking hands and all.' : 'Didn\'t reach the moon this time. That\'s alright.',
-          sil ? 'Said nothing ' + (sil === 1 ? 'once' : sil + ' times') + ', when it counted. Every one of them came back today.' : 'I always had something to say. Today I didn\'t.',
+          sil === 1 ? 'Said nothing once, when it counted. It came back today.' : sil ? 'Said nothing ' + sil + ' times, when it counted. Every one of them came back today.' : 'I always had something to say. Today I didn\'t.',
         ],
         mood: 'That\'s the last of the rope.',
         remember: 'The end of the line.',

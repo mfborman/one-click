@@ -450,7 +450,7 @@
     let cu = null; try { cu = self && self.logbook ? self.logbook(L) : null; } catch (e) { console.error(e); }
     const ink = ((cu && cu.lines) || autoLines(L)).filter(Boolean).slice(0, 3);
     const lines = ink.map(t => ({ t }));
-    if (L.silent.length) lines.push({ t: L.silent[L.silent.length - 1], pencil: true }); // what you didn't say, in pencil
+    if (L.silent.length && n < 10) lines.push({ t: L.silent[L.silent.length - 1], pencil: true }); // what you didn't say, in pencil
     if (lines.length < 4) lines.push({ t: (cu && cu.mood) || moodLine(L) });
     const fresh = Object.keys(st.flags).some(k => CALLBACK.includes(k) && !L.flags.includes(k));
     st.logs = st.logs || {}; st.logs[n] = lines.map(l => l.t);
@@ -462,6 +462,7 @@
     let armed = false;
     while (true) {
       yield 0;
+      if (n === 10) { if (logShow.w >= logShow.total && (logShow.idle = (logShow.idle || 0) + SL.rdt) > 4) break; continue; } // the last page closes itself: the spool release stays the last press
       if (!I.down) armed = true;
       if (armed && I.pressed && logShow.t > 0.8) { if (logShow.w < logShow.total) logShow.w = logShow.total; else break; }
     }
@@ -553,7 +554,7 @@
       for (let i = 0; i <= 20; i++) { const xx = -tw / 2 + tw * i / 20, yy = 8 + Math.sin(i * 1.3) * 2; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); c.restore();
     }
     c.restore();
-    if (!L.closing && L.t > 0.8) {
+    if (!L.closing && L.t > 0.8 && L.n !== 10) {
       c.fillStyle = 'rgba(10,12,20,0.6)'; rr(c, W / 2 - 130, H - 38, 260, 30, 15); c.fill(); // a pill, like the hints: the way on is always readable
       c.globalAlpha = 0.65 + 0.25 * Math.sin(L.t * 3); c.fillStyle = '#f4ead8'; c.font = 'italic 16px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(L.w < L.total ? 'Space — finish the page' : 'Space — close the logbook', W / 2, H - 23); c.globalAlpha = 1;

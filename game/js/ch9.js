@@ -491,7 +491,7 @@
       SL.say('wren', 'Look. Over the col. Venus.', { at: () => this.wrenHead() }); yield 2.4;
       SL.say('cal', 'Your mum used to find it for me.', { at: () => this.calHead() }); yield 2.6;
       SL.say('wren', 'I know. My turn.', { at: () => this.wrenHead() }); yield 2.6;
-      SL.say('narr', 'Below you, the whole range. She\'s already looking at the next ridge.'); yield 3.6;
+      SL.say('narr', { team: 'Below you, the whole range. She\'s already looking at the next ridge.', short: 'Below you, the whole range. She looks at it a long time. Then at you.', solo: 'Below you, the whole range. She\'s already picked the next ridge. She doesn\'t ask.', frayed: 'Below you, the whole range. She coils the rope before you\'re up. Her end, then yours.' }[SL.ending(SL.state)]); yield 3.6;
       const slips = this.cwSlips || 0;
       SL.knot(SL.state, 9, jumped ? (slips >= 3 ? 'warm' : 'gold') : 'held', jumped ? 'Figure-eight on a bight — when one fell, the other jumped' : 'Munter hitch, half cut — you held, she climbed out alone');
     },
