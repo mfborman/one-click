@@ -315,9 +315,9 @@
     *beatWishes() {
       this.safe = false;
       this.targets = [
-        { kind: 'gull', x: 12.5, y: 13, r: 3.3, say: 'Touch the bird!', got: 'It said hello!' },
+        { kind: 'gull', x: 14, y: 19, r: 3.3, say: 'Touch the bird!', got: 'It said hello!' },
         { kind: 'cloud', x: 20, y: 21, r: 3.8, say: 'Now the cloud! Make it go in the cloud!', got: 'It\'s IN it!' },
-        { kind: 'moon', x: 17, y: 31, r: 3.6, say: 'The moon. Dad. Touch the moon.', got: 'You touched the MOON.' },
+        { kind: 'moon', x: 26, y: 27, r: 3.6, say: 'The moon. Dad. Touch the moon.', got: 'You touched the MOON.' },
       ];
       this.done = 0;
       // gust/lull scheduler
@@ -346,7 +346,7 @@
         while (true) {
           yield 0;
           const k = this.rig.kite;
-          if (t.kind === 'gull') { t.x = 12.5 + Math.sin(SL.time * 0.4) * 3; t.y = 13 + Math.sin(SL.time * 0.7) * 1.2; }
+          if (t.kind === 'gull') { t.x = 14 + Math.sin(SL.time * 0.4) * 3; t.y = 19 + Math.sin(SL.time * 0.7) * 1.2; }
           if (k.snapped || this.rig.down) break;
           if (Math.hypot(k.x - t.x, k.y - t.y) < t.r) { t.hit = true; break; }
           if (SL.time - tw0 > 90 || this.snaps - t.s0 >= 6) { t.hit = true; SL.say('wren', 'That\'s close enough, Dad! It counts!', { at: () => this.wrenHead() }); yield 1.2; break; } // a wish never becomes a wall

@@ -174,3 +174,36 @@ explanation; every motif planted early is cashed in later; anchored bubbles stay
 - **Logbook:** ch7 and ch9 have hand-written pages (the ridge, the cairn, the dawn); `calVoice` turns every "you" into I/me ("She caught me.").
 - **Bubbles:** lines over 70 characters trimmed (ch1 star, ch2 code, ch6 ledge, ch8 call, ch9 traverse/cairn/dawn, silence quote-backs);
   composed lines over 70 characters wrap at 560 px instead of 380. Seam lines added at ch4 and ch8 openers; recaps name the open question.
+
+## Round 2 playability pass
+Merged from `docs/audits/round-2-play-2.md` (replay and robustness) and `round-2-play-1.md` (full-run pacing). Each must-fix was
+reproduced in Playwright on the pre-pass tree and re-checked after.
+- **Menus (data loss):** the key-up that ends a hold-select (or the hold that opened a menu) no longer also moves the cursor, so
+  Save & Quit → hold lands on Continue, not New Game. New Game and Chapter select over an existing save are `confirm` items: the first
+  hold only arms them ("Hold again to overwrite your save · tap to keep it"), a tap disarms. Enter ignores key-repeat.
+- **Saves:** `SL.checkpoint` keeps the state as of the beat start; `pagehide` and Save & Quit write that (`SL.saveResume`, live play time
+  only), so a resumed beat replays once and its stats can't be farmed.
+- **Pause mid-hold:** Esc or blur with Space down freezes the hold. After resume it stays held until a real key-up, or until a fresh press
+  takes it over; the key-up of the menu hold that chose Resume is swallowed. ch9 no longer jumps and ch10 no longer lets go by itself.
+- **Stalls:** ch1 launch re-hints every 12 s and gives the line after 40 s; the lift waits 45 s at most; each ch1 wish keeps its clock
+  across snaps and completes itself after 90 s or 6 snaps ("That's close enough, Dad!"); ch10's launch re-hints and resolves after 40 s.
+  ch5's "take the ragged end" tap moves on after 15 s.
+- **Captions:** a same-speaker line is never cut before it has been readable as long as it would be at Normal (min 1.2 s), divided by the
+  text speed, so Slow always reads longer than Normal (measured: unreadable lines at Slow 10 → 5, Normal 7).
+- **Endings follow a style, not the hands.** Two axes, both chosen by the player:
+  - freedom: HOLD (hold on, fight, take the sharp end) vs WAIT / let go at the choices and on the rope;
+  - trust: answering her questions on the rope vs leaving them hanging (`SL.PRESENCE` = ±7 per question in `tug.ask`, on top of each scene).
+  - Stats drift a quarter of the way back to 50 at the start of ch II–IX (`SL.drift`, once per chapter), so recent chapters count most and
+    the ridge still matters. `capRepeat` now zeroes a repeated outcome (same note) after two per chapter, gains as well as losses:
+    intended, so catch quality and sailing reflexes can't pin trust or freedom at 0/100.
+  - Style bots, full runs ch1 → credits: hold + answer → **Short Rope**; let go + answer → **Rope Team**; hold + silent → **Frayed**;
+    let go + silent → **Free Solo**; coin-flip choices + answer → Rope Team. Title and credits hints (`SL.HINTS`) name the style that
+    reaches the next unfound ending. selftest replays the recorded per-chapter rows of these runs.
+- **Pacing (play-1):** ch6 teaching slip moved to y 7.0 (following the hint now gives a soft catch); ch2 lowering warns "Ledge! Slow!" and
+  bumps only above 2 m/s (capped note); ch1 gull and moon moved out of the launch path (the moon asks for line); ch4 calls every 5–9 s;
+  ch3 cramp rescue gets 4 s of grace and no second rescue; ch5 opens with the player taking the ragged end; ch9 traverse holds gusts until
+  the rule is read, lowering is under the player's hand while the knot ritual is said, and on the held-on path she climbs only while you
+  keep still. Press feedback added for the ch6 coil, ch9 brace/steps and ch3 hand. No content was trimmed (full bot runs 44.5–46.7 min).
+- Also: ch9 lightning flash off under Reduced motion; ch1 Assist hint names Settings for Space-only players; the title knot cord hides
+  under sub-menus; Chapter select shows last run's knot labels.
+- selftest: +9 checks (menu release, New Game confirm, mid-beat resume, pause/blur mid-hold ×2, ending table by style, hints, drift, repeat cap).

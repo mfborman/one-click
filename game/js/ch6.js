@@ -270,9 +270,11 @@
       if (hold) {
         this.coil = Math.min(1.08, this.coil + dt / (1.15 * SL.assistK()));
         this.pump += dt * (this.coil >= 1 ? 0.22 : 0.07);
+        if (!this.wasHeld) SL.audio && SL.audio.step(0.6);
+        if (Math.abs(0.3 + this.coil * 0.95 - (this.gaps[this.gi] || 0.7)) <= 0.15 * SL.assistK() && !this.fitT) { this.fitT = true; SL.audio && SL.audio.tick(); } // the release timing, made audible
         this.wasHeld = true;
       } else if (this.wasHeld) {
-        this.wasHeld = false;
+        this.wasHeld = false; this.fitT = false;
         const reach = 0.3 + this.coil * 0.95, tol = 0.15 * SL.assistK();
         if (this.coil < 0.2) { // tap: shake out
           const jug = JUGS[this.gi]; this.pump = Math.max(0, this.pump - (jug ? 0.3 : 0.08)); this.shakeT = 0.6;
@@ -489,7 +491,7 @@
       this.ev = [
         { y: 1.5, type: 'say', text: 'Watch me.' },
         { y: 3.4, type: 'say', who: 'cal', text: 'Watching.' },
-        { y: 5.4, type: 'slip', text: 'Greasy— FALLING!', teach: true },
+        { y: 7.0, type: 'slip', text: 'Greasy— FALLING!', teach: true },
         { y: 8.0, type: 'say', text: 'The sea is so loud up here.' },
         { y: 11.6, type: 'slip', text: 'Ah— my foot—' },
         { y: 12.4, type: 'say', text: 'Mum climbed this. In nineteen ninety-eight. It\'s in her book.' },

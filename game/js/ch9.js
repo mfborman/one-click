@@ -94,7 +94,9 @@
       this.gustT -= dt;
       if (this.gustT <= 0 && !this.event) { const amp = 7 + Math.random() * 5 + this.storm * 4; this.wind.add(amp, 1.6 + Math.random() * 1.4, 2.4 * SL.assistK(), this.cx); this.gustT = 4.5 + Math.random() * 4 - this.storm * 1.5; }
       this.brace = SL.damp(this.brace, hold ? 1 : 0, 10, dt);
+      if (hold && !this.braceSnd) { this.braceSnd = true; SL.audio && SL.audio.step(0.9); } if (!hold) this.braceSnd = false; // a crunch on every brace
       if (!hold && !this.event) {
+        if (Math.sin(this.cph) > 0.95 && !this.stepS) { this.stepS = true; SL.audio && SL.audio.step(0.5); } if (Math.sin(this.cph) < 0) this.stepS = false;
         const v = 0.95 * (1 - this.storm * 0.2);
         this.cx = Math.min(this.cx + v * dt, this.wx - 1.6); this.cph += dt * 6; this.prog = this.cx; // can't walk through her
         if (gust) { // caught moving in a gust: stagger
@@ -130,10 +132,12 @@
       // Cal sits just south of the crest; the rope runs over the crest to Wren on the north face
       const v0 = this.lv || 0;
       this.lv = hold ? Math.max(0, v0 - 6 * dt) : Math.min(1.6, v0 + 1.6 * dt);
-      this.ld += this.lv * dt; SL.audio && SL.audio.reel(this.lv > 0.1 ? this.lv / 1.6 : 0);
+      this.ld += this.lv * dt;
+      if (this.ritualDone === false && this.ld > this.breakAt - 0.05) { this.ld = this.breakAt - 0.05; this.lv = 0; } // she waits at the lip until the knot ritual is said
+      SL.audio && SL.audio.reel(this.lv > 0.1 ? this.lv / 1.6 : 0);
       if (this.lv > 1.3) { this.fast = (this.fast || 0) + dt; if (this.fast > 1.2) { this.fast = -2; SL.say('wren', 'Slower! It\'s icy!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
       this.placeLowered();
-      if (this.ld >= this.breakAt && !this.stopCall) { this.stopCall = true; this.stopT = 0; SL.say('wren', 'STOP! Hold me. Checking the snow. Not rushing it.', { at: () => this.wrenHead() }); }
+      if (this.ld >= this.breakAt && this.ritualDone !== false && !this.stopCall) { this.stopCall = true; this.stopT = 0; SL.say('wren', 'STOP! Hold me. Checking the snow. Not rushing it.', { at: () => this.wrenHead() }); }
       if (this.stopCall && !this.broke) { this.stopT += dt; this.heldT = hold ? (this.heldT || 0) + dt : 0; if (this.heldT > 1.0 || this.stopT > 5) { this.broke = true; SL.run(this.cornice(), this); } }
     },
     placeLowered() {
@@ -270,7 +274,11 @@
       if (a.result === 'HERE') { SL.flag('tugHere', true); SL.flag('tugHereMeant', true); SL.say('narr', 'You send Isa\'s word over the crest. The rope goes still for a long time. Then: short, short, long.'); yield SL.tug.send('HERE'); yield 2; }
       else SL.flag('tugHere', false);
       SL.say('narr', 'Then the rope starts to twitch: she\'s prusiking up it, alone. Don\'t move. Don\'t pull.'); yield 4;
-      for (let t = 0; t < 6; t += SL.dt) { this.w2y = Math.min(-0.3, this.w2y + SL.dt * 0.5); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3); yield 0; }
+      SL.hint('Keep still: release Space and let her climb.', 6);
+      for (let t = 0; t < 6; t += SL.dt) {
+        if (I.down) { if (!this.pullSaid) { this.pullSaid = true; SL.say('wren', 'Don\'t pull! I\'ve got it!', { at: () => this.wrenHead() }); } t -= SL.dt; yield 0; continue; } // holding still is the act
+        this.w2y = Math.min(-0.3, this.w2y + SL.dt * 0.5); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3); yield 0;
+      }
       SL.say('narr', 'She climbs out alone, one prusik at a time, past the frayed place in the rope.'); yield 4;
       SL.say('narr', 'You hear her the whole way up. Singing. Badly.'); yield 3.2;
       SL.say('wren', 'Mum fell here. Didn\'t she. Right here.', { at: () => this.wrenHead() }); yield 3;
@@ -380,12 +388,13 @@
 
     // ---------- beats ----------
     *beatTraverse() {
-      this.mode = 'traverse';
+      this.mode = 'traverse'; this.event = true; // no walking or gusts until the rule has been read
       SL.say('narr', 'Kestrel Ridge. Three kilometres of snow and rock, a knife laid on its edge.'); yield 3.8;
       SL.say('wren', 'Weather\'s coming in from the west. Faster than they said.', { at: () => this.wrenHead() }); yield 3;
       SL.hint('RELEASE to move along the crest. HOLD to drop and brace when a gust comes.', 9);
+      this.event = false; this.gustT = 3;
       this.ev = [
-        { x: 10, text: 'See the plumes off the crest? That\'s the wind, before it hits.' },
+        { x: 1, text: 'See the plumes off the crest? That\'s the wind, before it hits.' },
         { x: 22, who: 'cal', text: 'She used to say the ridge breathes.' },
         { x: 30, text: 'Tell me about her. Not the accident. Her.' },
         { x: 36, who: 'cal', text: 'She sang when she was scared. Badly. Every song at once.' },
@@ -447,13 +456,16 @@
       cam.set(0, -0.8, 80); cam.target(0.2, -0.8, 80);
       SL.fade(0, 1); yield 1;
       SL.say('narr', 'You, braced on the south side. The rope over the crest. Wren, going down the north.'); yield 4;
+      this.lock = false; this.ritualDone = false;
+      SL.hint('RELEASE lets her down. HOLD brakes.', 6);
+      SL.run((function* () {
       SL.say('wren', SL.flag('gaveHarness') ? 'Mum\'s harness. My bar-tacks. Check them?' : 'I took Mum\'s harness from the attic. I didn\'t ask.', { at: () => this.wrenHead() }); yield 2.8;
       SL.say('cal', SL.flag('gaveHarness') ? 'They\'ll hold.' : 'I know. I re-did the stitching before we left.', { at: () => this.calHead() }); yield 2.4;
       SL.say('wren', 'Is it a good knot?', { at: () => this.wrenHead() }); yield 1.8;
       SL.say('cal', 'Your mum\'s knot. Never ever.', { at: () => this.calHead() }); yield 2.4;
       SL.say('wren', 'Lowering! Slowly!', { at: () => this.wrenHead() }); yield 1.4;
-      this.lock = false;
-      SL.hint('RELEASE lets her down. HOLD brakes.', 6);
+      this.ritualDone = true;
+      }).call(this), this);
       yield () => this.mode === 'hang' || this.mode === 'alone';
       yield () => this.done9;
     },

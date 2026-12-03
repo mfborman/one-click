@@ -286,7 +286,12 @@
       SL.say('narr', 'Twelve years, and you have never looked at that end.'); yield 3.2;
       this.wrenSit = false; SL.audio && SL.audio.step(0.8);
       SL.say('wren', 'Don\'t go to bed. Not this time.', { at: () => [this.wrenX, 1.95] }); yield 2.4;
-      SL.say('narr', 'She holds out the ragged end. You take it.'); yield 3;
+      SL.say('narr', 'She holds out the ragged end.');
+      SL.hint('Tap Space to take it.', 8);
+      let tw = 0, pressed = false; // a fresh tap (so nobody walks into the tug already pulling); after 15 s she puts it in your hand
+      yield () => !I.down; yield () => { tw += SL.dt; pressed = pressed || I.pressed; return pressed && !I.down || tw > 15 && !I.down; };
+      SL.clearHint();
+      SL.say('narr', 'You take it.'); yield 1.2;
       SL.fade(1, 1); yield 1.1;
     },
     *beatTug() {

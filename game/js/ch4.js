@@ -158,7 +158,7 @@
     *callLoop() {
       const self = this; let n = 0;
       while (this.calling) {
-        yield 2.5 + Math.random() * 3;
+        yield 5 + Math.random() * 4; // ~12 calls, not a caption flood
         if (!this.calling || this.capsizing) continue;
         const ah = this.wind.ahead(0), gustSoon = ah && ah.amp > 0 && ah.d < 2.6;
         const wrong = n % 3 === 2; n++;

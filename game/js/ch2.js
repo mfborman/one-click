@@ -188,7 +188,8 @@
       const L = this.R - Math.hypot(this.An[0] - this.B[0], this.An[1] - this.B[1]), dx = this.An[0] - (this.wall.xs(this.wy) - 0.55 * this.wren.s);
       this.wy = this.An[1] - Math.sqrt(Math.max(0.01, L * L - dx * dx));
       SL.audio && SL.audio.reel(this.lv > 0.2 ? Math.min(1, this.lv / 2) : 0);
-      if (this.wy < 5.3 && this.wy > 4.6 && this.lv > 1.4 && !this.bumped) { this.bumped = true; cam.shake(0.3); SL.audio && SL.audio.thump(0.5); SL.say('wren', 'Ow! The ledge!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }); this.lv = 0.3; }
+      if (!this.warned && this.wy < 6.0 && this.wy > 5.3 && this.lv > 1.0) { this.warned = true; SL.say('wren', 'Ledge! Slow!', { at: () => this.wrenHead() }); }
+      if (this.wy < 5.3 && this.wy > 4.6 && this.lv > 2.0 && !this.bumped) { this.bumped = true; cam.shake(0.3); SL.audio && SL.audio.thump(0.5); SL.say('wren', 'Ow! The ledge!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'she hit the ledge'); this.lv = 0.3; }
       if (this.wy <= 0.72) {
         this.wy = 0.72;
         if (this.lv > 1.2) { this.landHard = true; cam.shake(0.35); SL.audio && SL.audio.thump(0.6); }
@@ -277,7 +278,7 @@
       SL.say('wren', first ? 'Okay! Lower me! Slowly!' : 'Lower me, please!', { at: () => this.wrenHead() });
       if (first) SL.hint('Let go — rope runs, she comes down.  Hold — brake.', 9);
       yield 1;
-      this.mode = 'lower'; this.lv = 0; this.bumped = false; this.landHard = false;
+      this.mode = 'lower'; this.lv = 0; this.bumped = false; this.warned = false; this.landHard = false;
       { const x = this.wall.xs(this.wy) - 0.55 * this.wren.s; this.R = this.need(x, this.wy); }
       yield () => this.mode === 'landed';
       SL.clearHint();

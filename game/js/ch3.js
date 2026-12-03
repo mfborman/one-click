@@ -46,6 +46,7 @@
     swim(dt, hold) {
       const reach = Math.abs(this.cx - this.wx - 0.3) < 1.2 && !this.noReach;
       const sup = (hold && reach) || this.forceHold;
+      if (sup && !this.supWas) SL.audio && SL.audio.splash(0.15); this.supWas = sup;
       this.support = SL.damp(this.support, sup ? 1 : 0, 8, dt);
       const surf = this.surf(this.wx + 0.5);
       const kick = this.style === 'front' ? 0.08 * Math.max(0, Math.sin(this.stroke * 2)) : 0;
@@ -59,7 +60,7 @@
       if (!sup && face > 0.02) this.conf = Math.min(1, this.conf + dt * this.learn);
       if (sup && !this.forceHold && this.panic < 0.15 && face > -0.05 && this.overCheck) { this.overT += dt; if (this.overT > (this.overN ? 1.4 : 3)) { this.overT = 0; this.overN++; if (this.overN <= 4) { SL.say('wren', ['I had it, Dad!', 'Let GO. I\'m floating!', 'You\'re not even letting me try!', 'Da-ad.'][this.overN - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt held back'); } } }
       else this.overT = Math.max(0, this.overT - dt);
-      if (this.panic >= 1 && !this.flail) { this.flail = true; SL.run(this.rescue(), this); }
+      if (this.panic >= 1 && !this.flail && !this.cramp) { this.flail = true; SL.run(this.rescue(), this); }
     },
     *rescue() {
       SL.audio && SL.audio.splash(0.9); cam.shake(0.25);
@@ -288,7 +289,7 @@
             SL.flag('cramp', 'late'); this.active = true;
           }
           yield 2.4;
-          this.cramp = false; this.tired = 0; this.conf = 0.55;
+          this.cramp = false; this.tired = 0; this.conf = 0.55; nearT = -4; // grace to drop back after the rescue
           SL.say('wren', 'It\'s gone. I can do the rest.', { at: () => this.wrenHead() }); yield 1.2;
         }
       }

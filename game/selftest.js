@@ -37,10 +37,10 @@
   // per chapter I..X: net trust, net freedom (repeat cap applied), rope questions answered (+) / left hanging (-),
   // recorded from full style-bot runs (smart mechanics); the rope-presence term and the chapter drift are re-applied here
   const STYLE_RUNS = {
-    short: '8 -6 0|10 -2 1|15 4 0|12 2 0|-11 -6 0|13 0 4|9 2 2|4 -3 0|-12 -4 0|0 0 0', // hold on at choices, answer the rope
-    team: '-4 12 0|11 8 1|8 11 0|10 1 0|10 12 0|13 5 4|8 4 2|5 3 0|10 8 2|0 0 0', // let go at choices, answer the rope
-    frayed: '8 -6 0|3 -2 -1|15 4 0|11 0 0|-11 -6 0|6 0 -4|4 2 -2|4 -3 0|-7 -4 -1|0 0 0', // hold on, leave her questions hanging
-    solo: '7 6 0|4 8 -1|8 11 0|11 0 0|10 12 0|6 5 -4|3 4 -2|5 3 0|8 6 -3|0 0 0', // let go, leave her questions hanging
+    short: '8 -6 0|10 -2 1|15 4 0|13 0 0|-11 -6 0|13 0 4|9 2 2|4 -3 0|-5 -4 2|0 0 0', // hold on at choices, answer the rope
+    team: '-4 12 0|11 8 1|8 13 0|10 0 0|10 12 0|13 5 4|8 4 2|5 3 0|13 8 2|0 0 0', // let go at choices, answer the rope
+    frayed: '8 -6 0|3 -2 -1|15 4 0|11 2 0|-11 -6 0|6 0 -4|4 2 -2|4 -3 0|-7 -4 -1|0 0 0', // hold on, leave her questions hanging
+    solo: '7 6 0|4 8 -1|8 13 0|10 0 0|10 12 0|6 5 -4|3 4 -2|5 3 0|12 6 -1|0 0 0', // let go, leave her questions hanging
   };
   const styleEnd = rows => { const st = SL.newState(); rows.split('|').forEach((w, i) => { const [t, f, q] = w.split(' ').map(Number); SL.drift(st, i + 1); SL.drift(st, i + 1); SL.adjust(st, { trust: t + SL.PRESENCE * q, freedom: f }); }); return SL.ending(st); };
   ok(Object.entries(STYLE_RUNS).every(([e, rows]) => styleEnd(rows) === e), 'ending table by style: hold/let go x answer/silent -> Short, Team, Frayed, Solo');

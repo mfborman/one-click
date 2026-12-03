@@ -48,7 +48,7 @@
   SL.capRepeat = (note, d) => note && note.n >= 2 ? {} : d;
   SL.DRIFT = 0.75; // at each chapter start (II-IX) stats drift a quarter of the way back to 50: recent chapters count most
   SL.drift = (st, n) => { if (n >= 2 && n <= 9 && st.regCh !== n) { st.regCh = n; for (const k of SL.STAT_KEYS) st[k] = Math.round(50 + (st[k] - 50) * SL.DRIFT); } };
-  SL.PRESENCE = 4; // trust per rope question answered (+) or left hanging (-), on top of each scene's own reaction
+  SL.PRESENCE = 7; // trust per rope question answered (+) or left hanging (-), on top of each scene's own reaction
   // title/credits pointer to an ending not found yet: names the play style that reaches it
   SL.HINTS = {
     team: 'let go when she asks — and answer her on the rope.',
