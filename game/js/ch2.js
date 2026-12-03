@@ -49,7 +49,7 @@
         } else { SL.audio && SL.audio.reel(0); if (this.haulT > 0) this.haulT = Math.max(0, this.haulT - dt * 2); }
         if (this.haulT > 0.9 && this.mode === 'climb') {
           this.haulT = 0; this.haulN++;
-          if (this.haulN <= 4) { SL.say('wren', ['Dad! You\'re pulling me up!', 'I\'m doing it MYSELF!', 'Stop HAULING me!', 'DAD.'][this.haulN - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt hauled'); }
+          if (this.haulN <= 4) { SL.say('wren', ['Dad! You\'re pulling me up!', 'I\'m doing it MYSELF!', 'Stop HAULING me!', 'DAD.'][this.haulN - 1], { at: () => this.wrenHead() }); if (!this.practising) this.adjSoft({ freedom: -2 }, 'she felt hauled'); }
         }
       }
       // ----- Wren -----
@@ -105,18 +105,22 @@
       else if (e.type === 'slip') { yield* this.slip(e); }
       else if (e.type === 'slack') {
         SL.say('wren', e.text || 'Slack! I need to step down!', { at: () => this.wrenHead() }); SL.audio && SL.audio.note(1);
-        let got = 0, t = 0, nag = false;
+        let got = 0, t = 0, nag = false; this.practising = !!e.first; // a taught call can't haul her for holding on
+        if (e.first) SL.run(SL.practice({ text: 'Let go: the rope pays out so she can step down.', done: () => got >= 0.6, fail: () => t >= 4.5 * SL.assistK() }), this);
         while (got < 0.6 && t < 4.5 * SL.assistK()) {
           yield 0; t += SL.dt;
           if (!I.down) { const d = 1.1 * SL.dt; got += d; this.R += d; this.wy -= d * 0.5; this.rope.run -= d * 3; }
           if (t > 2.2 * SL.assistK() && !nag) { nag = true; SL.say('wren', 'SLACK, Dad!', { at: () => this.wrenHead() }); }
         }
         if (got >= 0.6) { this.calls++; SL.say('wren', 'Thanks!', { at: () => this.wrenHead() }); this.adjSoft({ freedom: 2 }); SL.flag('ch2calls', (SL.flag('ch2calls') || 0) + 1); }
+        else if (e.first) { SL.say('wren', 'SLACK means let go, Dad! I\'ll ask again.', { at: () => this.wrenHead() }); this.again(e); }
         else { this.adjSoft({ freedom: -3 }, 'she felt held back'); SL.say('wren', 'Never mind. I\'ll go up instead.', { at: () => this.wrenHead() }); }
+        this.practising = false;
         yield 0.8;
       } else if (e.type === 'take') {
         SL.say('wren', e.text || 'Take! I want to rest!', { at: () => this.wrenHead() }); SL.audio && SL.audio.note(3);
-        let t = 0, ok = 0, nag = false;
+        let t = 0, ok = 0, nag = false; this.practising = !!e.first;
+        if (e.first) SL.run(SL.practice({ text: 'Hold Space: keep the rope tight so she can rest on it.', done: () => ok > 0.7, fail: () => t >= 5 * SL.assistK() }), this);
         while (t < 5 * SL.assistK()) {
           yield 0; t += SL.dt;
           if (this.slack < 0.12 && I.down) ok += SL.dt; else ok = Math.max(0, ok - SL.dt * 0.5);
@@ -127,11 +131,15 @@
           this.mode = 'rest'; this.calls++; SL.say('wren', 'Okay. Just... resting my arms.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 3 }, 'she trusted the rope');
           yield 2.6; this.mode = 'climb';
           SL.say('cal', 'Whenever you\'re ready.', { at: () => this.calHead() });
-        } else { this.adjSoft({ trust: -3 }, 'she felt alone up there'); SL.say('wren', 'Fine. I\'ll just hang on.', { at: () => this.wrenHead() }); }
+        } else if (e.first) { SL.say('wren', 'TAKE means hold me tight, Dad! I\'ll ask again.', { at: () => this.wrenHead() }); this.again(e); }
+        else { this.adjSoft({ trust: -3 }, 'she felt alone up there'); SL.say('wren', 'Fine. I\'ll just hang on.', { at: () => this.wrenHead() }); }
+        this.practising = false;
         yield 0.6;
       }
       this.event = null;
     },
+    // the first call of each kind is taught: a miss costs nothing and she asks again a little higher (three goes)
+    again(e) { if ((e.tries = (e.tries || 1) + 1) <= 3) this.ev.push(Object.assign({}, e, { y: this.wy + 0.3, done: false })); },
     *slip(e) {
       // telegraph: shaking limbs, chalk, a squeak
       this.shake = 1; SL.audio && SL.audio.chalk();
@@ -143,14 +151,15 @@
       const h = this.harness();
       this.body = new SL.Body(h[0], h[1]); this.body.vx = -0.7; this.body.vy = 0.4;
       this.L = this.R - Math.hypot(this.An[0] - this.B[0], this.An[1] - this.B[1]);
-      this.fallY = h[1]; this.minY = h[1]; this.fallT = 0; this.caught = false; this.peak = 0; this.ledgeHit = 0;
+      this.fallY = h[1]; this.minY = h[1]; this.fallT = 0; this.caught = false; this.peak = 0; this.ledgeHit = 0; this.decked = false;
       this.mode = 'fall'; SL.audio && SL.audio.whoosh(0.6); SL.audio && SL.audio.voice('wren', 4);
       this.fallDone = false; this.catchFx = false;
       yield () => this.fallDone;
       this.fallDone = false;
       const drop = this.fallY - this.minY;
-      // grade the catch
-      if (this.ledgeHit || this.decked) { this.hurt++; SL.say('wren', this.decked ? 'OW! Dad... my leg...' : 'Ow! My knee hit the ledge!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -6 }, 'she got hurt'); yield 2.6; SL.say('cal', 'I\'ve got you. I\'m sorry. Too much rope out.', { at: () => this.calHead() }); }
+      // grade the catch (a practice slip is only measured)
+      if (e.practice) e.drop = drop;
+      else if (this.ledgeHit || this.decked) { this.hurt++; SL.say('wren', this.decked ? 'OW! Dad... my leg...' : 'Ow! My knee hit the ledge!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -6 }, 'she got hurt'); yield 2.6; SL.say('cal', 'I\'ve got you. I\'m sorry. Too much rope out.', { at: () => this.calHead() }); }
       else if (drop < 0.9) { this.good++; SL.say('wren', ['You caught me!', 'Whee! Again!', 'I didn\'t even go down!'][this.good % 3], { at: () => this.wrenHead() }); this.adjSoft({ trust: 3 }, 'she felt caught'); }
       else if (drop < 1.9) { SL.say('wren', 'That was... a lot of falling.', { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); }
       else { this.hurt++; SL.say('wren', 'DAD! I fell SO far!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -5 }, 'she felt dropped'); }
@@ -162,6 +171,7 @@
       SL.audio && SL.audio.step(0.6);
     },
     fallStep(dt, hold) {
+      if (this.practising && this.fallY - this.body.y > 1) hold = true; // practice: Cal's brake hand stops her within a metre
       const b = this.body, An = this.An, d1 = Math.hypot(An[0] - this.B[0], An[1] - this.B[1]);
       const dist = Math.hypot(b.x - An[0], b.y - An[1]);
       // rope runs through Cal's hands unless he's holding
@@ -183,13 +193,18 @@
     },
     lowerStep(dt, hold) {
       const v0 = this.lv || 0;
-      this.lv = hold ? Math.max(0, v0 - 7 * dt) : Math.min(3.2, v0 + 2.4 * dt);
+      this.lv = hold ? Math.max(0, v0 - 7 * dt) : Math.min(this.lvMax || 3.2, v0 + 2.4 * dt);
+      if (this.lvMax && this.wy < 6.3) this.lv = 0; // practising: Cal's brake hand keeps her well above the ledge
       this.R += this.lv * dt; this.rope.run += this.lv * dt * 3;
       const L = this.R - Math.hypot(this.An[0] - this.B[0], this.An[1] - this.B[1]), dx = this.An[0] - (this.wall.xs(this.wy) - 0.55 * this.wren.s);
       this.wy = this.An[1] - Math.sqrt(Math.max(0.01, L * L - dx * dx));
       SL.audio && SL.audio.reel(this.lv > 0.2 ? Math.min(1, this.lv / 2) : 0);
       if (!this.warned && this.wy < 6.0 && this.wy > 5.3 && this.lv > 1.0) { this.warned = true; SL.say('wren', 'Ledge! Slow!', { at: () => this.wrenHead() }); }
-      if (this.wy < 5.3 && this.wy > 4.6 && this.lv > 2.0 && !this.bumped) { this.bumped = true; cam.shake(0.3); SL.audio && SL.audio.thump(0.5); SL.say('wren', 'Ow! The ledge!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'she hit the ledge'); this.lv = 0.3; }
+      if (this.wy < 5.3 && this.wy > 4.6 && this.lv > 2.0 && !this.bumped) {
+        this.bumped = true; this.lv = 0.3;
+        if (this.practising) SL.say('wren', 'Whoa! I nearly hit the ledge!', { at: () => this.wrenHead() }); // practice: Cal's brake hand stops her short
+        else { cam.shake(0.3); SL.audio && SL.audio.thump(0.5); SL.say('wren', 'Ow! The ledge!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'she hit the ledge'); }
+      }
       if (this.wy <= 0.72) {
         this.wy = 0.72;
         if (this.lv > 1.2) { this.landHard = true; cam.shake(0.35); SL.audio && SL.audio.thump(0.6); }
@@ -276,16 +291,35 @@
     *lowerSeq(first) {
       this.mode = 'rest'; yield 0.6;
       SL.say('wren', first ? 'Okay! Lower me! Slowly!' : 'Lower me, please!', { at: () => this.wrenHead() });
-      if (first) SL.hint('Let go — rope runs, she comes down.  Hold — brake.', 9);
       yield 1;
       this.mode = 'lower'; this.lv = 0; this.bumped = false; this.warned = false; this.landHard = false;
       { const x = this.wall.xs(this.wy) - 0.55 * this.wren.s; this.R = this.need(x, this.wy); }
+      if (first) yield* this.lowerPractice();
       yield () => this.mode === 'landed';
       SL.clearHint();
       if (this.landHard) { SL.say('wren', 'Oof! Bumpy landing.', { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); }
       else { SL.say('wren', 'Soft as a cloud!', { at: () => this.wrenHead() }); this.adjSoft({ trust: 1 }); }
       this.wx = this.harness()[0] - 0.2; this.mode = 'ground'; this.wy = 0.2;
       yield 1.5;
+    },
+    // the button means something new: practise it slowly above the ledge, then pass the ledge once where a bump costs nothing
+    *lowerPractice() {
+      this.practising = true; this.lvMax = 0.5;
+      yield* SL.practice({ text: 'Let go: the rope runs and she comes down.', nudge: 'Take your finger off Space', done: () => !I.down && this.lv > 0.3, max: 30 });
+      yield* SL.practice({ text: 'Hold Space: brake. She stops on the rope.', nudge: 'Press Space and keep holding it', done: () => I.down && this.lv < 0.05, need: 0.4, max: 30 });
+      this.lvMax = null;
+      SL.say('wren', 'There\'s a ledge halfway! Slow down for it!', { at: () => this.wrenHead() });
+      for (let tries = 0; tries < 3; tries++) {
+        const got = yield* SL.practice({ text: 'Let her down past the ledge. Hold to slow her before it.', nudge: 'Let go to lower her. Hold Space as she nears the ledge',
+          done: () => this.wy < 4.6, fail: () => this.bumped, max: 40 });
+        if (got || tries === 2) break;
+        SL.say('cal', 'Too fast. Up you come. Brake before the ledge, not on it.', { at: () => this.calHead() });
+        this.lock = true;
+        for (let t = 0; t < 1.6; t += SL.dt) { this.lv = 0; this.R -= SL.dt * 0.8; yield 0; } // haul her back above the ledge
+        this.lock = false; this.bumped = false; this.warned = false;
+      }
+      this.practising = false;
+      SL.hint('Hold to slow her before her feet touch the ground.', 6);
     },
     *beatTieIn() {
       this.mode = 'ground'; this.wx = 2.4;
@@ -295,14 +329,25 @@
       SL.say('cal', 'Figure eight. Your mum\'s knot. It doesn\'t come undone.', { at: () => this.calHead() }); yield 3.4;
       SL.say('wren', 'Never ever?', { at: () => this.wrenHead() }); yield 1.8;
       SL.say('cal', 'Never ever. Up you go.', { at: () => this.calHead() }); yield 2;
-      this.route(6.9, this.A1, [
-        { y: 2.2, type: 'say', text: 'Don\'t look down, right?' },
-        { y: 2.9, type: 'say', who: 'cal', text: 'Look wherever you like. I\'ve got you.' },
-        { y: 4.0, type: 'slip', text: 'Dad, my foot—' },
-        { y: 6.0, type: 'say', text: 'I\'m nearly at the shiny ring!' },
-      ], 0.85);
-      SL.hint('She climbs, the rope goes slack. HOLD Space to take it in.', 9);
-      yield 6;
+      // learn the rope on the bottom of the wall with nothing at stake: hauling costs nothing and Cal's brake hand stops any slip
+      this.route(1.75, this.A1, [], 0.85); this.practising = true;
+      yield () => this.atTop;
+      SL.say('wren', 'Dad! The rope\'s all floppy!', { at: () => this.wrenHead() });
+      yield* SL.practice({ text: 'Hold Space: take in the slack. The rope goes snug.', nudge: 'Press Space and keep holding it', done: () => I.down && this.slack < 0.15, max: 40 });
+      yield* SL.practice({ text: 'Let go once it\'s snug. Holding a tight rope hauls her up.', nudge: 'Take your finger off Space', done: () => !I.down, need: 1, max: 30 });
+      SL.say('wren', 'Don\'t look down, right?', { at: () => this.wrenHead() }); yield 2;
+      SL.say('cal', 'Look wherever you like. I\'ve got you.', { at: () => this.calHead() }); yield 2.2;
+      for (let tries = 0; tries < 3; tries++) { // one slip to learn on: it is telegraphed, and the fall is measured, not graded
+        const e = { y: this.wy + 0.4, type: 'slip', practice: true, text: tries ? 'Whoa— again—' : 'Whoa— my foot—' };
+        this.ev = [e]; this.topY = 6.9; this.atTop = false;
+        const got = yield* SL.practice({ text: 'Take in as she climbs. If she shakes, hold Space: the rope catches her.', nudge: 'When she shakes, press Space and hold it',
+          done: () => e.drop < 0.9, fail: () => e.drop >= 0.9, max: 30 });
+        yield () => !this.event;
+        if (got) { SL.say('wren', 'You caught me! I hardly even moved!', { at: () => this.wrenHead() }); yield 1.6; break; }
+        SL.say('cal', 'Too much rope ran. Hold the moment she shakes.', { at: () => this.calHead() }); yield 2.4;
+      }
+      this.practising = false; this.haulN = 0;
+      this.ev = [{ y: 4.0, type: 'slip', text: 'Dad, my foot—' }, { y: 6.0, type: 'say', text: 'I\'m nearly at the shiny ring!' }];
       SL.hint('Keep the slack small — if she slips, you must be holding.', 7);
       yield () => this.atTop;
       this.showGauge = false;
@@ -314,11 +359,11 @@
       yield* this.lowerSeq(true);
     },
     // ---- rope telephone: Isa's tug code (taught, practised, a first question, and one word with no meaning) ----
-    *teach(wd, line, done) {
+    *teach(wd, how, line, done) {
       for (let tries = 0; tries < 3; tries++) {
-        SL.hint('Send ' + wd + ':   ' + SL.tugGlyphs(SL.tugCode(wd)) + '   (tap ·  hold —  then pause)', 10);
         const a = SL.tug.ask({ win: 12, quiet: true });
-        yield a; SL.clearHint();
+        yield* SL.practice({ text: 'Send ' + wd + ': ' + how, done: () => a.result === wd, fail: () => !!a.result && a.result !== wd, max: 30 });
+        yield a;
         if (a.result === wd) { this.peek = 2.2; SL.audio && SL.audio.motif('wren', 1); SL.say('wren', done, { at: () => this.wrenHead() }); yield 2.2; return true; }
         SL.say('wren', a.result === 'silence' ? (a.tried ? 'Huh? That was gobbledygook!' : ['Dad? Did you fall asleep?', 'Daaad. Tug the rope!'][tries % 2]) : 'That\'s not ' + wd + ', that\'s ' + a.result + '!', { at: () => this.wrenHead() });
         yield 2; if (tries < 2) { SL.say('cal', line, { at: () => this.calHead() }); yield 2; }
@@ -339,10 +384,10 @@
       SL.hint('Space is the rope now. Tap = short tug ·   Hold = long tug —   Pause = end of a word.', 7);
       SL.say('cal', 'SAFE is three short tugs. It means: I\'m safe. I\'m fine.', { at: () => this.calHead() }); yield 3.4;
       let ok = 0;
-      if (yield* this.teach('SAFE', 'Three short ones. Tap, tap, tap. Then wait.', 'I FELT it! Three! Like a fish biting!')) ok++;
+      if (yield* this.teach('SAFE', 'tap, tap, tap. Then wait.', 'Three short ones. Tap, tap, tap. Then wait.', 'I FELT it! Three! Like a fish biting!')) ok++;
       SL.say('wren', 'Now mine. Did you feel it?', { at: () => this.wrenHead() }); yield SL.tug.send('SAFE'); yield 1;
       SL.say('cal', 'TAKE is two long ones. Hold each one till the rope creaks.', { at: () => this.calHead() }); yield 3.2;
-      if (yield* this.teach('TAKE', 'Two long ones. Hold... let go. Hold... let go.', 'Grrr. TAKE is a grumpy one.')) ok++;
+      if (yield* this.teach('TAKE', 'two long holds. Then wait.', 'Two long ones. Hold... let go. Hold... let go.', 'Grrr. TAKE is a grumpy one.')) ok++;
       yield SL.tug.send('TAKE'); yield 0.6;
       // her first question: a question always gets an answer
       SL.say('wren', 'Now I ask YOU one! You have to answer!', { at: () => this.wrenHead() }); yield 1.8;
@@ -394,9 +439,9 @@
       SL.say('cal', 'That\'s a grown-up route.', { at: () => this.calHead() }); yield 2;
       SL.say('wren', 'I\'m a grown-up girl.', { at: () => this.wrenHead() }); yield 2.2;
       this.route(12.5, this.A2, [
-        { y: 2.0, type: 'slack', text: 'Slack! I need to step down — wrong foot!' },
+        { y: 2.0, type: 'slack', first: true, text: 'Slack! I need to step down — wrong foot!' },
         { y: 5.6, type: 'slip', text: 'It\'s slippy—' },
-        { y: 8.3, type: 'take', text: 'Take! Take! I\'m scared of the roof.' },
+        { y: 8.3, type: 'take', first: true, text: 'Take! Take! I\'m scared of the roof.' },
         { y: 9.5, type: 'slip', text: 'Dad, I can\'t hold it—' },
         { y: 11.2, type: 'say', text: 'I can see the SEA, Dad!' },
       ], 1);

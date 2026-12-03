@@ -57,6 +57,7 @@
       const face = this.wy + 0.1 - surf;
       if (face < 0 && !sup) { this.panic += dt * (0.55 + (-face) * 3) / SL.assistK(); this.under += dt; if (Math.random() < dt * 14) SL.emit({ x: this.wx + 0.6, y: this.wy, vx: (Math.random() - 0.5) * 0.3, vy: 0.6, life: 1, size: 0.03 + Math.random() * 0.03, color: 'rgba(220,240,255,0.8)', layer: 1 }); }
       else this.panic = Math.max(0, this.panic - dt * (sup ? 0.8 : 0.35));
+      if (this.safe) this.panic = Math.min(this.panic, 0.98); // practising: her breath can run low, but she never goes under for real
       if (!sup && face > 0.02) this.conf = Math.min(1, this.conf + dt * this.learn);
       if (sup && !this.forceHold && this.panic < 0.15 && face > -0.05 && this.overCheck) { this.overT += dt; if (this.overT > (this.overN ? 1.4 : 3)) { this.overT = 0; this.overN++; if (this.overN <= 4) { SL.say('wren', ['I had it, Dad!', 'Let GO. I\'m floating!', 'You\'re not even letting me try!', 'Da-ad.'][this.overN - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt held back'); } } }
       else this.overT = Math.max(0, this.overT - dt);
@@ -166,7 +167,7 @@
     drawBreath(c) {
       const p = cam.toScreen(this.wx + 0.6, this.wy + 0.55);
       c.save(); c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.arc(p[0] + 36, p[1], 12, 0, 6.283); c.stroke();
-      c.strokeStyle = this.panic > 0.6 ? '#ff7a5c' : '#bfe3ff'; c.beginPath(); c.arc(p[0] + 36, p[1], 12, -Math.PI / 2, -Math.PI / 2 + (1 - Math.min(1, this.panic)) * 6.283); c.stroke();
+      c.strokeStyle = this.panic > 0.4 ? '#ff7a5c' : '#bfe3ff'; c.beginPath(); c.arc(p[0] + 36, p[1], 12, -Math.PI / 2, -Math.PI / 2 + (1 - Math.min(1, this.panic)) * 6.283); c.stroke(); // red with ~0.8 s to spare: time to react
       c.font = 'italic 13px ' + SL.FONT; c.fillStyle = 'rgba(230,240,255,0.8)'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('breath', p[0] + 36, p[1] + 28);
       c.restore();
     },
@@ -177,9 +178,20 @@
       SL.say('narr', 'August. The lake is warm at the edges and cold in the middle.'); yield 2.6;
       SL.say('wren', 'Don\'t let go. Don\'t let go, okay?', { at: () => this.wrenHead() }); yield 2.2;
       SL.say('cal', 'Lie back. Ears in the water. I\'ve got your back.', { at: () => this.calHead() }); yield 2.2;
-      SL.hint('HOLD Space — your hand under her back.   Let go — she floats alone.', 10);
+      // practise both moves before anything counts: her breath ring can run low, but she can't go under and nothing is scored
+      this.safe = true;
+      yield* SL.practice({ text: 'Hold Space: your hand under her back. She lies flat.', nudge: 'Press Space and keep holding it', done: () => I.down, need: 0.8, max: 30 });
       this.forceHold = false;
-      yield 2;
+      SL.say('cal', 'Now I\'ll take my hand away. Just for a moment.', { at: () => this.calHead() });
+      for (let tries = 0; tries < 3; tries++) {
+        let sank = false;
+        const got = yield* SL.practice({ text: 'Let go: she floats. Hold again when her breath ring turns red.', nudge: 'Take your finger off Space, then press it when the ring goes red',
+          done: () => { if (!I.down && this.panic > 0.4) sank = true; return sank && I.down && this.panic < 0.3; }, fail: () => this.panic >= 0.98, max: 30 });
+        if (got) break;
+        this.forceHold = true; SL.say('wren', '(spluttering) Dad!', { at: () => this.wrenHead() }); yield 1.4; this.forceHold = false;
+        SL.say('cal', 'Sorry. Catch her as the ring goes red, before it runs out.', { at: () => this.calHead() }); yield 2.4;
+      }
+      this.safe = false; this.conf = 0; // the real float starts from scratch: practising doesn't use it up
       SL.say('wren', 'Are you still holding?', { at: () => this.wrenHead() });
       this.overCheck = true;
       // she needs to float alone long enough; catch her before her face goes under. The lake has other ideas.
@@ -226,12 +238,30 @@
       for (let t = 0; t < 1.2; t += SL.dt) { d.x += SL.dt * 5; d.y += SL.dt * 2.5; yield 0; }
       this.fly = null;
     },
+    wake() { this.waves.push({ x: cam.right() + 3, v: -3.2, a: 0.32, life: 1.6 }, { x: cam.right() + 5.5, v: -3.2, a: 0.26, life: 1.6 }); },
     *beatDock() {
-      this.active = true; this.style = 'front'; this.learn = 0.03; this.conf = Math.max(this.conf, 0.5); this.overCheck = true; this.camPPM = 70;
+      this.active = true; this.style = 'front'; this.learn = 0.03; this.conf = Math.max(this.conf, 0.5); this.overCheck = false; this.camPPM = 70;
+      this.wx = 2.6; this.cx = 1.9; this.duck = { x: 3.4, v: 0.5 };
       SL.say('cal', 'Now kick. Out to the buoy.', { at: () => this.calHead() }); yield 1.5;
+      // one boat's wake on the spot before the race starts: she can swallow water but not go under, and nothing is scored
+      this.safe = true;
+      for (let tries = 0; tries < 3; tries++) {
+        SL.say('cal', tries ? 'Here\'s another. Lift her as it comes.' : 'Wait. A boat. Let its wake go by first.', { at: () => this.calHead() });
+        this.boat = { x: cam.left() - 6, v: 6 }; SL.audio && SL.audio.whoosh(0.3);
+        let bt = 0, under = 0;
+        const got = yield* SL.practice({ text: 'Hold Space as the waves reach her. Let go when they pass.', nudge: 'Hold Space while the waves pass her, then let go',
+          done: () => {
+            this.stroke += SL.dt * 2; if ((bt += SL.dt) > 1.2 && !this.boat.waked) { this.boat.waked = true; this.wake(); }
+            if (this.wy + 0.1 < this.surf(this.wx + 0.5) && this.support < 0.5) under += SL.dt;
+            return this.boat.waked && this.waves.every(w => w.x < this.wx - 2.5) && !I.down;
+          }, fail: () => under > 0.3, max: 30 });
+        yield () => { this.stroke += SL.dt * 2; if (this.boat && this.boat.x > cam.right() + 10) this.boat = null; return !this.boat && this.waves.every(w => w.x < this.wx - 2.5); };
+        if (got) break;
+        SL.say('wren', '(coughing) I swallowed a wave!', { at: () => this.wrenHead() }); yield 1.8;
+      }
+      this.safe = false; this.overCheck = true;
       SL.hint('She sinks between strokes. Boats make waves — lift her through them.', 9);
       const target = this.buoyX - 1.0; let boatT = 2.5, sinceBoat = 0;
-      this.wx = 2.6; this.cx = 1.9; this.duck = { x: 3.4, v: 0.5 };
       SL.say('wren', 'Race you, duck!', { at: () => this.wrenHead() });
       while (this.wx < target) {
         yield 0; const dt = SL.dt;
@@ -243,7 +273,7 @@
         this.duck.x = Math.min(this.buoyX - 0.5, this.duck.x + dt * this.duck.v * (1 + 0.2 * Math.sin(SL.time * 2.3)));
         boatT -= dt;
         if (boatT <= 0 && !this.boat) { this.boat = { x: cam.left() - 6, v: 6 }; boatT = 999; SL.audio && SL.audio.whoosh(0.3); SL.say('cal', 'Boat. Here comes the wake.', { at: () => this.calHead() }); sinceBoat = 0; }
-        if (this.boat) { sinceBoat += dt; if (sinceBoat > 1.2 && !this.boat.waked) { this.boat.waked = true; this.waves.push({ x: cam.right() + 3, v: -3.2, a: 0.32, life: 1.6 }, { x: cam.right() + 5.5, v: -3.2, a: 0.26, life: 1.6 }); } if (this.boat.x > cam.right() + 10) { this.boat = null; boatT = 3 + Math.random() * 2; } }
+        if (this.boat) { sinceBoat += dt; if (sinceBoat > 1.2 && !this.boat.waked) { this.boat.waked = true; this.wake(); } if (this.boat.x > cam.right() + 10) { this.boat = null; boatT = 3 + Math.random() * 2; } }
       }
       this.adjSoft({ freedom: 2 });
       const won = this.duck.x < this.buoyX - 0.55; this.duckWon = !won; SL.flag('duck', won);
@@ -260,14 +290,31 @@
       if (!alone) this.adjSoft({ freedom: -3, trust: 2 });
       yield 1.4;
       this.calSwim = true; this.tether = true; this.active = true; this.overCheck = false; this.learn = 0.01; this.wren.face = 1;
-      SL.hint('HOLD — swim closer.  Let go — hang back.  Too close and she feels watched.', 9);
-      const crampX = 12 + Math.random() * 3; let cramped = false, nearT = 0, nag = 0;
+      // practise following her before the cramp can come: hang back, then reach her when she calls. Nothing is scored here.
+      const self = this; let nag = 0; this.safe = true;
+      SL.run((function* () { while (self.safe) { yield 0; if (self.safe) self.raftStep(); } })(), this);
+      yield* SL.practice({ text: 'Let go: hang back and give her room.', nudge: 'Take your finger off Space: you drop back',
+        done: () => {
+          this.wait = I.down && this.wx - this.cx < 1.2; // with you on her heels she stops and waits: practising doesn't use up the lake
+          if (this.wait && (nag += SL.dt) > 2) { nag = -2; SL.say('wren', 'Hang BACK, Dad! Give me room!', { at: () => this.wrenHead() }); }
+          return !I.down && this.wx - this.cx > 2.6;
+        }, max: 30 });
+      this.wait = true; // she treads water for the test calls
+      for (let tries = 0; tries < 3; tries++) {
+        let t = 0;
+        SL.say('wren', tries ? 'Again! DAD!' : 'Test! If I shout, you come quick. DAD!', { at: () => this.wrenHead() });
+        const got = yield* SL.practice({ text: 'She\'s calling. Hold Space: swim to her, quick.', nudge: 'Press Space and keep holding it',
+          done: () => this.wx - this.cx <= 1.0, fail: () => (t += SL.dt) > 4.2 * SL.assistK(), max: 30 });
+        if (got) { SL.say('wren', 'Okay. You passed.', { at: () => this.wrenHead() }); yield 1.4; break; }
+        SL.say('wren', 'Too slow! If it was real, I\'d be a fish by now.', { at: () => this.wrenHead() }); yield 2;
+      }
+      this.safe = false; this.wait = false; nag = 0;
+      SL.hint('Too close and she feels watched. Too far and you can\'t reach her.', 8);
+      const crampX = Math.min(this.raftX - 3, this.wx + 3.4 + Math.random() * 3); let cramped = false, nearT = -4; // measured from here, so practising doesn't use up the swim; and grace to drop back after reaching her
       while (this.wx < this.raftX - 1.8) {
-        yield 0; const dt = SL.dt, hold = I.down;
+        yield 0; const dt = SL.dt;
         const d = this.wx - this.cx;
-        if (!this.cramp) { this.stroke += dt * 6.5; this.wx += dt * 0.95; }
-        this.calStroke = hold;
-        this.cx += dt * (hold ? 1.7 : 0.25); this.cx = Math.min(this.cx, this.wx - 0.4);
+        this.raftStep();
         if (d < (alone ? 2.2 : 1.2) && !this.cramp) { nearT += dt; if (nearT > 2.2) { nearT = 0; nag++; if (nag <= 3) { SL.say('wren', alone ? ['I said ON MY OWN.', 'Stop following so close!', 'I can hear you breathing, Dad.'][nag - 1] : ['You\'re splashing me!', 'Give me some room!', 'Dad, space!'][nag - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt watched'); } } }
         else nearT = Math.max(0, nearT - dt);
         // cramp: she needs you within reach before she goes under
@@ -297,6 +344,11 @@
       SL.say('wren', 'Made it!', { at: () => this.wrenHead() });
       this.style = 'raft'; this.onRaft = true; this.wx = this.raftX + 0.4; this.cx = this.raftX - 2.2;
       yield 1.6;
+    },
+    raftStep() { // she swims for the raft unless cramped (or waiting for you); you swim up (hold) or hang back
+      const dt = SL.dt, hold = I.down;
+      if (!this.cramp && !this.wait) { this.stroke += dt * 6.5; this.wx += dt * 0.95; }
+      this.calStroke = hold; this.cx = Math.min(this.cx + dt * (hold ? 1.7 : 0.25), this.wx - 0.4);
     },
     *beatJump() {
       this.style = 'raft'; this.onRaft = true; this.calSwim = true; this.cx = this.raftX - 2.2; this.camPPM = 70;

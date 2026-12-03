@@ -118,7 +118,7 @@
         else if (slack > 0) { const d = Math.min(0.85 * dt, slack); this.R -= d; SL.audio && SL.audio.reel(d > 0.001 ? 0.6 : 0); }
         else SL.audio && SL.audio.reel(0);
         this.slack = slack;
-        if (slack > 2.6 && this.mode === 'climb') { this.loopT = (this.loopT || 0) + dt; if (this.loopT > 3.5) { this.loopT = -6; SL.say('wren', ['Dad, there\'s a huge loop. Take in!', 'Too much slack! If I fall now...'][this.nags++ % 2], { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
+        if (slack > 2.6 && this.mode === 'climb') { this.loopT = (this.loopT || 0) + dt; if (this.loopT > 3.5) { this.loopT = -6; SL.say('wren', ['Dad, there\'s a huge loop. Take in!', 'Too much slack! If I fall now...'][this.nags++ % 2], { at: () => this.wrenHead() }); if (!this.drill) this.adjSoft({ trust: -1 }); } }
         else this.loopT = Math.max(0, (this.loopT || 0) - dt);
       }
       if (this.mode === 'climb') this.climbStep(dt);
@@ -134,7 +134,7 @@
       if (this.moving) {
         if (slack <= 0.02) { // short-roped: she can't move up
           this.stallT = (this.stallT || 0) + dt;
-          if (this.stallT > 1.3) { this.stallT = -1.5; this.nags++; if (this.nags <= 5) { SL.say('wren', ['Slack!', 'SLACK, Dad! You\'re holding me!', 'I can\'t move!', 'Dad! Rope!', 'Let it RUN.'][(this.nags - 1) % 5], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'you short-roped her'); } }
+          if (this.stallT > 1.3 && !this.drill) { this.stallT = -1.5; this.nags++; if (this.nags <= 5) { SL.say('wren', ['Slack!', 'SLACK, Dad! You\'re holding me!', 'I can\'t move!', 'Dad! Rope!', 'Let it RUN.'][(this.nags - 1) % 5], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'you short-roped her'); } }
           return;
         }
         this.stallT = 0;
@@ -151,16 +151,14 @@
       const slack = this.R - this.need();
       this.clipT += dt;
       if (slack > 0.04) { const d = Math.min(1.7 * dt, slack - 0.02); this.extra += d; }
-      else if (this.clipT > 1.8 && !this.clipNag) { this.clipNag = true; if (this.blind) SL.tug.send('SLACK'); else SL.say('wren', 'SLACK! I need to clip!', { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she couldn\'t clip'); }
+      else if (this.clipT > 1.8 && !this.clipNag) { this.clipNag = true; if (this.blind) SL.tug.send('SLACK'); else SL.say('wren', 'SLACK! I need to clip!', { at: () => this.wrenHead() }); if (!this.drill) this.adjSoft({ freedom: -2 }, 'she couldn\'t clip'); }
       if (this.extra >= 1.0 || this.clipT > 5.5) {
         const late = this.clipT > 5.5;
         this.clipB.clipped = true; this.extra = 0; this.mode = 'climb'; this.mt = 0.4;
         SL.audio && SL.audio.clink(); const b = this.clipB; SL.burst(b.x, b.y, 6, { color: '#e9eef5', speed: 0.6, life: 0.4, size: 0.03 });
         if (late) SL.say('wren', 'Finally.', { at: () => this.wrenHead() });
         else if (!this.clipNag && this.clipped().length === 1) SL.say('wren', 'Clipped. Thanks.', { at: () => this.wrenHead() });
-        if (!late && !this.clipNag) this.goodClips = (this.goodClips || 0) + 1;
-        // the extra rope she pulled up is now slack: the first clip teaches taking it back
-        if (this.clipped().length === 1) SL.hint('That armful is slack now. HOLD to take it back in.', 5);
+        if (!late && !this.clipNag && !this.drill) this.goodClips = (this.goodClips || 0) + 1;
       }
     },
     *handle(e) {
@@ -217,21 +215,24 @@
       this.fAnchor = p; this.L = Math.max(0.3, this.R - Lp); this.bit = false; this.runT = 0; this.caught = null; this.fallY = h[1]; this.minY = h[1]; this.fallT = 0;
       this.slackAtFall = this.R - this.need();
       this.mode = 'fall'; SL.audio && (SL.audio.whoosh(0.7), SL.audio.voice('wren', 3));
-      SL.slowmo(0.45, 1.3);
+      SL.slowmo(0.45, e.practice ? 3 : 1.3); // the test fall is all slow motion: time to see the rope bite
       void cb;
       this.fallDone = false; this.catchFx = false;
       yield () => this.fallDone;
       this.fallDone = false;
-      // grade
+      // grade (a test fall counts for nothing)
       const drop = this.fallY - this.minY;
-      if (this.ledge) { this.hurt++; SL.say('wren', 'AH— my ankle— the ledge...', { at: () => this.wrenHead() }); this.adjSoft({ trust: -6 }, 'she hit the ledge'); yield 2.6; SL.say('cal', 'I\'m sorry. I\'m sorry. Too slow.', { at: () => this.calHead() }); }
+      if (e.practice) yield 0.6;
+      else if (this.ledge) { this.hurt++; SL.say('wren', 'AH— my ankle— the ledge...', { at: () => this.wrenHead() }); this.adjSoft({ trust: -6 }, 'she hit the ledge'); yield 2.6; SL.say('cal', 'I\'m sorry. I\'m sorry. Too slow.', { at: () => this.calHead() }); }
       else if (this.caught === 'soft') { this.soft++; SL.say('wren', ['Oh, that was soft. Nice catch.', 'Like falling into a hammock.', 'Perfect. You\'ve been practising.'][this.soft % 3], { at: () => this.wrenHead() }); this.adjSoft({ trust: 3 }, 'a soft catch'); }
       else if (this.caught === 'hard') { this.hard++; SL.say('wren', ['Ow! You slammed me into the wall!', 'Dad! Soft! SOFT catches!', 'My knees...'][this.hard % 3], { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'a hard catch'); }
       else { SL.say('wren', 'That was... a long way.', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'a long fall'); }
-      if (this.slackAtFall > 2.2 && !this.ledge) { yield 2; SL.say('wren', 'Way too much rope out, Dad.', { at: () => this.wrenHead() }); }
-      yield 2.2;
-      SL.say('wren', drop > 4 ? 'Okay. Okay. Breathe. Back on.' : 'Back on.', { at: () => this.wrenHead() });
-      yield 1.2;
+      if (!e.practice) {
+        if (this.slackAtFall > 2.2 && !this.ledge) { yield 2; SL.say('wren', 'Way too much rope out, Dad.', { at: () => this.wrenHead() }); }
+        yield 2.2;
+        SL.say('wren', drop > 4 ? 'Okay. Okay. Breathe. Back on.' : 'Back on.', { at: () => this.wrenHead() });
+        yield 1.2;
+      }
       const b = this.body; this.body = null; this.ledge = false;
       this.wy = Math.max(0.9, b.y); this.mode = 'climb'; this.moving = false; this.mt = 0.5;
       this.R = this.need() + 0.3;
@@ -286,10 +287,11 @@
           if (jug && !this.jugSaid) { this.jugSaid = true; SL.whisper('good hold — shake out', () => this.calHead(), '#ffd9b0'); }
         } else if (Math.abs(reach - g) <= tol) this.latch(g);
         else if (reach < g) { this.pump += 0.1; this.slump = 0.5; SL.audio && SL.audio.chalk(); if (Math.random() < 0.5) SL.say('wren', ['Further, Dad!', 'Bit more!', 'Reach!'][this.gi % 3], { at: () => this.wrenHead() }); }
+        else if (this.drill) { this.slump = 0.5; SL.audio && SL.audio.chalk(); SL.whisper('too far: let go sooner', () => this.calHead(), '#a9c6ff'); } // practising: an over-reach can't fall
         else { this.miss('over'); }
         this.coil = 0;
       } else this.pump = Math.max(0, this.pump - dt * 0.015);
-      if (this.pump >= 1 && !this.body) this.miss('pump');
+      if (this.pump >= 1 && !this.body && !this.drill) this.miss('pump');
       this.moveT = Math.max(0, (this.moveT || 0) - dt);
       this.slump = Math.max(0, (this.slump || 0) - dt);
       this.shakeT = Math.max(0, (this.shakeT || 0) - dt);
@@ -493,6 +495,36 @@
     *beatLead() {
       this.who = 'wren'; this.mode = 'climb'; this.wy = 0.95; this.pace = 1; this.moving = false; this.mt = 0.8;
       this.R = this.need() + 0.4; this.extra = 0; this.bolts.forEach(b => (b.clipped = false));
+      // learn the lead belay low on the route: no nags, no grades, and the test fall counts for nothing
+      this.drill = true; this.event = { type: 'drill' }; this.ev = [];
+      const wh = () => this.wrenHead();
+      SL.say('wren', 'Rope check. Give me some, then take it back.', { at: wh });
+      yield* SL.practice({ text: 'Let go: rope feeds out. The slack dot rises past the green.', nudge: 'Take your finger off Space and wait', done: () => !I.down && this.slack >= 1.8, max: 20 });
+      yield* SL.practice({ text: 'Hold Space: take rope in. Bring the dot back to the green.', nudge: 'Press Space and keep holding it', done: () => I.down && this.slack <= 1, max: 25 });
+      SL.say('wren', 'Okay. Climbing.', { at: wh }); this.event = null;
+      const pause = { type: 'drill' }, climbTo = y => SL.practice({ text: 'She climbs: let go to feed her, hold if the dot leaves the green.', nudge: 'Let go of Space so she can move up',
+        done: () => this.wy >= y && (this.event = pause), max: 30 }); // she waits there while you read the next panel
+      for (let tries = 0; tries < 2; tries++) { // the first clip, then the next bolt if she had to wait
+        const n = this.clipped().length;
+        yield* climbTo(this.bolts[n].y - 0.8);
+        this.event = null;
+        if (yield* SL.practice({ text: 'When she shouts "Clipping!", let go fast: she needs an armful.', nudge: 'Let go of Space now', done: () => this.clipped().length > n, fail: () => this.clipNag, max: 20 })) break;
+        yield () => this.mode === 'climb';
+        SL.say('wren', 'When I shout clip, let go. Fast. Next bolt.', { at: wh }); yield 2.4;
+      }
+      SL.say('wren', 'Test fall from up there. Let it run, then catch.', { at: wh });
+      const top = Math.max(this.wy, this.bolts[1].y) + 0.6; // above the second bolt: a soft catch needs room to run
+      for (let tries = 0; tries < 3; tries++) {
+        this.event = null; yield* climbTo(top);
+        this.caught = null;
+        SL.run(SL.practice({ text: 'Let go as she falls. When the rope snaps tight, hold.', done: () => this.caught === 'soft', fail: () => !!this.caught, max: 30 }), this);
+        yield 1.8;
+        this.R = Math.min(this.R, this.need() + 0.3); // a snug rope: rope fed while she waited would drop her onto the ledge
+        yield* this.slip({ text: tries ? 'Again— falling!' : 'Falling!', practice: true, fast: true });
+        if (this.caught === 'soft') { SL.say('wren', 'Soft. Okay. That\'s the catch.', { at: wh }); yield 2; break; }
+        SL.say('wren', this.caught === 'hard' ? 'Ow. You grabbed before it bit. Let it run, then hold.' : 'Too long! Hold as soon as the rope snaps tight.', { at: wh }); yield 2.6;
+      }
+      this.drill = false; this.event = null; this.stallT = 0; this.nags = 0;
       this.ev = [
         { y: 1.5, type: 'say', text: 'Watch me.' },
         { y: 3.4, type: 'say', who: 'cal', text: 'Watching.' },
@@ -541,7 +573,13 @@
       if (go.result === 'COMING') this.adjSoft({ trust: 1 }, 'you told her you were climbing');
       else if (go.result !== 'silence') SL.whisper('she wasn\'t sure what you meant', () => this.wrenHead(), '#a9c6ff');
       SL.say('narr', 'Fifty-three years old. You haven\'t seconded anyone since Isa.'); yield 3.4;
-      this.mode = 'csclimb';
+      // the first moves are practice: an over-reach or a pumped arm can't fall yet
+      this.mode = 'csclimb'; this.drill = true;
+      SL.say('narr', 'Your hands remember before you do. Coil low, then reach.');
+      yield* SL.practice({ text: 'Hold Space to coil. Let go as the hold above lights up.', nudge: 'Hold, and let go the moment the hold above starts to glow', done: () => this.gi >= 2, max: 35 });
+      this.shakeT = 0;
+      yield* SL.practice({ text: 'Tap Space: shake out your arms. Best on a big hold.', nudge: 'A quick tap: press and let go at once', done: () => this.shakeT > 0, max: 20 });
+      this.drill = false; this.pump = 0;
       SL.hint('HOLD to coil for the next hold. RELEASE to reach. A tap shakes out your arms.', 9);
       let said = 0;
       yield () => {

@@ -15,10 +15,10 @@
       this.cal = A.Person(Object.assign({}, A.STYLE.cal, { coat: '#d8a24a', coat2: '#a8782e', hair: '#7a7068' }), { s: 1, face: 1 });
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d9473f', pants: '#2b3445' }), { s: 0.97, kid: 0, face: 1 });
       this.wren.st.hairLen = 5;
-      this.cx = 0; this.wx = 7.5; this.wv = 0; this.wph = 0; this.cph = 0; this.rope = new SL.Rope(32);
+      this.cx = -7; this.wx = 0.5; this.wv = 0; this.wph = 0; this.cph = 0; this.rope = new SL.Rope(32);
       this.mode = beat === 0 ? 'walk' : beat === 4 ? 'tent' : 'pre'; this.wy = -2.5; this.busyT = 0; this.giveT = 0; this.tentRope = false; SL.tug.reset();
       this.ev = []; this.drags = 0; this.kicks = 0; this.yanks = 0; this.dragT = 0; this.jumps = 0; this.badJumps = 0;
-      this.stam = 1; this.slide = 0; this.depth = 3; this.swing = 0; this.saw = 0; this.lipFalls = 0;
+      this.stam = 1; this.slide = 0; this.depth = 3; this.swing = 0; this.saw = 0; this.lipFalls = 0; this.drillT = 0;
       this.flakes = []; for (let i = 0; i < 80; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 0.5 + Math.random() * 1.5 });
       if (beat >= 1) { this.wx = LIP + 0.4; this.cx = LIP - 6; }
       cam.set(this.cx + 4, 1.4, 70);
@@ -80,18 +80,18 @@
     walkStep(dt, hold) {
       // Wren's pace comes from the script
       let v = this.wTarget == null ? 0.85 : this.wTarget;
-      const d = this.wx - this.cx, s = ROPE_L - d;
-      this.slack = s;
       if (!hold) { this.cx += 1.12 * dt; this.cph += dt * 7; if (Math.sin(this.cph) > 0.95 && !this.stepS) { this.stepS = true; SL.audio && SL.audio.step(0.5); } if (Math.sin(this.cph) < 0) this.stepS = false; }
+      const d = this.wx - this.cx, s = ROPE_L - d; // after your step: walking on frees a tight rope instead of dragging her along still "anchored"
+      this.slack = s;
       if (s <= 0.05 && v > 0) { // the rope comes tight: she's yanked
         v = 0; this.wx = this.cx + ROPE_L - 0.04; // inside the 0.05 test, or the yank flickers on/off and never registers
-        this.yankT = (this.yankT || 0) + dt;
+        this.yankT = (this.yankT || 0) + (this.drill ? 0 : dt); // practising: she stops, nobody minds
         if (this.yankT > 0.7) { this.yankT = -2.5; this.yanks++; if (this.yanks <= 5) { SL.say('wren', ['Hey— you\'re anchoring me!', 'Dad. Walk.', 'I can\'t move if you plant yourself.', 'You\'re doing it again.', 'DAD.'][this.yanks - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'you held her back'); cam.shake(0.1); } else if ((this.yanks - 5) % 3 === 1) SL.hint('RELEASE Space to walk. She can\'t move while you brace.', 5); }
       } else this.yankT = Math.max(0, (this.yankT || 0) - dt);
       if (this.cx > this.wx - 0.9) this.cx = this.wx - 0.9;
       this.wx += v * dt; if (v > 0) this.wph += dt * 7 * v;
       // too much rope lying in the snow
-      if (s > 3.2) { this.dragT += dt; if (this.dragT > 4) { this.dragT = -4; SL.say('wren', ['Rope\'s dragging, Dad. If I go in, I go DEEP.', 'Too much slack! Take some in.', 'Keep it off the snow!'][this.drags++ % 3 || 0], { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
+      if (s > 3.2 && !this.drill) { this.dragT += dt; if (this.dragT > 4) { this.dragT = -4; SL.say('wren', ['Rope\'s dragging, Dad. If I go in, I go DEEP.', 'Too much slack! Take some in.', 'Keep it off the snow!'][this.drags++ % 3 || 0], { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
       else this.dragT = Math.max(0, this.dragT - dt);
       // scripted events
       if (!this.event) for (const e of this.ev) if (!e.done && this.wx >= e.x) { e.done = true; SL.run(this.handle(e), this); break; }
@@ -103,9 +103,11 @@
         this.wTarget = 0; this.probe = true; SL.say('wren', e.text || 'Probing.', { at: () => this.wrenHead() });
         yield e.dur || 2.6; this.probe = false; this.wTarget = null;
       } else if (e.type === 'fast') { this.wTarget = 1.35; SL.say('wren', e.text, { at: () => this.wrenHead() }); yield e.dur; this.wTarget = null; }
-      else if (e.type === 'jump') {
-        this.wTarget = 0; SL.say('wren', e.text || 'Crack. Jumping it — give me rope!', { at: () => this.wrenHead() });
-        yield 1.4;
+      else if (e.type === 'jump') for (let tries = 0; ; tries++) { // a practice jump that falls short costs nothing: she goes again
+        this.wTarget = 0; this.drill = e.drill; SL.say('wren', tries ? 'Again. Rope first!' : e.text || 'Crack. Jumping it — give me rope!', { at: () => this.wrenHead() });
+        let t = 0;
+        if (e.drill) yield* SL.practice({ text: 'She jumps in a moment. Let go: walk up and give her slack.', done: () => (t += SL.dt) > 2.4 && this.slack >= 0.8, fail: () => t > 2.4 });
+        else yield 1.4;
         // the jump needs ~1 m of slack
         const ok = this.slack >= 0.8;
         this.jumpT = 0; this.jumping = true; SL.audio && SL.audio.whoosh(0.4);
@@ -113,10 +115,12 @@
         for (let t = 0; t < 0.6; t += SL.dt) { this.wx = x0 + gain * SL.ease.outCubic(t / 0.6); this.jy = Math.sin(t / 0.6 * Math.PI) * 0.45; yield 0; }
         this.jy = 0; this.jumping = false; SL.audio && SL.audio.step(1.2);
         this.jumps++;
-        if (!ok) { this.badJumps++; cam.shake(0.3); SL.burst(this.wx, 0.1, 14, { color: '#ffffff', speed: 1.5, life: 0.8, size: 0.05 }); SL.say('wren', 'WHOA— the rope yanked me back! I nearly landed IN it!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -3, freedom: -1 }, 'yanked mid-jump'); this.wx = x0 + gain + 0.0; yield 2.4; this.wx += 0.0; }
-        else { SL.say('wren', 'Over. Thanks.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 1 }); }
-        this.wTarget = null;
-      } else if (e.type === 'break') {
+        if (!ok) { cam.shake(0.3); SL.burst(this.wx, 0.1, 14, { color: '#ffffff', speed: 1.5, life: 0.8, size: 0.05 }); SL.say('wren', 'WHOA— the rope yanked me back! I nearly landed IN it!', { at: () => this.wrenHead() }); if (!e.drill) { this.badJumps++; this.adjSoft({ trust: -3, freedom: -1 }, 'yanked mid-jump'); } yield 2.4; }
+        else { SL.say('wren', 'Over. Thanks.', { at: () => this.wrenHead() }); if (!e.drill) this.adjSoft({ trust: 1 }); }
+        if (!ok && e.drill && tries < 2) { SL.say('cal', 'Slack before she jumps. Walk up to her.', { at: () => this.calHead() }); yield 2; continue; }
+        this.drill = false; this.wTarget = null; break;
+      }
+      else if (e.type === 'break') {
         yield* this.breakThrough();
       }
       this.event = null;
@@ -133,16 +137,16 @@
       for (let i = 0; i < 40; i++) SL.emit({ x: this.wx + (Math.random() - 0.5) * 1.2, y: 0.1, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 3, g: 9, life: 1.2, size: 0.04 + Math.random() * 0.06, color: '#f2f7fb' });
       this.mode = 'arrest'; this.wy = 0; this.slideV = Math.min(4.2, 1.2 + s * 0.7); this.depth = 1.6 + s; this.swingAmp = 0.6 + s * 0.12; this.arrestT = 0;
       SL.slowmo(0.5, 0.8);
-      SL.hint('HOLD to dig the axe in. Hardest when she swings out.', 7);
+      this.drill = true; this.cx0 = this.cx; // the first swings are practice (beatArrest)
       SL.flag('ch7slack', +s.toFixed(1));
     },
 
     // ---------- arrest ----------
     arrestStep(dt, hold) {
-      this.arrestT += dt;
+      this.arrestT += dt; if (this.drill) this.drillT += dt; // her swing doesn't die down while you practise
       // she drops into the crevasse, swinging
       this.wy = SL.damp(this.wy, -this.depth, 5, dt);
-      const amp = this.swingAmp * Math.exp(-this.arrestT / 9), ph = this.arrestT * 3.6;
+      const amp = this.swingAmp * Math.exp(-(this.arrestT - this.drillT) / 9), ph = this.arrestT * 3.6;
       this.swing = Math.sin(ph) * amp;
       const load = 0.4 + Math.max(0, Math.sin(ph)) * amp * 1.7 + (this.arrestT < 0.5 ? 0.8 : 0);
       this.load = load;
@@ -150,12 +154,15 @@
       if (hold) this.stam = Math.max(0, this.stam - dt * 0.26); else this.stam = Math.min(1, this.stam + dt * 0.34);
       const acc = (load - fr) * 3.2;
       this.slideV = Math.max(0, this.slideV + acc * dt - this.slideV * (hold && this.stam > 0 ? 3 : 0.4) * dt);
+      if (this.drill) this.slideV = Math.min(this.slideV, 0.5); // practising: a slow drag you can see stop
       if (this.slideV > 0.05) {
         this.cx += this.slideV * dt; this.wy -= this.slideV * dt * 0.3; this.depth += this.slideV * dt;
         if (hold && Math.random() < dt * 30) SL.emit({ x: this.cx + 1.0, y: 0.1, vx: -1 - Math.random(), vy: Math.random() * 1.5, g: 6, life: 0.6, size: 0.04, color: '#ffffff', a: 0.8 });
         SL.audio && SL.audio.reel(Math.min(1, this.slideV));
       } else SL.audio && SL.audio.reel(0);
       if (hold && load > 1.1 && this.stam > 0) this.bite = (this.bite || 0) + dt;
+      const stop = this.drill ? Math.max(this.cx0, Math.min(this.cx0 + 1, LIP - 1.3)) : Infinity; // practising: a metre of slide at most, never to the lip
+      if (this.cx > stop) { this.cx = stop; this.slideV = 0; }
       if (this.cx > LIP - 1.25) { // dragged to the lip
         this.cx = LIP - 1.25; this.slideV = 0;
         if (!this.atLip) { this.atLip = true; cam.shake(0.5); SL.audio && SL.audio.thump(0.9); SL.say('cal', 'NO— no no no—', { at: () => this.calHead() }); this.depth += 1.2; }
@@ -172,12 +179,12 @@
       if (I.released && SL.time - (this.pressT || 0) < 0.25 && !this.kicking && !this.callPending) {
         SL.tug.fire('cal', false); SL.whisper('one tug: kick', () => this.calHead(), '#ffd9b0');
         const lat = 0.25 + (1 - SL.state.trust / 100) * 1.5;
-        const ignore = SL.state.trust < 40 && Math.random() < 0.35;
+        const ignore = !this.drill && SL.state.trust < 40 && Math.random() < 0.35;
         this.callPending = !ignore; this.kickAt = SL.time + lat;
         if (ignore) SL.whisper('she didn\'t feel it', () => this.wrenHead(), '#a9c6ff');
       }
       this.selfT = (this.selfT || 0) - dt;
-      if (!this.kicking && ((this.callPending && SL.time >= this.kickAt) || (this.selfT <= 0 && !this.callPending))) {
+      if (!this.kicking && ((this.callPending && SL.time >= this.kickAt) || (this.selfT <= 0 && !this.callPending && !this.drill))) {
         this.kicking = 0.75; this.callPending = false; this.selfT = 2.4 + Math.random() * 0.8; // same rhythm at any trust: a struggling haul shouldn't get fewer kicks
         this.kicks++; SL.tug.fire('wren', false); // she tugs once as she kicks
         SL.audio && SL.audio.thump(0.4); SL.burst(LIP + 0.75, this.wy + 0.3, 8, { color: '#dff2ff', speed: 1, life: 0.6, size: 0.04 });
@@ -188,7 +195,7 @@
         else if (this.lipFalls >= 2) { this.saw = 0; SL.audio && SL.audio.reel(0); } // the lesson is learnt: dead weight just doesn't move now
         else { this.saw += dt; SL.audio && SL.audio.reel(0); SL.audio && SL.audio.creak(0.8); if (Math.random() < dt * 8) SL.emit({ x: LIP, y: 0.0, vx: 0.4, vy: -0.6, g: 3, life: 0.6, size: 0.03, color: '#ffffff' }); }
       } else { this.saw = Math.max(0, this.saw - dt * 0.4); SL.audio && SL.audio.creak(0.1); }
-      if (this.saw > 2.2) { // the lip collapses under the loaded rope
+      if (this.saw > 2.2 && !this.drill) { // the lip collapses under the loaded rope
         this.saw = 0; this.lipFalls++; this.wy = Math.max(this.wy - 0.5, Math.min(this.wy, -3.2)); cam.shake(0.4); SL.audio && SL.audio.thump(0.7);
         for (let i = 0; i < 16; i++) SL.emit({ x: LIP + Math.random() * 0.3, y: 0, vx: Math.random(), vy: -Math.random(), g: 9, life: 1.2, size: 0.05, color: '#eef6fb' });
         SL.say('wren', 'The lip! It\'s breaking off on me!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'you hauled on dead weight');
@@ -331,15 +338,23 @@
 
     // ---------- beats ----------
     *beatWalk() {
-      this.mode = 'walk'; this.cx = 0; this.wx = 7.5;
+      this.mode = 'walk'; this.cx = -7; this.wx = 0.5; // 7 m back: the rope check walks her up to where the talk starts
+      this.drill = true; // learn the rope on easy snow first: nothing nags until the rope check is done
       SL.say('narr', 'Six hours up the glacier. One rope, nine metres, between you.'); yield 3.4;
+      this.wTarget = 0; const s0 = this.slack; // she waits for you
+      SL.say('wren', 'Rope check. Come up to me, then let me pull it tight.', { at: () => this.wrenHead() });
+      yield* SL.practice({ text: 'Let go: you walk. The rope sags onto the snow.', nudge: 'Take your finger off Space and wait', done: () => !I.down && this.slack > s0 + 1.2, max: 20 });
+      this.wTarget = null;
+      yield* SL.practice({ text: 'Hold Space: you stop and brace. She pulls the rope tight.', nudge: 'Press Space and keep holding it', done: () => I.down && this.slack < 1, max: 25 });
+      yield* SL.practice({ text: 'Let go: walk with her. Keep the rope just off the snow.', nudge: 'Take your finger off Space', done: () => !I.down, need: 1.5, max: 20 });
+      this.drill = false;
       SL.hint('RELEASE to walk. HOLD to stop and brace. Keep the rope just off the snow.', 9);
       this.ev = [
         { x: 11, type: 'say', text: 'If I go in a crevasse, what do you do?' },
         { x: 14, type: 'say', who: 'cal', text: 'Drop. Dig in. Don\'t let you drag me in after you.' },
         { x: 17, type: 'say', text: 'Romantic.' },
         { x: 21, type: 'probe', text: 'Probing...', dur: 2.6 },
-        { x: 26.6, type: 'jump' },
+        { x: 26.6, type: 'jump', drill: true },
         { x: 33, type: 'say', text: SL.flag('sawMap') ? 'I\'ve read Mum\'s book cover to cover. Kestrel Ridge is next summer.' : 'There\'s a ridge in Mum\'s book. Kestrel Ridge. Next summer.' },
         { x: 37, type: 'say', who: 'cal', text: 'That\'s the ridge she...' },
         { x: 39, type: 'fast', text: 'I know which ridge it is. Keep up.', dur: 6 },
@@ -351,10 +366,20 @@
       yield () => this.mode === 'arrest';
     },
     *beatArrest() {
-      if (this.mode !== 'arrest') { this.mode = 'arrest'; this.wy = -2; this.slideV = 1.5; this.depth = 2.4; this.swingAmp = 0.7; this.arrestT = 0; this.cx = LIP - 6; this.stam = 1; }
+      if (this.mode !== 'arrest') { this.mode = 'arrest'; this.wy = -2; this.slideV = 1.5; this.depth = 2.4; this.swingAmp = 0.7; this.arrestT = 0; this.cx = LIP - 6; this.stam = 1; this.drill = true; this.cx0 = this.cx; }
       yield 0.4;
       SL.say('wren', 'DAD—', { at: () => this.wrenHead() });
-      yield () => this.arrestT > 10 && this.slideV < 0.05;
+      // practice first: you can't be dragged to the lip until you've held her swing
+      yield* SL.practice({ text: 'Hold Space: drop and dig the axe in. The slide stops.', nudge: 'Press Space and keep holding it', done: () => I.down && this.slideV < 0.1, need: 0.4, max: 20 });
+      for (let tries = 0; tries < 3; tries++) {
+        let out = 0, back = 0;
+        if (yield* SL.practice({ text: 'Hold as she swings out. Let go as she swings back: grip refills.', nudge: 'Hold while the rope pulls hard. Rest when it eases',
+          done: () => { if (this.load > 0.6) out += I.down ? SL.dt : 0; else back += I.down ? 0 : SL.dt; return out > 0.6 && back > 0.4; }, fail: () => this.stam <= 0, max: 25 })) break;
+        SL.say('narr', 'Your grip is gone. Hold only on her swing. Rest in between.'); yield 2.6; this.stam = 1; // a fresh grip for the next try
+      }
+      this.drill = false;
+      SL.hint('HOLD to dig the axe in. Hardest when she swings out.', 7);
+      yield () => this.arrestT - this.drillT > 10 && this.slideV < 0.05;
       SL.audio && SL.audio.heart(0);
       const lip = this.atLip;
       SL.say('narr', lip ? 'Right at the edge. The rope cutting into the lip. But stopped.' : 'Stopped. The axe holds. You breathe for the first time in ten seconds.'); yield 3.4;
@@ -408,6 +433,16 @@
       this.mode = 'haul'; this.wy = this.wy || -this.depth || -3; if (this.wy > -1.5) this.wy = -2.5; this.kicks = 0; this.saw = 0; this.busyT = 0;
       if (this.cx > LIP - 1.25 || !this.cx) this.cx = LIP - 1.6;
       SL.tug.begin({ rope: this.rope }); SL.tug.end(); // pulses only: here a tap is a call, not a word
+      // practise the call and the pull before the lip can break: she kicks only when called
+      this.drill = true;
+      yield* SL.practice({ text: 'Tap Space: one short tug tells her to kick.', nudge: 'A quick tap: press and let go at once', done: () => this.kicking > 0, max: 25 });
+      for (let tries = 0; tries < 3; tries++) {
+        const h0 = this.hauled || 0;
+        if (yield* SL.practice({ text: 'Tap, then hold Space while she kicks. She comes up.', nudge: 'Tap, watch her legs, and hold only while they kick',
+          done: () => (this.hauled || 0) - h0 >= 0.2, fail: () => this.saw > 1.2, max: 30 })) break;
+        SL.say('wren', 'Not yet— the lip! Pull only while I kick!', { at: () => this.wrenHead() }); this.saw = 0; yield 2.4;
+      }
+      this.drill = false; this.saw = 0;
       SL.hint('Tap: one short tug = "kick". HOLD to haul while she kicks — hauling dead weight saws the lip.', 9);
       yield () => this.out;
       SL.audio && SL.audio.bell(4);
