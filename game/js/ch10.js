@@ -87,6 +87,8 @@
       cam.begin(c);
       const f = this.fs || 1, t = SL.time;
       if (this.flying || this.targets.some(t => t.hit && t.kind === 'moon')) for (const tg of this.targets) SL.chapters[1].drawTarget.call(this, c, tg);
+      const lt = this.flying && this.targets[this.done]; // dwell ring: how long you've held it in the cloud / at the moon
+      if (lt && !lt.hit && lt.need && lt.in > 0) { c.save(); c.strokeStyle = 'rgba(255,231,160,0.85)'; c.lineWidth = 0.18; c.beginPath(); c.arc(lt.x, lt.y, lt.r + 0.4, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, lt.in * SL.assistK() / lt.need)); c.stroke(); c.restore(); }
       // old Cal with the spool (or sitting on the sand for the quiet)
       this.cal.face = 1;
       const a = this.anchor(), sh = this.holder ? 0 : Math.sin(t * 13) * 0.02 * this.shake * f;
@@ -133,6 +135,7 @@
       const F = SL.state.flags, m = [{ t: 'A red kite over a spring beach. "Higher than the house!"' }];
       SL.silences().forEach(s => m.push({ t: s.c, quiet: true }));
       (F.keptText || []).forEach(t => { if (t && !m.some(x => x.t === t)) m.push({ t, kept: true }); });
+      if (F.racePlace) m.push({ t: 'The club race. We came ' + ['', 'first', 'second', 'last'][F.racePlace] + '. She told everyone she called every gust.' });
       if (F.otherEnd) m.push({ t: '"I\'ll always be on the other end. Okay?"' });
       if (F.ridgeJump === true) m.push({ t: 'Kestrel Ridge. The rope over the crest. You jumped, and it caught you both.' });
       else if (F.ridgeJump === false) m.push({ t: 'Kestrel Ridge. The rope, the cornice, her hand.' });
@@ -182,7 +185,7 @@
       const ask = this.hasKid ? ['Touch the bird, Grandad!', 'Now the cloud! Make it go IN the cloud!', 'Now the moon! Mummy says you touched the moon once.'] : this.hasWren ? ['Go on. The gull. Like you used to.', 'The cloud. Remember the cloud?', 'And the moon. You owe me a moon.'] : ['(Touch the bird, Dad!)', '(Now the cloud!)', '(The moon. Dad. Touch the moon.)'];
       const got = this.hasKid ? ['It said hello!', 'It\'s IN it!', 'You touched the MOON, Grandad.'] : this.hasWren ? ['Show-off.', 'Ha. In it.', '...You did. You touched the moon.'] : ['(It said hello!)', '(It\'s IN it!)', '(You touched the MOON.)'];
       if (!this.hasWren) { SL.say('narr', 'A voice that isn\'t there anymore. Five years old.'); yield 3; }
-      this.targets = [{ kind: 'gull', x: 10, y: 10, r: 3.4 }, { kind: 'cloud', x: 16, y: 17, r: 3.8 }, { kind: 'moon', x: 13, y: 25, r: 3.8 }];
+      this.targets = [{ kind: 'gull', x: 10, y: 10, r: 3.4 }, { kind: 'cloud', x: 16, y: 17, r: 3.8, need: 2.2, stay: 'Stay IN it! Stay in it!' }, { kind: 'moon', x: 13, y: 25, r: 3.8, need: 1.8, stay: 'Hold it there... hold it...' }];
       this.done = 0;
       const self = this; this.gusts = true;
       SL.run((function* () { while (self.gusts) { yield 7 + Math.random() * 4; if (self.gusts) self.wind.add(3 + Math.random() * 2, 2.5, 3 * SL.assistK()); } })(), this);
@@ -193,7 +196,10 @@
         while (true) {
           yield 0; const k = this.rig.kite;
           if (tg.kind === 'gull') { tg.x = 10 + Math.sin(SL.time * 0.4) * 2.5; tg.y = 10 + Math.sin(SL.time * 0.7) * 1; }
-          if (!this.rig.down && Math.hypot(k.x - tg.x, k.y - tg.y) < tg.r) { tg.hit = true; break; }
+          const inside = !this.rig.down && Math.hypot(k.x - tg.x, k.y - tg.y) < tg.r;
+          tg.in = inside ? (tg.in || 0) + SL.dt : Math.max(0, (tg.in || 0) - SL.dt * 0.5);
+          if (inside && tg.stay && !tg.told) { tg.told = true; SL.say(who, this.hasWren || this.hasKid ? tg.stay : '(' + tg.stay + ')', { at, small }); }
+          if (inside && tg.in * SL.assistK() >= (tg.need || 0)) { tg.hit = true; break; }
           if (SL.time - t0 > 55) break; // tired hands: it is fine not to reach it
         }
         if (tg.hit) { SL.audio && SL.audio.confirm(); SL.burst(tg.x, tg.y, 30, { color: '#ffe7a0', speed: 4, life: 1.2, size: 0.12, add: true, type: 'glow' }); SL.say(who, got[i], { at, small }); if (this.hasKid) SL.run(this.hop(), this); yield 2.4; tg.gone = tg.kind === 'gull'; }
@@ -245,6 +251,12 @@
         if (ch.result === 'hold') { SL.flag('wroteBack', true); yield N('Tonight you\'ll write back. Three lines. It will take you all evening.', 4); }
         else yield N('You let it be. The sea does the talking.', 3.4);
       }
+      // the ledger, read back on the walk (the last silence is saved for the very end)
+      const sils = SL.silences();
+      if (sils.length >= 2) {
+        if (this.hasWren) { yield Wr(sils[0].w, 3.6); yield C('I was listening. I was always listening.', 3); if (this.hasKid) yield K('Grandad listens to EVERYTHING.', 2.6); }
+        else { yield N('In the logbook, in your own hand: "' + sils[0].c + '"', 4.4); yield N('You were listening. You were always listening.', 3); }
+      }
       this.walking = false; yield 1;
     },
     *hop() { for (let t = 0; t < 1.2; t += SL.dt) { this.kidJump = Math.abs(Math.sin(t * 8)) * 0.15; yield 0; } this.kidJump = 0; },
@@ -264,7 +276,7 @@
       SL.say('narr', 'You sit down on the cold sand. It takes a while.'); yield 1;
       this.sitting = true; SL.audio && SL.audio.step(0.8); yield 2.4;
       const list = this.quietMems();
-      this.quiet = { list, t: 0, per: 5.2 * (SL.settings.assist ? 1.2 : 1), dim: 1, held: 0, heldT: 0 };
+      this.quiet = { list, t: 0, per: 6.2 * (SL.settings.assist ? 1.2 : 1), dim: 1, held: 0, heldT: 0 };
       SL.hint('Don\'t press. Just let them come.', 7);
       SL.audio && (SL.audio.musicLevel(0.55), SL.audio.motif('isa'));
       let nag = 0;

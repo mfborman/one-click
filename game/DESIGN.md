@@ -92,3 +92,16 @@ Endings are decided by `trust` × `freedom` (the ridge jump/hold is worth ±6 on
 - Files: `index.html`, `js/core.js` (pure logic, node-testable), `js/sim.js` (pure physics),
   `js/audio.js`, `js/engine.js`, `js/art.js`, `js/scenes.js` (title/credits), `js/climb.js` (wall, climber poses, belay rope), `js/ch1.js`…`js/ch10.js`.
 - `selftest.js`: 21 node checks (+1 in the browser: all ten chapters registered).
+
+## Merged additions (final build)
+- **Isa's tug code** (from *Harrow Light*'s flash code): short tug = tap, long tug = hold, pause ends a word.
+  SAFE, OK?, TAKE, SLACK, COMING, HERE. Taught in ch2; spoken out of sight in ch6, ch7, ch9. Tugging competes with
+  belaying (a tug on a hard move can pull her off), unanswered questions are silence and get quoted back. `js/tug.js`.
+- **Cal's logbook** (from *Night Exchange*'s shift report): after each knot, a handwritten page sums up what your
+  choices did, with a "something will remember this" line when a callback was set.
+- **Silence ledger**: every no-press window is recorded as "unsaid" and quoted in ch5, ch8 (lanterns) and ch10.
+- **Pacing**: ch1 optional daytime-star challenge; ch3 tightened (fish scare, dragonfly, duck race); ch8 rebuilt
+  (~7 min: lanterns, squall, phone call, tide); ch10 rebuilt (wishes, tide-line walk, memories that play only while
+  you don't press, final spool release). Title shows endings found + hint.
+- **Art**: full procedural characters per age, animated; new title and per-ending credits scenes.
+- Bot playtime is now ~47 min (near-perfect play); a first-time human is estimated at 55–65 min.

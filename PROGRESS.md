@@ -1,3 +1,5 @@
+STATUS: DONE
+
 # One-Click Game — Progress Log
 
 Goal: a single-button (Space) story game, 45+ min, savable, plays on Windows/Mac (browser, single HTML).
@@ -13,7 +15,9 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [03:00 CST] Check-in: A still building; B and C done. Snapshot committed.
 - A finished: HARROW LIGHT (lighthouse keeper + brother + niece), 9 ch + epilogue, 6 endings, ~51 min est, smoke+selftest pass.
 - [03:25 CST] Evaluated (docs/DECISION.md): winner B "Slack" copied to game/. Merge agents M1 (art: art.js, climb.js, scenes.js), M2 (tug code from A: core.js, ch2, ch6, ch7, ch9), M3 (logbook/pacing from C: engine.js, ch3, ch8, ch10, ch1, ch4, ch5) running with disjoint file ownership.
-- Next: when M1-M3 finish -> smoke+selftest game/, README, then put STATUS: DONE at top.
+- [04:15 CST] M1 (characters/title/credits), M2 (tug code), M3 (logbook, silence ledger, pacing ch1/3/8/10) merged. smoke OK, selftest 34/34, 10-chapter sweep 0 errors, pause menu OK. STATUS: DONE -> hourly runs now do audit rounds.
+- Known nits for audits: bottom caption overlaps the 'progress is saved' line in some chapters; difficulty tuned by bots only.
+- Final round (7am): also publish game/ as a private artifact link (publish_files) for easy play.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.
