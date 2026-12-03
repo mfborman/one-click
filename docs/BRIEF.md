@@ -55,3 +55,17 @@ first chapters, (3) before finishing — do this:
 ## Reference
 - Research: `research/RESEARCH-1.md`, `research/RESEARCH-2.md` (read both first).
 - Playwright + Chromium are pre-installed: `require('playwright')` works, `chromium.launch()`.
+
+## Lanes (keep these distinct — the competition is between genres, not skins)
+- **Builder A — Signal & Navigation.** Seed premise: lighthouse keeper + estranged sibling
+  (RESEARCH-2 premise 1 "The Shutter"). Space = lamp shutter / beam. Mix of skill (guiding boats
+  through weather by beam timing) and strategy (oil budget, who to guide, what to signal).
+- **Builder B — Body & Physics.** Seed premises: "Slack" (kite string + fading memory), "Belay"
+  (rope between climbers) or "Deep End" (holding a child up across years) — pick one or blend.
+  Space = a continuous physical connection (hold/release). Juicy physics action, stamina/tension
+  budgets, the climax inverts the verb.
+- **Builder C — Strategy & Scanner.** Seed premises: "Switchboard" (1950s operator + sister) or
+  "Dead Air" (late-night radio host + caller). Space = choosing from diegetic cycling options
+  (lamps, dial, cue cards) under time pressure, juggling multiple lines/needs, push-your-luck,
+  hidden stats, heavy branching.
+You may change names/setting details, but stay in your lane and keep it original.
