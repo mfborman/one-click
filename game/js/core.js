@@ -44,11 +44,58 @@
     }
     return out;
   };
+  // ending lines: [plain, answered Isa's word on the ridge, left 3+ of her rope questions unanswered]
+  const ENDL = {
+    team: ['She leads. You follow. The rope runs warm between you.', 'She leads. You follow. Some days the rope still says it: short, short, long.', 'She leads. You follow. You still miss half of what the rope says.'],
+    short: ['She stayed close and safe — never higher than you could reach.', 'She stayed close and safe. Every ledge, three short tugs. Every time, you answer.', 'She stayed close. She stopped tugging OK? years ago. You never noticed.'],
+    solo: ['She climbs alone now. The postcards come from higher every year.', 'She climbs alone now. Every postcard is signed the same way:  · · —', 'She climbs alone now. She stopped tugging the rope. Nobody answered.'],
+    frayed: ['The rope wore through somewhere. One phone call a year.', 'The rope wore through somewhere. But once, on a ridge, it said: here.', 'The rope wore through somewhere. She asked in her mother\'s code. You never answered.'],
+  };
+  SL.endingLine = function (k, st) {
+    const F = (st && st.flags) || {}, L = ENDL[k];
+    return F.tugHere === true ? L[1] : (F.tugSilence || 0) >= 3 ? L[2] : L[0];
+  };
   SL.ENDINGS = {
-    team: { name: 'Rope Team', line: 'She leads. You follow. The rope runs warm between you.' },
-    short: { name: 'Short Rope', line: 'She stayed close and safe — never higher than you could reach.' },
-    solo: { name: 'Free Solo', line: 'She climbs alone now. The postcards come from higher every year.' },
-    frayed: { name: 'Frayed', line: 'The rope wore through somewhere. One phone call a year.' },
+    team: { name: 'Rope Team', get line() { return SL.endingLine('team', SL.state); } },
+    short: { name: 'Short Rope', get line() { return SL.endingLine('short', SL.state); } },
+    solo: { name: 'Free Solo', get line() { return SL.endingLine('solo', SL.state); } },
+    frayed: { name: 'Frayed', get line() { return SL.endingLine('frayed', SL.state); } },
+  };
+
+  // ---------- Isa's tug code: words made of rope tugs ----------
+  // tap = short (·), hold past `dash` = long (—), a pause of `gap` ends the word; a hold past `max` is just holding the rope.
+  SL.TUG = { dash: 0.35, gap: 0.8, max: 1.5 };
+  SL.TUG_WORDS = [
+    { w: 'SAFE', code: '...', gloss: 'I\'m safe · I\'m fine' },
+    { w: 'OK?', code: '..', gloss: 'are you okay?' },
+    { w: 'TAKE', code: '--', gloss: 'take in · hold me' },
+    { w: 'SLACK', code: '.-', gloss: 'give me rope' },
+    { w: 'COMING', code: '-.', gloss: 'I\'m climbing' },
+    { w: 'HERE', code: '..-', gloss: 'I\'m here' },
+  ];
+  SL.tugWord = (code, known) => { const e = SL.TUG_WORDS.find(x => x.code === code && (!known || known.includes(x.w))); return e ? e.w : null; };
+  SL.tugCode = w => { const e = SL.TUG_WORDS.find(x => x.w === w); return e ? e.code : null; };
+  SL.tugGlyphs = code => code.split('').map(s => (s === '-' ? '—' : '·')).join(' ');
+  // streaming parser fed with press/release times (seconds)
+  SL.TugParser = function (o) {
+    o = Object.assign({}, SL.TUG, o);
+    const p = { code: '', t0: null, last: -1e9, o };
+    p.down = t => { if (p.t0 == null) p.t0 = t; };
+    // returns '.', '-', 'hold' (too long to be a tug: clears the word) or null
+    p.up = t => {
+      if (p.t0 == null) return null;
+      const h = t - p.t0; p.t0 = null; p.last = t;
+      if (h > o.max) { p.code = ''; return 'hold'; }
+      const s = h >= o.dash ? '-' : '.'; p.code += s; return s;
+    };
+    // call every frame: returns {code, word} once a pause ends the word (word null if not in the known list)
+    p.tick = (t, known) => {
+      if (p.t0 != null || !p.code || t - p.last < o.gap) return null;
+      const code = p.code; p.code = '';
+      return { code, word: SL.tugWord(code, known) };
+    };
+    p.reset = () => { p.code = ''; p.t0 = null; };
+    return p;
   };
   SL.ending = function (st) {
     const t = st.trust >= 55, f = st.freedom >= 55;

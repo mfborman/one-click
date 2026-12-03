@@ -356,7 +356,7 @@
       yield 1.4;
       SL.say('wren', 'I wasn\'t scared.', { at: () => [0.3, 1.4] }); yield 2.4;
       SL.say('wren', 'Were you scared?', { at: () => [0.3, 1.4] }); yield 1;
-      const ch = SL.choice({ hold: 'tell her the truth', release: 'say "No."', at: () => [-0.5, 2.0], win: 7 });
+      const ch = SL.choice({ hold: 'tell her the truth', release: 'say "No."', at: () => [-0.5, 2.0], win: 7, silent: { c: 'She asked if I was scared. I said "No." One word. My hands said the rest.', w: 'At the harbour you said "No." Just "No." Your hands were shaking.' } });
       yield ch;
       if (ch.result === 'hold') { SL.flag('admittedFear', true); SL.say('cal', 'I have never been so scared in my life.', { at: () => [-0.5, 1.4] }); yield 3; SL.say('wren', '...Me neither. I lied.', { at: () => [0.3, 1.4] }); this.adjSoft({ trust: 3 }, 'she felt close'); yield 2.6; }
       else { SL.flag('admittedFear', false); SL.say('cal', 'No.', { at: () => [-0.5, 1.4] }); yield 1.8; SL.say('wren', 'Liar. Your hands are still shaking.', { at: () => [0.3, 1.4] }); yield 2.8; }
@@ -366,6 +366,17 @@
       SL.knot(SL.state, 4, this.caps >= 2 ? 'frayed' : this.callsF > this.callsI ? 'free' : 'held', this.callsF > this.callsI ? 'Cleat hitch — she called it, you followed' : 'Cleat hitch — you kept the sheet in your own hands');
       SL.flag('ch4caps', this.caps);
       void place;
+    },
+    logbook() {
+      const F = SL.state.flags, place = F.racePlace, caps = this.caps || F.ch4caps || 0, tries = F.throwTries || 1;
+      return {
+        lines: [
+          place ? (place === 1 ? 'Won the club race. She called the gusts.' : place === 2 ? 'Second in the club race. She says second\'s good.' : 'Last in the club race. Next year.') + (this.callsF > this.callsI ? ' I did what she said.' : this.callsI ? ' I overruled her more than I should have.' : '') : null,
+          caps ? 'Capsized ' + (caps === 1 ? 'once' : caps + ' times') + '. Cold water. A lot of swearing.' : 'Never went over. Not once, not even in the squall.',
+          'The boom took her over the side. ' + (tries <= 1 ? 'Reached her with the first throw.' : 'Took me ' + tries + ' throws to reach her.'),
+        ],
+        remember: F.admittedFear ? '"Me neither. I lied."' : 'She saw my hands shaking.',
+      };
     },
     adjSoft(d, text) { SL.adj(d, text, () => this.wrenHead()); },
     beats: [

@@ -7,7 +7,7 @@
   SL.defChapter(2, {
     title: 'Belay', sub: 'Wren is eight. Her mother\'s crag.',
     music: { root: 67, prog: [[0, 4, 7, 11], [2, 5, 9, 12], [4, 7, 11, 14], [5, 9, 12, 16]], bpm: 76, density: 0.32 },
-    recap: ['Wren is eight. Her first real climb.', 'Lowering her down the little wall.', 'The big route, with the roof.', 'The sun is going down. One more?', 'Walking out through the pines.'],
+    recap: ['Wren is eight. Her first real climb.', 'Lowering her down the little wall.', 'Rope telephone: her mother\'s code.', 'The big route, with the roof.', 'The sun is going down. One more?', 'Walking out through the pines.'],
     setup(beat) {
       this.cal = A.Person(A.STYLE.cal, { s: 1, face: 1 });
       this.wren = A.Person(A.STYLE.wren, { s: 0.72, kid: 0.8, face: 1 });
@@ -19,7 +19,8 @@
       this.B = [1.25, 1.05]; this.calLift = 0; this.calT = 0;
       this.R = 0; this.mode = 'ground'; this.wy = 0.62; this.wx = 3.0; this.body = null; this.phase = 0;
       this.rope = SL.BelayRope();
-      this.pal = beat >= 3 ? DUSK : DAY; this.palT = beat >= 3 ? 1 : 0;
+      this.pal = beat >= 4 ? DUSK : DAY; this.palT = beat >= 4 ? 1 : 0;
+      this.tele = new SL.Rope(26); this.peek = 0; this.teleRun = 0; SL.tug.reset();
       this.ev = []; this.fallY = 0; this.minY = 0; this.haulT = 0; this.haulN = 0; this.calls = 0; this.good = 0; this.hurt = 0;
       this.showGauge = beat === 0;
       this.placeGround(); cam.set(2.2, 3, 60);
@@ -68,7 +69,19 @@
       const wy = hh[1];
       const ppm = SL.clamp(H * 0.8 / (Math.max(wy, 2) + 3.2), 28, 66);
       cam.target(2.4, Math.max(H / 2 / ppm - 1.2, (wy + 1.2) / 2 + 0.6), ppm);
+      if (this.mode === 'tele') this.teleStep(dt);
+      SL.tug.update(dt);
     },
+    // rope telephone: the rope's tail runs from Cal's hands along the grass to Wren behind the boulder
+    teleStep(dt) {
+      this.peek = Math.max(0, this.peek - dt);
+      if (this.teleRun > 0) { this.teleRun = Math.max(0, this.teleRun - dt); this.wx = SL.lerp(-3.35, 1.9, this.teleRun / 1.6); }
+      const a = this.calHand(), b = [this.wx + 0.15, 0.55 + (this.peek > 0 ? 0.3 : 0)], d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      this.teleL = SL.damp(this.teleL || d + 0.5, d + (I.down ? 0.04 : 0.5), I.down ? 14 : 4, dt); // a tug pulls the sag out of it
+      this.tele.step(dt, a[0], a[1], b[0], b[1], this.teleL, { floor: () => 0.03, damping: 0.97, iters: 18 });
+      cam.target(-1.1, 2.3, 74);
+    },
+    calHand() { return [0.55, 1.05]; },
     climbStep(dt, slack) {
       const w = this.wren;
       if (this.event) return;
@@ -202,6 +215,7 @@
       const up = [this.An[0] - this.B[0], this.An[1] - this.B[1]], ul = Math.hypot(up[0], up[1]);
       const gx = this.B[0] + up[0] / ul * 0.45, gy = this.B[1] + up[1] / ul * 0.45;
       const pull = hold ? Math.sin(this.calT * 14) : 0;
+      if (this.mode === 'tele') { this.drawTele(c); SL.drawParticles(c); cam.end(c); A.vignette(c, 0.4); A.grain(c); SL.tug.draw(c); return; }
       const jc = SL.pose.stand(this.cal, 0.9, this.calLift, {
         lean: -0.08 - (this.body ? 0.15 : 0), crouch: 0.08 + (this.body ? 0.2 : 0),
         hR: [gx + pull * 0.08, gy + pull * 0.12], hL: [this.B[0] - 0.1, this.B[1] - 0.25 + this.calLift],
@@ -222,6 +236,25 @@
       // slack gauge (diegetic-ish, near Cal's hands)
       if (this.showGauge || SL.settings.assist) this.drawGauge(c);
       A.vignette(c, 0.4); A.grain(c);
+      SL.tug.draw(c);
+    },
+    drawTele(c) {
+      const t = SL.time, h = this.calHand(), pull = I.down ? 0.08 : 0;
+      this.cal.face = -1;
+      this.cal.draw(c, SL.pose.stand(this.cal, 0.9, 0, { lean: 0.05 + pull, hR: [h[0] + pull, h[1]], hL: [h[0] + 0.12 + pull, h[1] - 0.06], nod: this.book ? 0.25 : 0 }));
+      if (this.book) { c.fillStyle = '#7a4a2e'; c.fillRect(h[0] + 0.02, h[1] + 0.05, 0.22, 0.16); c.fillStyle = '#f3e6c8'; c.fillRect(h[0] + 0.04, h[1] + 0.07, 0.18, 0.12); }
+      // Wren crouched behind the boulder; she pops up when she feels a tug
+      const w = this.wren, hid = this.wx < -2.5 && this.teleRun <= 0, up = hid && this.peek > 0 ? 0.32 * Math.min(1, this.peek * 3) : 0;
+      w.face = this.teleRun > 0 ? -1 : 1;
+      w.draw(c, SL.pose.stand(w, this.wx, up, { crouch: hid ? 0.55 : 0, walk: this.teleRun * 14, walkAmp: this.teleRun > 0 ? 1 : 0, hR: hid ? [this.wx + 0.18, 0.6 + up] : null, hL: up ? [this.wx - 0.2, 1.05 + up + Math.sin(t * 12) * 0.05] : null }));
+      A.rope(c, this.tele, 0.045, '#2f7fc1', '#f4d35e', 0);
+      const bx = -3.0;
+      c.fillStyle = A.mix(this.pal.dirt, '#000000', 0.25); c.beginPath(); c.ellipse(bx + 0.05, 0.05, 1.05, 0.22, 0, 0, 6.283); c.fill();
+      c.fillStyle = '#8d8174'; c.beginPath(); c.moveTo(bx - 0.95, 0); c.quadraticCurveTo(bx - 1.0, 0.95, bx - 0.2, 1.08); c.quadraticCurveTo(bx + 0.6, 1.12, bx + 0.9, 0.55); c.quadraticCurveTo(bx + 1.0, 0.1, bx + 0.85, 0); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.12)'; c.beginPath(); c.ellipse(bx - 0.35, 0.85, 0.35, 0.12, -0.3, 0, 6.283); c.fill();
+      c.fillStyle = A.rgba('#a7b07a', 0.5); c.beginPath(); c.ellipse(bx + 0.45, 0.4, 0.22, 0.1, 0.4, 0, 6.283); c.fill();
+      // her score, scratched in the dirt with a stick
+      if (this.score) { c.strokeStyle = 'rgba(60,40,25,0.7)'; c.lineWidth = 0.03; for (let i = 0; i < this.score; i++) { c.beginPath(); c.moveTo(-1.6 + i * 0.12, 0.02); c.lineTo(-1.58 + i * 0.12, 0.2); c.stroke(); } }
     },
     drawGauge(c) {
       const p = cam.toScreen(this.B[0] - 0.6, this.B[1] + 0.2), s = SL.clamp(this.slack || 0, -0.3, 2.2);
@@ -278,6 +311,79 @@
     *beatLower1() {
       if (this.mode !== 'climb' && this.mode !== 'rest') { this.route(6.9, this.A1, [], 1); this.wy = 6.9; this.atTop = true; this.R = this.need(this.harness()[0], this.wy); }
       yield* this.lowerSeq(true);
+    },
+    // ---- rope telephone: Isa's tug code (taught, practised, a first question, and one word with no meaning) ----
+    *teach(wd, line, done) {
+      for (let tries = 0; tries < 3; tries++) {
+        SL.hint('Send ' + wd + ':   ' + SL.tugGlyphs(SL.tugCode(wd)) + '   (tap ·  hold —  then pause)', 10);
+        const a = SL.tug.ask({ win: 12, quiet: true });
+        yield a; SL.clearHint();
+        if (a.result === wd) { this.peek = 2.2; SL.audio && SL.audio.motif('wren', 1); SL.say('wren', done, { at: () => this.wrenHead() }); yield 2.2; return true; }
+        SL.say('wren', a.result === 'silence' ? ['Dad? Did you fall asleep?', 'Daaad. Tug the rope!'][tries % 2] : 'That\'s not ' + wd + ', that\'s ' + a.result + '!', { at: () => this.wrenHead() });
+        yield 2; if (tries < 2) { SL.say('cal', line, { at: () => this.calHead() }); yield 2; }
+      }
+      SL.say('wren', 'You\'re rubbish at this. Mum was probably MUCH better.', { at: () => this.wrenHead() }); yield 2.4;
+      return false;
+    },
+    *beatCode() {
+      this.mode = 'tele'; this.wx = 1.9; this.wy = 0.62; this.book = true; this.score = 0;
+      SL.say('narr', 'In the rope bag she finds a little notebook. Isa\'s handwriting: dots and dashes, and words.'); yield 3.6;
+      SL.say('wren', 'Is it a SECRET CODE?', { at: () => this.wrenHead() }); yield 2;
+      SL.say('cal', 'Your mum\'s. Rope tugs. For when the wind eats your voice and you can\'t see each other.', { at: () => this.calHead() }); yield 3.8;
+      SL.tug.learn('SAFE', 'OK?', 'TAKE');
+      SL.say('wren', 'Rope telephone! I\'m hiding behind the big rock. Don\'t peek!', { at: () => this.wrenHead() });
+      this.teleRun = 1.6; yield 2.2;
+      this.book = false;
+      SL.tug.begin({ rope: this.tele, onWord: w => { this.peek = 1.5; if (w === 'HERE') SL.say('wren', 'Ooh, the mystery one!', { at: () => this.wrenHead() }); } });
+      SL.hint('Space is the rope now. Tap = short tug ·   Hold = long tug —   Pause = end of a word.', 7);
+      SL.say('cal', 'SAFE is three short tugs. It means: I\'m safe. I\'m fine.', { at: () => this.calHead() }); yield 3.4;
+      let ok = 0;
+      if (yield* this.teach('SAFE', 'Three short ones. Tap, tap, tap. Then wait.', 'I FELT it! Three! Like a fish biting!')) ok++;
+      SL.say('wren', 'Now mine. Did you feel it?', { at: () => this.wrenHead() }); yield SL.tug.send('SAFE'); yield 1;
+      SL.say('cal', 'TAKE is two long ones. Hold each one till the rope creaks.', { at: () => this.calHead() }); yield 3.2;
+      if (yield* this.teach('TAKE', 'Two long ones. Hold... let go. Hold... let go.', 'Grrr. TAKE is a grumpy one.')) ok++;
+      yield SL.tug.send('TAKE'); yield 0.6;
+      // her first question: a question always gets an answer
+      SL.say('wren', 'Now I ask YOU one! You have to answer!', { at: () => this.wrenHead() }); yield 1.8;
+      const q = SL.tug.ask({ q: 'OK?', win: 9, silence: { id: 'tug:2:first', c: 'Behind the rock she tugged OK? at me. I didn\'t answer. She was eight.', w: 'When I was eight I asked you OK? on the rope, and you didn\'t answer.' } });
+      SL.hint('OK? (· ·) is a question. Answer it — SAFE means yes.', 8);
+      yield q; SL.clearHint();
+      if (q.result === 'SAFE') { this.peek = 2; SL.say('wren', 'You\'re SAFE! Good. Me too.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 2 }, 'you answered her on the rope'); }
+      else if (q.result === 'silence') { SL.say('wren', 'DAD. A question ALWAYS gets an answer. That\'s the rule.', { at: () => this.wrenHead() }); yield 2.6; SL.say('cal', 'Who made that rule?', { at: () => this.calHead() }); yield 1.6; SL.say('wren', 'Me. Just now.', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'you left her question hanging'); }
+      else { this.peek = 2; SL.say('wren', q.result === 'TAKE' ? 'TAKE? You want a hug? ...Later. I\'m busy.' : q.result + '? That\'s a funny answer. Okay!', { at: () => this.wrenHead() }); this.adjSoft({ trust: 1 }); }
+      yield 2.4;
+      // the copying game: she tugs, you tug it back
+      SL.say('wren', 'Copy me! Fast! I\'m scratching the score in the dirt.', { at: () => this.wrenHead() }); yield 2.2;
+      for (const wd of ['TAKE', 'SAFE', 'OK?', 'SAFE']) {
+        yield SL.tug.send(wd);
+        const a = SL.tug.ask({ win: 6, quiet: true }); yield a;
+        if (a.result === wd) { this.score++; this.peek = 1.2; SL.audio && SL.audio.bell(5 + this.score); SL.whisper(['one!', 'two!', 'three!', 'FOUR!'][this.score - 1], () => this.wrenHead(), '#ffd9b0'); }
+        else SL.say('wren', a.result === 'silence' ? 'Too slow!' : 'Nope! That was ' + wd + '!', { at: () => this.wrenHead() });
+        yield 0.8;
+      }
+      SL.flag('ch2code', { taught: ok, score: this.score });
+      SL.say('wren', this.score >= 3 ? 'You\'re REALLY good at this.' : this.score >= 1 ? 'Not bad. For a dad.' : 'Zero. You got ZERO, Dad.', { at: () => this.wrenHead() }); if (this.score >= 3) this.adjSoft({ trust: 1 }, 'you played her game');
+      yield 2.4;
+      // the last line in the book
+      SL.tug.learn('HERE');
+      SL.say('wren', 'What\'s the last one? Short, short, long. It hasn\'t got a word.', { at: () => this.wrenHead() }); yield 3;
+      SL.say('cal', 'That one was just hers. Hers and mine.', { at: () => this.calHead() }); yield 2.4;
+      SL.say('wren', 'What did it mean?', { at: () => this.wrenHead() }); yield 1.4;
+      SL.hint('Send it to her?   · · —   Or say nothing.', 8);
+      const h = SL.tug.ask({ win: 8, quiet: true }); yield h; SL.clearHint();
+      if (h.result === 'HERE') {
+        SL.flag('ch2here', true); this.peek = 3;
+        SL.say('narr', 'Short, short, long. Behind the rock, she goes very quiet.'); yield 3;
+        SL.say('wren', 'I felt it. I don\'t know what it means. But I felt it.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 2 }, 'you sent her Isa\'s word'); yield 3.2;
+      } else {
+        SL.flag('ch2here', false);
+        SL.say('cal', 'Ask me when you\'re older.', { at: () => this.calHead() }); yield 2.2;
+        SL.say('wren', 'I AM older. I\'m eight.', { at: () => this.wrenHead() }); yield 2.4;
+      }
+      SL.tug.end();
+      SL.say('wren', 'Okay. The big one now. The one with the roof.', { at: () => this.wrenHead() });
+      SL.fade(1, 0.8); yield 0.9;
+      this.mode = 'ground'; this.wx = 2.2; SL.fade(0, 0.8); yield 0.6;
     },
     *beatBigOne() {
       this.mode = 'ground'; this.wx = 2.2; this.wren.face = 1;
@@ -341,6 +447,7 @@
     beats: [
       function* () { yield* this.beatTieIn(); },
       function* () { yield* this.beatLower1(); },
+      function* () { yield* this.beatCode(); },
       function* () { yield* this.beatBigOne(); },
       function* () { yield* this.beatOneMore(); },
       function* () { yield* this.beatWalkOut(); },

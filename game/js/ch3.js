@@ -111,6 +111,8 @@
       { const by = this.surf(this.buoyX), bx = this.buoyX; c.fillStyle = '#d8473a'; c.beginPath(); c.ellipse(bx, by + 0.05, 0.28, 0.32, Math.sin(SL.time * 1.7) * 0.1, 0, 6.283); c.fill(); c.fillStyle = '#f2ece0'; c.fillRect(bx - 0.27, by + 0.02, 0.54, 0.08); c.strokeStyle = '#333'; c.lineWidth = 0.02; c.beginPath(); c.moveTo(bx, by - 0.25); c.lineTo(bx, this.bottom(bx)); c.stroke(); }
       // boat
       if (this.boat) { const b = this.boat; c.fillStyle = '#e9e3d6'; c.beginPath(); c.moveTo(b.x - 2, 0.15); c.lineTo(b.x + 1.6, 0.15); c.lineTo(b.x + 2.1, 0.55); c.lineTo(b.x - 1.8, 0.55); c.fill(); c.fillStyle = '#c4553e'; c.fillRect(b.x - 0.6, 0.55, 1.2, 0.4); }
+      if (this.duck) { const d = this.duck, dy = this.surf(d.x) + 0.02, bob = Math.sin(SL.time * 4) * 0.02; d.x += SL.dt * (d.v > 0.8 ? d.v : 0); c.fillStyle = '#7a5a3a'; c.beginPath(); c.ellipse(d.x, dy + 0.08 + bob, 0.24, 0.1, 0, 0, 6.283); c.fill(); c.fillStyle = '#2f6a3a'; c.beginPath(); c.arc(d.x + 0.2, dy + 0.24 + bob, 0.07, 0, 6.283); c.fill(); c.fillStyle = '#e8a23a'; c.beginPath(); c.moveTo(d.x + 0.26, dy + 0.25 + bob); c.lineTo(d.x + 0.36, dy + 0.22 + bob); c.lineTo(d.x + 0.26, dy + 0.21 + bob); c.fill(); }
+      if (this.fly) { const f = this.fly, fl = Math.sin(SL.time * (f.on ? 6 : 60)) * (f.on ? 0.02 : 0.05); c.strokeStyle = '#1f6a8a'; c.lineWidth = 0.025; c.beginPath(); c.moveTo(f.x - 0.12, f.y); c.lineTo(f.x + 0.1, f.y); c.stroke(); c.fillStyle = 'rgba(200,235,255,0.6)'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(f.x + 0.01, f.y + sx * (0.06 + fl), 0.08, 0.025, sx * 0.3, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(f.x - 0.05, f.y + sx * (0.05 + fl), 0.07, 0.02, sx * 0.5, 0, 6.283); c.fill(); } }
       // invisible tether (distance) in the raft swim
       if (this.tether) { const d = this.wx - this.cx; c.save(); c.setLineDash([0.12, 0.18]); c.lineDashOffset = -t * 0.5; c.strokeStyle = d < 1.8 ? 'rgba(170,200,255,0.6)' : d > 4.5 ? 'rgba(255,140,110,0.6)' : 'rgba(255,240,210,0.55)'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(this.cx + 0.2, 0.3); c.quadraticCurveTo((this.cx + this.wx) / 2, 0.3 - Math.max(0, 4 - d) * 0.08, this.wx + 0.3, 0.25); c.stroke(); c.restore(); }
       // Cal
@@ -168,31 +170,63 @@
     },
     // ---------- beats ----------
     *beatFloat() {
-      this.active = true; this.style = 'back'; this.learn = 0.055; this.overCheck = false; this.showPanic = true; this.camPPM = 120;
-      SL.say('narr', 'August. The lake is warm at the edges and cold in the middle.'); yield 3;
-      SL.say('wren', 'Don\'t let go. Don\'t let go, okay?', { at: () => this.wrenHead() }); yield 2.4;
-      SL.say('cal', 'Lie back. Ears in the water. I\'ve got your back.', { at: () => this.calHead() }); yield 2.6;
+      this.active = true; this.style = 'back'; this.learn = 0.07; this.overCheck = false; this.showPanic = true; this.camPPM = 120;
+      SL.say('narr', 'August. The lake is warm at the edges and cold in the middle.'); yield 2.6;
+      SL.say('wren', 'Don\'t let go. Don\'t let go, okay?', { at: () => this.wrenHead() }); yield 2.2;
+      SL.say('cal', 'Lie back. Ears in the water. I\'ve got your back.', { at: () => this.calHead() }); yield 2.2;
       SL.hint('HOLD Space — your hand under her back.   Let go — she floats alone.', 10);
-      yield 3;
+      yield 2;
       SL.say('wren', 'Are you still holding?', { at: () => this.wrenHead() });
       this.overCheck = true;
-      // she needs to float alone long enough; catch her before her face goes under
-      let said = 0;
+      // she needs to float alone long enough; catch her before her face goes under. The lake has other ideas.
+      let said = 0, fish = false, fly = false;
       while (this.conf < 0.85) {
         yield 0;
         if (this.conf > 0.3 && said === 0) { said = 1; SL.say('wren', 'Wait. Are you holding me?', { at: () => this.wrenHead() }); }
+        if (!fish && this.conf > 0.4 && !this.flail) { fish = true; yield* this.fishScare(); }
         if (this.conf > 0.55 && said === 1) { said = 2; SL.say('wren', 'Dad. DAD. I\'m floating!', { at: () => this.wrenHead() }); SL.audio && SL.audio.motif('wren'); }
+        if (!fly && this.conf > 0.68 && !this.flail) { fly = true; yield* this.dragonfly(); }
       }
       this.adjSoft({ freedom: 3, trust: 2 }, 'she felt brave');
       SL.say('cal', 'You\'re floating. All by yourself.', { at: () => this.calHead() }); yield 2.6;
       this.showPanic = false;
     },
+    *fishScare() { // something touches her foot: she jerks and sinks — be there
+      SL.say('wren', 'Something TOUCHED my FOOT!', { at: () => this.wrenHead() }); SL.audio && SL.audio.splash(0.4);
+      this.panic = Math.min(0.9, this.panic + 0.45); this.wvy -= 0.7; this.conf = Math.max(0, this.conf - 0.1);
+      let caught = false;
+      for (let t = 0; t < 1.8 * SL.assistK(); t += SL.dt) { yield 0; if (this.support > 0.5) caught = true; }
+      if (this.flail) return;
+      SL.say('wren', caught ? '...It was a fish. A FISH, Dad. On my FOOT.' : '...It was weed. I think. Was it weed?', { at: () => this.wrenHead() });
+      if (caught) this.adjSoft({ trust: 1 });
+      yield 1.6;
+    },
+    *dragonfly() { // a dragonfly lands on her nose. It stays only if you don't touch her.
+      const d = this.fly = { x: this.wx + 4, y: 1.4, on: false };
+      SL.say('wren', 'Dad. Dad. Look. Don\'t move.', { at: () => this.wrenHead() });
+      const nose = () => [this.wx + 0.86, this.wy + 0.12];
+      for (let t = 0; t < 1.4; t += SL.dt) { const n = nose(); d.x = SL.damp(d.x, n[0], 3, SL.dt); d.y = SL.damp(d.y, n[1] + Math.sin(t * 9) * 0.1, 3, SL.dt); yield 0; }
+      d.on = true;
+      let pressed = 0;
+      for (let t = 0; t < 3.6 * SL.assistK(); t += SL.dt) { yield 0; const n = nose(); d.x = n[0]; d.y = n[1]; if (I.down && t > 0.6) pressed += SL.dt; if (pressed > 0.25 || this.flail) break; }
+      d.on = false;
+      if (pressed > 0.25 || this.flail) {
+        SL.flag('dragonfly', false); SL.say('wren', 'Daaad. You wobbled me. It went.', { at: () => this.wrenHead() }); this.adjSoft({ freedom: -1 });
+      } else {
+        SL.flag('dragonfly', true); SL.say('wren', '(whispering) It\'s looking at me...', { at: () => this.wrenHead() }); this.adjSoft({ freedom: 2 }, 'she held still');
+        SL.silenceMark({ c: 'A dragonfly landed on her nose. I kept still. So did she.', w: 'The dragonfly on the lake. You kept so still it stayed.' });
+        yield 2.2;
+      }
+      for (let t = 0; t < 1.2; t += SL.dt) { d.x += SL.dt * 5; d.y += SL.dt * 2.5; yield 0; }
+      this.fly = null;
+    },
     *beatDock() {
       this.active = true; this.style = 'front'; this.learn = 0.03; this.conf = Math.max(this.conf, 0.5); this.overCheck = true; this.camPPM = 70;
       SL.say('cal', 'Now kick. Out to the buoy.', { at: () => this.calHead() }); yield 1.5;
       SL.hint('She sinks between strokes. Boats make waves — lift her through them.', 9);
-      const target = this.buoyX - 1.0; let boatT = 4, sinceBoat = 0;
-      this.wx = 2.6; this.cx = 1.9;
+      const target = this.buoyX - 1.0; let boatT = 2.5, sinceBoat = 0;
+      this.wx = 2.6; this.cx = 1.9; this.duck = { x: 3.4, v: 0.5 };
+      SL.say('wren', 'Race you, duck!', { at: () => this.wrenHead() });
       while (this.wx < target) {
         yield 0; const dt = SL.dt;
         const sup = this.support > 0.5;
@@ -200,18 +234,20 @@
         this.wx += dt * (sup ? 0.35 : 0.6) * (this.flail ? 0 : 1);
         this.cx = SL.damp(this.cx, this.wx - 0.45, 2.5, dt); this.calSwim = this.cx > 6;
         this.tired = SL.clamp((this.tired || 0) + dt * (sup ? -0.08 : 0.025), 0, 0.6);
+        this.duck.x = Math.min(this.buoyX - 0.5, this.duck.x + dt * this.duck.v * (1 + 0.2 * Math.sin(SL.time * 2.3)));
         boatT -= dt;
         if (boatT <= 0 && !this.boat) { this.boat = { x: cam.left() - 6, v: 6 }; boatT = 999; SL.audio && SL.audio.whoosh(0.3); SL.say('cal', 'Boat. Here comes the wake.', { at: () => this.calHead() }); sinceBoat = 0; }
-        if (this.boat) { sinceBoat += dt; if (sinceBoat > 1.2 && !this.boat.waked) { this.boat.waked = true; this.waves.push({ x: cam.right() + 3, v: -3.2, a: 0.32, life: 1.6 }, { x: cam.right() + 5.5, v: -3.2, a: 0.26, life: 1.6 }); } if (this.boat.x > cam.right() + 10) { this.boat = null; boatT = 7 + Math.random() * 3; } }
+        if (this.boat) { sinceBoat += dt; if (sinceBoat > 1.2 && !this.boat.waked) { this.boat.waked = true; this.waves.push({ x: cam.right() + 3, v: -3.2, a: 0.32, life: 1.6 }, { x: cam.right() + 5.5, v: -3.2, a: 0.26, life: 1.6 }); } if (this.boat.x > cam.right() + 10) { this.boat = null; boatT = 3 + Math.random() * 2; } }
       }
       this.adjSoft({ freedom: 2 });
-      SL.say('wren', 'I touched the buoy! I SWAM!', { at: () => this.wrenHead() }); this.active = false; this.wy = 0.05; SL.audio && SL.audio.bell(4);
-      yield 2.4;
+      const won = this.duck.x < this.buoyX - 0.55; this.duckWon = !won;
+      SL.say('wren', won ? 'I touched the buoy! I beat a DUCK!' : 'I touched the buoy! I SWAM! ...The duck won, though.', { at: () => this.wrenHead() }); this.active = false; this.wy = 0.05; SL.audio && SL.audio.bell(4);
+      yield 2.2; this.duck.v = 0.9;
     },
     *beatRaft() {
       this.style = 'front'; this.wx = this.buoyX - 0.9; this.cx = this.buoyX - 1.6; this.calSwim = true; this.wy = 0.02; this.active = false; this.camPPM = 50;
       SL.say('wren', 'Can I swim to the raft? On my own? You stay here.', { at: () => this.wrenHead() }); yield 2;
-      const ch = SL.choice({ hold: 'swim right beside her', release: 'let her go on her own', at: () => [this.cx + 0.5, 1.6], win: 7 });
+      const ch = SL.choice({ hold: 'swim right beside her', release: 'let her go on her own', at: () => [this.cx + 0.5, 1.6], win: 7, silent: { c: 'She asked to swim to the raft alone. I just nodded.', w: 'At the lake you let me swim to the raft on my own. You didn\'t even argue.' } });
       yield ch;
       const alone = ch.result === 'release'; SL.flag('raftAlone', alone);
       SL.say('cal', alone ? 'Go on. I\'m right behind you.' : 'I\'ll swim next to you. Just in case.', { at: () => this.calHead() });
@@ -258,9 +294,9 @@
     },
     *beatJump() {
       this.style = 'raft'; this.onRaft = true; this.calSwim = true; this.cx = this.raftX - 2.2; this.camPPM = 70;
-      SL.say('wren', 'Watch me jump! Into the deep bit!', { at: () => this.wrenHead() }); yield 2.4;
+      SL.say('wren', 'Watch me jump! Into the deep bit!', { at: () => this.wrenHead() }); yield 2;
       SL.say('wren', 'Will you catch me?', { at: () => this.wrenHead() }); yield 0.8;
-      const ch = SL.choice({ hold: 'catch her', release: 'let her come up on her own', at: () => [this.cx + 0.5, 1.8], win: 6 });
+      const ch = SL.choice({ hold: 'catch her', release: 'let her come up on her own', at: () => [this.cx + 0.5, 1.8], win: 6, silent: { c: '"Will you catch me?" I didn\'t answer. She came up on her own.', w: 'I asked if you\'d catch me off the raft. You didn\'t answer.' } });
       yield ch;
       // jump arc
       this.crouch = 0.4; yield 0.4; this.crouch = 0; this.armsUp = true;
@@ -295,13 +331,24 @@
       SL.say('cal', 'No. She fell. On a mountain called Kestrel.', { at: () => this.calHead() }); yield 3.4;
       SL.say('wren', 'Why didn\'t the rope catch her?', { at: () => this.wrenHead() }); yield 3;
       SL.say('cal', 'Sometimes there\'s nobody on the other end.', { at: () => this.calHead() }); yield 3.4;
-      const ch = SL.choice({ hold: 'put your arm around her', release: 'look at the water', at: () => [this.cx + 0.4, 1.9], win: 6 });
+      const ch = SL.choice({ hold: 'put your arm around her', release: 'look at the water', at: () => [this.cx + 0.4, 1.9], win: 6, silent: { c: 'She asked about Isa. I looked at the water.', w: 'I asked about Mum on the raft and you just looked at the water.' } });
       yield ch;
       if (ch.result === 'hold') { SL.say('wren', '...You\'re all wet.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 2 }); yield 2.4; SL.say('wren', 'I\'ll always be on the other end. Okay?', { at: () => this.wrenHead() }); SL.flag('otherEnd', true); }
       else { SL.say('narr', 'The sun goes into the trees. Neither of you says anything for a long time.'); this.adjSoft({ freedom: 1 }); }
       yield 3.4;
       const late = SL.flag('cramp') === 'late';
       SL.knot(SL.state, 3, late ? 'frayed' : SL.flag('raftAlone') ? 'free' : 'held', late ? 'Sheet bend, wet — she went under' : SL.flag('raftAlone') ? 'Sheet bend — she swam to the raft alone' : 'Sheet bend — you swam beside her');
+    },
+    logbook() {
+      const F = SL.state.flags, r = this.rescues || 0;
+      return {
+        lines: [
+          F.dragonfly ? 'A dragonfly landed on her nose. Neither of us breathed.' : r ? 'She went under ' + (r === 1 ? 'once' : r + ' times') + ' learning to float. I got there every time.' : 'She floated on her own. Never went under.',
+          F.cramp === 'late' ? 'Cramp, halfway to the raft. I was too far back. She went under.' : F.cramp === 'caught' ? (F.raftAlone ? 'Swam to the raft on her own. Cramp halfway. I was close enough.' : 'Swam beside her to the raft. Caught her when the cramp came.') : (F.raftAlone ? 'Swam to the raft on her own.' : 'Swam to the raft beside her.'),
+          F.caughtJump ? 'Caught her off the raft. She says she could have come up herself.' : 'Didn\'t catch her off the raft. She came up on her own.',
+        ],
+        remember: F.otherEnd ? '"I\'ll always be on the other end."' : 'She\'ll remember the raft.',
+      };
     },
     adjSoft(d, text) { SL.adj(d, text, () => this.wrenHead()); },
     beats: [

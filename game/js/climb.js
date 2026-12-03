@@ -63,7 +63,7 @@
       hip, chest, head,
       hR: o.hR || [w.xs(hy1) - 0.04, hy1], hL: o.hL || [w.xs(hy2) - 0.04, hy2],
       fR: o.fR || [w.xs(fy1) - 0.05, fy1], fL: o.fL || [w.xs(fy2) - 0.05, fy2],
-      kneeSgn: 1, elbowSgn: -1, look: 0.8,
+      kneeSgn: 1, elbowSgn: -1, look: 0.8, harness: 1,
     };
     if (o.shake) { const k = o.shake * 0.05 * s; J.hR = [J.hR[0] + (Math.random() - 0.5) * k, J.hR[1] + (Math.random() - 0.5) * k]; J.fL = [J.fL[0] + (Math.random() - 0.5) * k, J.fL[1]]; }
     return J;
@@ -77,7 +77,7 @@
       hip, chest, head,
       hL: o.hL || [x + f * 0.02 * s, y + 0.65 * s], hR: o.hR || [x + f * 0.1 * s, y + 0.75 * s],
       fL: [x + f * 0.45 * s + sw, y - 0.35 * s], fR: [x + f * 0.55 * s - sw, y - 0.2 * s],
-      kneeSgn: f, elbowSgn: -f,
+      kneeSgn: f, elbowSgn: -f, harness: 1,
     };
   };
 

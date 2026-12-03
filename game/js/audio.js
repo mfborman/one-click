@@ -139,6 +139,8 @@
   au.splash = (i) => { if (!ok()) return; i = i || 0.5; const t = ac.currentTime; noise(t, 0.4 + i * 0.6, 'lowpass', 900 + i * 1500, 0.8, 0.25 + i * 0.3, sfxBus, 0.3); noise(t + 0.05, 0.6, 'bandpass', 2600, 1.5, 0.08 * i); };
   au.whoosh = (i) => { if (!ok()) return; i = i || 0.5; const t = ac.currentTime; const f = noise(t, 0.5 + i * 0.4, 'bandpass', 400, 1.2, 0.18 * i + 0.05); f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1600, t + 0.3); f.frequency.exponentialRampToValueAtTime(500, t + 0.8); };
   au.gull = () => { if (!ok()) return; const t = ac.currentTime; for (let k = 0; k < 3; k++) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; const tt = t + k * 0.22; o.frequency.setValueAtTime(1500, tt); o.frequency.exponentialRampToValueAtTime(900, tt + 0.18); env(g, tt, 0.02, 0.025, 0.16); o.connect(g); g.connect(ambBus); const s = ac.createGain(); s.gain.value = 0.6; g.connect(s); s.connect(revIn); o.start(tt); o.stop(tt + 0.3); } };
+  au.page = () => { if (!ok()) return; const t = ac.currentTime; noise(t, 0.22, 'bandpass', 2200, 0.8, 0.07); noise(t + 0.12, 0.3, 'highpass', 4000, 0.5, 0.04); };
+  au.static = (lvl) => { if (ok()) noise(ac.currentTime, 0.25 + Math.random() * 0.3, 'bandpass', 1800 + Math.random() * 1500, 0.6, 0.05 * (lvl || 1)); };
   au.chalk = () => { if (ok()) noise(ac.currentTime, 0.18, 'bandpass', 3500, 1, 0.05); };
   au.step = (i) => { if (ok()) noise(ac.currentTime, 0.07, 'lowpass', 700, 0.7, 0.05 * (i || 1)); };
   au.bell = (d) => { if (ok()) bell(mf(scaleNote(d || 0)), ac.currentTime, 0.08, 2); };

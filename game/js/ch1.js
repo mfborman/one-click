@@ -246,6 +246,12 @@
       } else if (t.kind === 'cloud') {
         c.fillStyle = 'rgba(255,255,255,0.92)';
         [[0, 0, 2.2], [-2, -0.4, 1.6], [2.1, -0.5, 1.5], [0.9, 0.9, 1.4], [-1.1, 0.7, 1.2]].forEach(q => { c.beginPath(); c.arc(t.x + q[0], t.y + q[1], q[2], 0, 6.283); c.fill(); });
+      } else if (t.kind === 'star') { // a daytime star: Venus
+        const tw = 0.75 + 0.25 * Math.sin(SL.time * 5);
+        A.glow(c, t.x, t.y, 3.2 * tw, '#ffffff', 0.55);
+        c.fillStyle = 'rgba(255,255,245,0.95)'; c.beginPath();
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 0.22 : 1.1 * tw; c.lineTo(t.x + Math.cos(a) * r, t.y + Math.sin(a) * r); }
+        c.fill();
       } else if (t.kind === 'moon') {
         A.glow(c, t.x, t.y, 4, '#ffffff', 0.4);
         c.fillStyle = 'rgba(255,255,250,0.85)'; c.beginPath(); c.arc(t.x, t.y, 1.3, 0, 6.283); c.fill();
@@ -332,28 +338,60 @@
           SL.say('wren', t.got, { at: () => this.wrenHead() }); this.jump(); this.done++;
           if (this.done === 1) this.adjSoft({ trust: 2 });
           yield 2.2; t.gone = t.kind === 'gull';
-        } else {
-          // snapped or crashed: Wren fetches it, relaunch
-          this.wpoint = null;
-          yield 1.6;
-          if (this.rig.kite.snapped) { SL.say('cal', 'I tied a spare. Bring it back, love.', { at: () => this.calHead() }); this.rig.down = true; this.rig.gx = 9; this.rig.kite.snapped = false; }
-          else SL.say('wren', 'It fell asleep. Wake up, kite!', { at: () => this.wrenHead() });
-          this.wgoal = this.rig.gx; yield () => this.wgoal == null; yield 0.4;
-          yield* this.launchSeq(false);
-          this.rig.kite.len = Math.max(this.rig.kite.len, 10);
-          yield 2;
-        }
+        } else yield* this.fetchRelaunch();
       }
-      this.wpoint = null; this.gusts = 'off';
+      this.wpoint = null;
       SL.say('cal', 'The moon. Not bad for a Saturday.', { at: () => this.calHead() });
-      yield 2.5;
+      yield 2.2;
+      yield* this.beatStar();
+      this.gusts = 'off';
+    },
+    *fetchRelaunch() { // snapped or crashed: Wren fetches it, relaunch
+      this.wpoint = null;
+      yield 1.6;
+      if (this.rig.kite.snapped) { SL.say('cal', 'I tied a spare. Bring it back, love.', { at: () => this.calHead() }); this.rig.down = true; this.rig.gx = 9; this.rig.kite.snapped = false; }
+      else SL.say('wren', 'It fell asleep. Wake up, kite!', { at: () => this.wrenHead() });
+      this.wgoal = this.rig.gx; yield () => this.wgoal == null; yield 0.4;
+      yield* this.launchSeq(false);
+      this.rig.kite.len = Math.max(this.rig.kite.len, 10);
+      yield 2;
+    },
+    // mastery (optional): a daytime star, very high, for a short while. Skill earns an extra story line.
+    *beatStar() {
+      const star = { kind: 'star', x: 23, y: 40, r: 4 * (SL.settings.assist ? 1.25 : 1) };
+      this.targets.push(star); this.done = this.targets.length - 1; this.wpoint = star;
+      SL.say('wren', 'Dad! A STAR! In the daytime! Touch it before it goes!', { at: () => this.wrenHead() }); this.jump();
+      yield 2.2;
+      SL.say('cal', 'That\'s Venus. Your mum used to find it for me.', { at: () => this.calHead() });
+      SL.hint('Optional: the star is very high, and it won\'t stay. Ride the gusts out; hold in the calm.', 8);
+      const t0 = SL.time, lim = 42 * SL.assistK();
+      while (SL.time - t0 < lim) {
+        yield 0; const k = this.rig.kite;
+        if (k.snapped || this.rig.down) break;
+        if (Math.hypot(k.x - star.x, k.y - star.y) < star.r) { star.hit = true; break; }
+      }
+      this.wpoint = null; SL.clearHint();
+      if (star.hit) {
+        SL.flag('star', true);
+        SL.audio && (SL.audio.confirm(), SL.audio.motif('isa', 1)); SL.burst(star.x, star.y, 40, { color: '#ffffff', speed: 5, life: 1.4, size: 0.14, add: true, type: 'glow' });
+        SL.say('wren', 'You touched a STAR. I\'m telling Mum tonight. She\'s up there, isn\'t she?', { at: () => this.wrenHead() }); this.jump();
+        this.adjSoft({ trust: 2, freedom: 2 }, 'she believed you could do anything');
+        yield 3.6;
+        SL.say('cal', '(She\'d have loved that.)', { at: () => this.calHead(), small: true }); yield 2.6;
+        star.gone = true;
+      } else {
+        SL.flag('star', false); star.gone = true;
+        SL.say('wren', 'It went away... Next time we\'ll get it.', { at: () => this.wrenHead() }); yield 2.4;
+        if (this.rig.kite.snapped || this.rig.down) yield* this.fetchRelaunch();
+      }
+      this.done = this.targets.length;
     },
     *beatGive() {
       this.safe = true;
       this.wgoal = this.calX - 0.6; yield () => this.wgoal == null;
       SL.say('wren', 'Can I hold it? By myself? Pleeease?', { at: () => this.wrenHead() });
       yield 1.2;
-      const ch = SL.choice({ hold: 'keep the line', release: 'give it to her', at: () => [this.calX, 2.4], win: 7 });
+      const ch = SL.choice({ hold: 'keep the line', release: 'give it to her', at: () => [this.calX, 2.4], win: 7, silent: { c: 'She asked to hold the spool. I said nothing, and she flew it.', w: 'When I asked to hold the kite, you didn\'t say anything. You just let me.' } });
       yield ch;
       SL.flag('gaveSpool', ch.result === 'release');
       if (ch.result === 'release') {
@@ -423,7 +461,7 @@
       SL.say('wren', 'Is that why she went up the mountain?', { at: () => this.wrenHead() }); yield 3.6;
       SL.say('cal', '...Something like that.', { at: () => this.calHead() }); yield 3;
       SL.say('wren', 'When I\'m big I\'m going up too. Higher than the moon.', { at: () => this.wrenHead() }); yield 2;
-      const ch = SL.choice({ hold: 'hold her tighter', release: 'let her dream', at: () => [this.calX, 3.2], win: 7 });
+      const ch = SL.choice({ hold: 'hold her tighter', release: 'let her dream', at: () => [this.calX, 3.2], win: 7, silent: { c: 'She said she\'d go higher than the moon. I didn\'t say a word.', w: 'When I said I\'d go higher than the moon, you didn\'t say a word. I thought that meant yes.' } });
       yield ch;
       if (ch.result === 'hold') {
         SL.say('cal', 'Not too high. Promise me.', { at: () => this.calHead() });
@@ -440,6 +478,17 @@
       yield 3;
       this.walking = false;
       SL.knot(SL.state, 1, this.knot[0], this.knot[1]);
+    },
+    logbook() {
+      const F = SL.state.flags, falls = this.falls || 0, snaps = this.snaps || 0, n = x => x === 1 ? 'once' : x + ' times';
+      return {
+        lines: [
+          F.gaveSpool ? (falls ? 'Let her hold the spool. It pulled her over ' + n(falls) + '. She got up every time.' : 'Let her hold the spool. She didn\'t let go once.') : 'Kept the spool. She watched from the sand.',
+          F.star ? 'Touched a star with a two-pound kite. Venus, in the daytime. Isa would have laughed.' : snaps ? 'Snapped the line ' + n(snaps) + '. Should have let it run.' : 'Gull, cloud, moon. Never lost the kite once.',
+          F.promise ? 'Made her promise: not too high. She promised.' : null,
+        ],
+        remember: F.gaveSpool ? 'She\'ll remember who held the spool.' : 'She\'ll remember who kept the spool.',
+      };
     },
     adjSoft(d, text) { SL.adj(d, text, () => this.wrenHead()); },
     beats: [

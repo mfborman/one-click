@@ -33,6 +33,31 @@
   const s3 = SL.newState(); SL.knot(s3, 2, 'free', 'a'); SL.knot(s3, 2, 'held', 'b'); SL.knot(s3, 1, 'warm', 'c');
   ok(s3.knots.length === 2 && s3.knots[0].ch === 1 && s3.knots[1].label === 'b', 'one knot per chapter, sorted');
 
+  // ---------- Isa's tug code: taps, holds and pauses become words ----------
+  // play a list of [heldSeconds, gapAfterSeconds] presses through a parser; return the words it emits
+  const tug = (presses, known) => {
+    const p = SL.TugParser(), words = []; let t = 0;
+    const tickTo = end => { for (; t < end; t += 0.05) { const w = p.tick(t, known); if (w) words.push(w.word || '?' + w.code); } };
+    for (const [h, gap] of presses) { p.down(t); t += h; p.up(t); tickTo(t + gap); }
+    tickTo(t + 2);
+    return words;
+  };
+  const tap = 0.12, hold = 0.6, pause = 1.2, beat = 0.25;
+  ok(tug([[tap, beat], [tap, beat], [tap, pause]]).join() === 'SAFE', 'tug: tap tap tap, pause = SAFE');
+  ok(tug([[hold, beat], [hold, pause]]).join() === 'TAKE', 'tug: hold hold = TAKE');
+  ok(tug([[tap, beat], [hold, pause]]).join() === 'SLACK' && tug([[hold, beat], [tap, pause]]).join() === 'COMING', 'tug: tap-hold = SLACK, hold-tap = COMING');
+  ok(tug([[tap, beat], [tap, beat], [hold, pause]]).join() === 'HERE' && tug([[tap, beat], [tap, pause]]).join() === 'OK?', 'tug: tap tap hold = HERE, tap tap = OK?');
+  ok(tug([[tap, beat], [tap, pause], [hold, beat], [hold, pause]]).join() === 'OK?,TAKE', 'tug: a pause splits two words');
+  ok(tug([[tap, pause], [tap, pause]]).join() === '?.,?.', 'tug: taps a pause apart are not one word');
+  ok(tug([[2.0, pause]]).length === 0 && tug([[tap, beat], [2.0, beat], [tap, beat], [tap, beat], [tap, pause]]).join() === 'SAFE', 'tug: a long hold is just holding the rope (clears the word)');
+  ok(tug([[SL.TUG.dash - 0.02, pause]]).join() === '?.' && tug([[SL.TUG.dash + 0.02, pause]]).join() === '?-', 'tug: dash threshold splits short from long');
+  ok(tug([[tap, beat], [tap, beat], [tap, pause]], ['OK?']).join() === '?...', 'tug: words not yet learnt do not decode');
+  { const p = SL.TugParser(); p.down(0); p.up(0.1); ok(p.tick(0.5) === null && p.tick(1.0).word === null && p.tick(2) === null, 'tug: word only after the pause, emitted once'); }
+  ok(SL.TUG_WORDS.length === 6 && new Set(SL.TUG_WORDS.map(w => w.code)).size === 6 && SL.tugGlyphs('..-') === '· · —', 'tug: six distinct words, glyphs');
+  const lineOf = (k, f) => SL.endingLine(k, { flags: f });
+  ok(lineOf('frayed', {}) !== lineOf('frayed', { tugHere: true }) && lineOf('team', { tugSilence: 3 }) !== lineOf('team', {}) && lineOf('solo', { tugHere: true, tugSilence: 5 }) === lineOf('solo', { tugHere: true }), 'ending text quotes what was said in code');
+  ok(typeof SL.ENDINGS.team.line === 'string' && SL.ENDINGS.team.line.length > 10, 'ending line readable without a game state');
+
   // ---------- kite ----------
   const k = new SL.Kite(0, 1); k.len = 12; k.th = 0.6; k.place();
   for (let i = 0; i < 600; i++) k.step(1 / 120, 7, false);
