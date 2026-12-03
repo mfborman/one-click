@@ -231,3 +231,17 @@ From `docs/audits/round-3-story-2.md` (continuity), all ten fixes plus two of th
 - `readJournal` is always true since round 1 (ch7); the live journal flag is `journal` (cal | wren). Left in place, harmless.
 - No selftest string changed. Touched beats played in Playwright (`?debug=1`, skipTo ch2.2, 3.4, 5.2 defied, 7.4, 9.3/9.4 held, 10.0/10.5
   team and solo): lines appear, no console errors.
+
+From `docs/audits/round-3-story-1.md` (do the four endings land), items 1–8:
+- **The release is the last press.** The ch10 logbook page writes itself, waits 4 s and closes (no "Space —" pill, no pencil regret line;
+  it ends on "That's the last of the rope."), then credits. One silence reads "Said nothing once, when it counted. It came back today."
+- **ch9 dawn closes per ending** (`SL.ending` is fixed by then): Team "already looking at the next ridge", Short "She looks at it a long
+  time. Then at you.", Solo "already picked the next ridge. She doesn't ask.", Frayed "She coils the rope before you're up."
+- **The last knot reads the grip:** > 14 s "held to the last, then let go", < 3 s "let go when asked", else "let go".
+- **Frayed:** the kite goes "toward her mountains"; `wroteBack` (hold "write back tonight") is paid off in the last caption.
+- **Each ending's `fin` is the last caption:** the Isa-laughing coda moved before it, after the squeeze.
+- **Camera** lifts the ground in the grip/let-go phases so the last caption sits under the figures, not over them (kite still in frame).
+- **No double quote:** the walk reads `SL.silences(0, 9)`, so it never quotes the same silence as the handover. ch10 reel: "Not all of it.
+  The parts that mattered." (ch8 kept three).
+- Not done: Solo's "you hold her hand" still isn't drawn (Wren stands ~1.4 m from Cal; Cal's hand hangs). Played all four endings from
+  ch9 dawn to credits in Playwright with no press after the release: credits reached, no console errors.
