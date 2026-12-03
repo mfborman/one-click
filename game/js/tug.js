@@ -99,7 +99,8 @@
         if (a.result === 'silence') {
           st.tugSilence = (st.tugSilence || 0) + 1;
           const s = o.silence || {};
-          SL.silenceMark && SL.silenceMark({ id: s.id || 'tug:' + SL.state.chapter + ':' + (o.q || 'ask'), c: s.c || 'She asked ' + (o.q || 'me something') + ' on the rope. I let it hang there.', w: s.w || 'I tugged ' + (o.q || 'a question') + ' and the rope just hung there.' });
+          // gap: a question left hanging, not a kindness (ch5 and ch10 answer gaps differently)
+          SL.silenceMark && SL.silenceMark({ gap: true, id: s.id || 'tug:' + SL.state.chapter + ':' + (o.q || 'ask'), c: s.c || 'She asked ' + (o.q || 'me something') + ' on the rope. I let it hang there.', w: s.w || 'I tugged ' + (o.q || 'a question') + ' and the rope just hung there.' });
         }
       }
     })(), SL.scene);

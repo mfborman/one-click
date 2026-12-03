@@ -49,7 +49,7 @@
     team: ['She leads. You follow. The rope runs warm between you.', 'She leads. You follow. Some days the rope still says it: short, short, long.', 'She leads. You follow. You still miss half of what the rope says.'],
     short: ['She stayed close and safe — never higher than you could reach.', 'She stayed close and safe. Every ledge, three short tugs. Every time, you answer.', 'She stayed close. She stopped tugging OK? years ago. You never noticed.'],
     solo: ['She climbs alone now. The postcards come from higher every year.', 'She climbs alone now. Every postcard is signed the same way:  · · —', 'She climbs alone now. She stopped tugging the rope. Nobody answered.'],
-    frayed: ['The rope wore through somewhere. One phone call a year.', 'The rope wore through somewhere. But once, on a ridge, it said: here.', 'The rope wore through somewhere. She asked in her mother\'s code. You never answered.'],
+    frayed: ['The rope wore through somewhere. A postcard every winter. Just her name.', 'The rope wore through somewhere. But once, on a ridge, it said: here.', 'The rope wore through somewhere. She asked in her mother\'s code. You never answered.'],
   };
   SL.endingLine = function (k, st) {
     const F = (st && st.flags) || {}, L = ENDL[k];
@@ -96,6 +96,27 @@
     };
     p.reset = () => { p.code = ''; p.t0 = null; };
     return p;
+  };
+  // ch9 dawn, after the cornice: [who, text] lines from the jump, the cairn and the tent answer.
+  // Every path answers the central question: if Cal kept it at the cairn, Wren gets it here.
+  SL.dawnLines = function (F) {
+    const jumped = !!F.ridgeJump, told = !!F.toldTruth, ans = F.jumpAnswer, L = [];
+    const Wr = t => L.push(['wren', t]), C = t => L.push(['cal', t]);
+    if (jumped) {
+      Wr('You jumped.'); C('You fell. That\'s the rule.');
+      if (told) { Wr('You didn\'t do it twice.'); C('No.'); }
+      else { Wr('You knew the rule with Mum, too. Didn\'t you.'); C('...I held on. That time, I held on.'); }
+      if (ans === 'hold') { Wr('In the tent you said you\'d hold on.'); C('I was wrong about me.'); }
+      else if (ans === 'quiet') { Wr('In the tent you never answered me.'); C('I answered tonight.'); }
+    } else {
+      Wr('You held on.'); C('I couldn\'t do anything else. I\'m sorry.');
+      if (told) { Wr('You did it twice.'); C('I know.'); }
+      else { Wr('That\'s what happened to Mum. Isn\'t it.'); C('...Yes.'); }
+      if (ans === 'hold') Wr('In the tent you said you\'d hold on. You did.');
+      else if (ans === 'quiet') Wr('In the tent you never answered. So that was it.');
+      Wr('I climbed out myself. I always knew I\'d have to.');
+    }
+    return L;
   };
   SL.ending = function (st) {
     const t = st.trust >= 55, f = st.freedom >= 55;

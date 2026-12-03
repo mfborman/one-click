@@ -57,6 +57,18 @@
   const lineOf = (k, f) => SL.endingLine(k, { flags: f });
   ok(lineOf('frayed', {}) !== lineOf('frayed', { tugHere: true }) && lineOf('team', { tugSilence: 3 }) !== lineOf('team', {}) && lineOf('solo', { tugHere: true, tugSilence: 5 }) === lineOf('solo', { tugHere: true }), 'ending text quotes what was said in code');
   ok(typeof SL.ENDINGS.team.line === 'string' && SL.ENDINGS.team.line.length > 10, 'ending line readable without a game state');
+  ok(/postcard/.test(lineOf('frayed', {})) && !/phone/.test(lineOf('frayed', {})), 'frayed ending: postcards, as ch10 says');
+  { const all = ['team', 'short', 'solo', 'frayed'].flatMap(k => [{}, { tugHere: true }, { tugSilence: 3 }].map(f => lineOf(k, f)));
+    ok(new Set(all).size === all.length, 'every ending line is distinct'); }
+
+  // ---------- ch9 dawn: jump x cairn x tent answer ----------
+  const paths = [];
+  for (const ridgeJump of [true, false]) for (const toldTruth of [true, false]) for (const jumpAnswer of ['hold', 'quiet', undefined]) paths.push({ f: { ridgeJump, toldTruth, jumpAnswer }, L: SL.dawnLines({ ridgeJump, toldTruth, jumpAnswer }) });
+  ok(paths.every(p => p.L.length >= 4 && p.L.every(([w, t]) => (w === 'wren' || w === 'cal') && t.length <= 60)), 'dawn: every path has lines, short enough for a bubble');
+  ok(new Set(paths.map(p => JSON.stringify(p.L))).size === paths.length, 'dawn: all 12 paths read differently');
+  ok(paths.filter(p => !p.f.toldTruth).every(p => p.L.some(([w, t]) => w === 'cal' && /held on|Yes/.test(t))), 'dawn: kept it at the cairn -> Wren still learns the truth');
+  ok(paths.filter(p => p.f.toldTruth).every(p => p.L.some(([, t]) => /twice/.test(t))), 'dawn: told at the cairn -> "twice" pays it off');
+  ok(paths.filter(p => p.f.jumpAnswer).every(p => p.L.some(([, t]) => /tent/.test(t))) && paths.filter(p => !p.f.jumpAnswer).every(p => !p.L.some(([, t]) => /tent/.test(t))), 'dawn: the ch7 tent answer echoes only when given');
 
   // ---------- kite ----------
   const k = new SL.Kite(0, 1); k.len = 12; k.th = 0.6; k.place();

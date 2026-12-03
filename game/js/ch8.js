@@ -5,7 +5,7 @@
 (function () {
   const SL = window.SL, A = SL.art, W = SL.W, H = SL.H, I = SL.input, cam = SL.cam;
   const NIGHT = { sky: ['#0e1024', '#24223e', '#4a3550', '#7a4e52'], sun: '#ff9a6a', sunX: 900, sunY: 520, sunR: 220, cloud: '#6a5a78', cloudA: 0.4, sea: ['#2a2c48', '#15182c'], glint: '#c98a6a', gust: '#0a0c1a', glass: '#6a6488', sand: ['#6f5a52', '#43362f'], wet: '#54443c', hill: '#2a2438', hill2: '#3e3450', grass: '#2a2a26' };
-  const NAME = { isa: 'Isa and the orange rope', spool: 'the spool', star: 'the star', orange: 'the orange sea', dragonfly: 'the dragonfly', raft: 'the raft', scared: '"me neither"', tug: 'the kitchen', harness: 'the harness', take: 'the sea cliff', journal: 'the journal', laugh: 'Isa laughing' };
+  const NAME = { isa: 'Isa and the orange rope', spool: 'the spool', star: 'the star', orange: 'the orange sea', dragonfly: 'the dragonfly', raft: 'the raft', scared: '"me neither"', tug: 'the kitchen', harness: 'the harness', take: 'the sea cliff', journal: 'the journal', cornice: 'the cornice', laugh: 'Isa laughing' };
 
   function memories(wave) {
     const F = SL.state.flags, m = [];
@@ -25,6 +25,7 @@
       m.push(F.gaveHarness ? { id: 'harness', text: 'Isa\'s harness, re-stitched. Bar-tacks. Perfect.' } : { id: 'harness', text: 'The attic hatch, shut on Isa\'s harness.' });
       m.push(F.ch6take ? { id: 'take', text: '"Sit back. I\'ve got all of you."' } : { id: 'take', text: 'The flake breaking. Her voice from the top: "GOT YOU."' });
       m.push({ id: 'journal', text: '"When one falls, the other jumps."' });
+      m.push({ id: 'cornice', text: 'Kestrel. The rope going light in your hands.', quiet: true }); // the thing he has never said
       SL.silences(5, 7).forEach((s, i) => m.splice(Math.min(m.length, 1 + i * 2), 0, quiet(s)));
       m.push({ id: 'laugh', text: 'Isa at the top of Kestrel, the first year, laughing into the wind.', gold: true });
     }
@@ -220,7 +221,7 @@
       this.gusting = 3; SL.run(this.gustLoop(5, 7.5, 3, 5, 3, 3), this);
       const say = (t, s) => { SL.say(t === 'c' ? 'cal' : 'wren', s, t === 'c' ? { at: () => this.calHead() } : {}); if (t === 'w' && Math.random() < 0.5) SL.audio && SL.audio.static(0.6); };
       const QUIET = [
-        { w: '...I\'ve been reading Mum\'s journal again. The ridge pages. Over and over.', x: 'Dad? Are you... reeling something in? Are you flying my KITE?' },
+        { w: SL.flag('journal') === 'cal' ? '...I copied Mum\'s ridge pages before you kept the journal. I know them by heart.' : '...I\'ve been reading Mum\'s journal again. The ridge pages. Over and over.', x: 'Dad? Are you... reeling something in? Are you flying my KITE?' },
         { w: '...I\'m scared, Dad. I don\'t tell anyone that. I\'m telling you.', x: '...Never mind. It\'s nothing.', mark: true },
         { w: '...You taught me everything I know on a rope. I want you to see me use it.', x: 'Dad? You there? ...Hello?' },
       ];
@@ -248,12 +249,13 @@
       if (ch.result === 'hold') {
         SL.flag('ch8', 'plead');
         SL.say('cal', 'Don\'t go. Please. Not that ridge.', { at: () => this.calHead() }); this.adjSoft({ freedom: -3 }, 'you asked her not to'); yield 3;
-        SL.say('wren', heard >= 2 ? 'I\'m going, Dad. I told you I\'m scared. I\'m going anyway. I\'d just rather you were on the other end of the rope.' : 'I\'m going, Dad. I\'d just rather you were on the other end of the rope.'); yield 4;
+        if (SL.flag('otherEnd')) { SL.say('wren', 'I\'m going, Dad. On the raft I said I\'d always be on the other end.'); yield 3.6; SL.say('wren', 'Now I need you on mine.'); yield 2.6; }
+        else { SL.say('wren', heard >= 2 ? 'I\'m going, Dad. I told you I\'m scared. I\'m going anyway. I\'d just rather you were on the other end of the rope.' : 'I\'m going, Dad. I\'d just rather you were on the other end of the rope.'); yield 4; }
         SL.say('cal', '...Then I\'d better be.', { at: () => this.calHead() }); yield 2.6;
       } else {
         SL.flag('ch8', 'join');
         SL.say('cal', 'I\'ll come. Somebody has to carry the stove.', { at: () => this.calHead() }); this.adjSoft({ freedom: 3, trust: 1 }, 'you said yes'); yield 3;
-        SL.say('wren', heard >= 2 ? 'Dad. ...Thank you. For listening. For all of it.' : 'Dad. Thank you.'); yield 2.6;
+        SL.say('wren', heard >= 2 ? 'Dad. You let me be scared. Nobody lets me be scared.' : 'Dad. Thank you.'); yield 3;
       }
       this.phone = false; this.lock = true; this.noRelaunch = true;
       for (let t = 0; t < 4 && !this.rig.down; t += SL.dt) { this.rig.kite.len = Math.max(4, this.rig.kite.len - SL.dt * 5); yield 0; }

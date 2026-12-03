@@ -588,6 +588,9 @@
       const hx = () => [this.anchor[0] + 1.1, TOP + 1.3], cx = () => [this.anchor[0] + 1.7, TOP + 1.35];
       yield 1.5;
       SL.say('narr', 'The sea goes gold, then copper. Neither of you wants to coil the rope.'); yield 3.8;
+      SL.say('cal', 'I\'d forgotten. The top. What it\'s like.', { at: cx }); yield 2.8;
+      SL.say('wren', 'You never said you missed it.', { at: hx }); yield 2.4;
+      SL.say('cal', 'I didn\'t let myself.', { at: cx }); yield 2.4;
       SL.say('wren', 'I\'ve been offered a place. Edinburgh. Geology.', { at: hx }); yield 3.2;
       SL.say('cal', 'Edinburgh. That\'s... far.', { at: cx }); yield 2.4;
       SL.say('wren', 'It\'s eight hours. And there\'s the Highlands. Proper mountains.', { at: hx }); yield 3.4;
@@ -603,6 +606,8 @@
         SL.say('cal', 'Your lead. I\'ll second.', { at: cx }); yield 2.2;
         SL.say('wren', 'You\'re getting good at this, you know. Following.', { at: hx }); this.adjSoft({ freedom: 3 }, 'you let her lead'); yield 3;
       }
+      SL.say('wren', 'Mum\'s book stops at Kestrel. Every page after it is blank.', { at: hx }); yield 3.4;
+      SL.say('narr', 'She says it like a plan.'); yield 2.8;
       const s = this.soft || 0, hurt = this.hurt || 0;
       const k = hurt ? ['frayed', 'Clove hitch, scuffed — she hit the ledge'] : SL.flag('ch6lead') === 'wren' ? ['free', 'Clove hitch — you seconded her rope'] : s >= 2 ? ['warm', 'Clove hitch — soft catches, all day'] : ['held', 'Clove hitch — you took the sharp end back'];
       SL.knot(SL.state, 6, k[0], k[1]);

@@ -403,7 +403,7 @@
   const HAND = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
   SL.HAND = HAND;
   const TIMES = ['', '', 'Twice.', 'Three times.', 'Four times.', 'Five times.'];
-  const CALLBACK = ['gaveSpool', 'star', 'promise', 'oneMore', 'raftAlone', 'caughtJump', 'otherEnd', 'cramp', 'dragonfly', 'admittedFear', 'alps', 'sawHarness', 'sawMap', 'gaveHarness', 'ch6take', 'ch6lead', 'readJournal', 'journal', 'kept', 'ch8', 'kiteLost', 'toldTruth', 'ridgeJump'];
+  const CALLBACK = ['gaveSpool', 'star', 'promise', 'oneMore', 'raftAlone', 'caughtJump', 'otherEnd', 'cramp', 'dragonfly', 'admittedFear', 'alps', 'sawHarness', 'sawMap', 'gaveHarness', 'ch6take', 'ch6lead', 'readJournal', 'jumpAnswer', 'journal', 'kept', 'ch8', 'kiteLost', 'toldTruth', 'ridgeJump'];
   const KCOL = { warm: '#f2b544', free: '#ff7a5c', held: '#7fb2ff', frayed: '#8b8f99', gold: '#e8c860' };
   const calVoice = s => { s = s.replace(/^you were\b/, 'I was').replace(/^you\b/, 'I'); return s[0].toUpperCase() + s.slice(1); };
   function autoLines(L) {

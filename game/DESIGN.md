@@ -105,3 +105,29 @@ Endings are decided by `trust` × `freedom` (the ridge jump/hold is worth ±6 on
   you don't press, final spool release). Title shows endings found + hint.
 - **Art**: full procedural characters per age, animated; new title and per-ending credits scenes.
 - Bot playtime is now ~47 min (near-perfect play); a first-time human is estimated at 55–65 min.
+
+## Round 1 story pass
+Merged from `docs/audits/round-1-story-1.md` (intrigue) and `round-1-story-2.md` (depth).
+- **Reveal ladder / dramatic irony.** ch1 opens on "Two years since Kestrel Ridge" and Cal's logbook admits "I didn't tell her I went too";
+  ch2 "You haven't felt it come up a rope in five years"; ch3 logbook: "I was the other end"; ch4 his hands won't open after the rescue and
+  Wren asks "Were you there?"; ch5 Isa's rope came home sawn ("It has parted once already"); ch7 "Kestrel, the first year... Did you jump?";
+  ch8 an *unsaid* lantern: "Kestrel. The rope going light in your hands."
+- **Cairn (ch9).** Told: the confession uses the raft lie, the hands, her word coming up the rope, the rope going light; Wren: "Don't do it twice."
+  Kept: Wren asks "Who was?" and the narrator gives the player the truth anyway. Whoever kept the journal reads Isa's own Kestrel line first.
+- **Dawn (ch9)** is `SL.dawnLines(flags)` in core.js: jump × told × tent answer, 12 distinct paths; every kept-secret path ends with Wren learning it
+  ("...I held on. That time, I held on." / "Yes."). Then Venus (she finds it for him now) and a hook: "She's already looking at the next ridge."
+- **"Would you? Jump?" is a choice (ch7):** HOLD `"I'd hold on."` / WAIT `let the wind answer` → flag `jumpAnswer` (hold | quiet). Echoed at the fall
+  (after Isa's rule: your own "(I'd hold on.)" or her "(Would you? Jump?)") and at dawn.
+- **Wren's flaw:** ch7 tent, she owns the snow bridge ("I wanted you to see me not need the rope"); ch9 "Checking the snow. Not rushing it." — the cornice
+  breaks anyway. ch5 she names what she counted (the kite, "Not today", the raft, "Not too high").
+- **Payoffs:** ch9 harness before the lower ("They'll hold."), singing badly on both ridge branches, ch8 call uses the raft promise (`otherEnd`),
+  ch6 Cal's own want ("I didn't let myself") + Kestrel hook, ch5 closes on the ragged end ("Not yet.").
+- **Endings (ch10)** clearly distinct: Rope Team ("No." / "...Good.", "Let her run", "Higher than the house, Isa!") vs Short Rope (teaches top-rope,
+  "Every day. ...Don't make her.", "Both hands, Isa. Don't let go." / "Wren. Let her run.", hand hovering by the spool). Cal says "Here." after the
+  handover if he answered Isa's word on the ridge. The cairn choice reaches the quiet memories.
+- **Silence ledger:** unanswered questions are marked `gap` (tug asks, raft, harbour "No.", kitchen, tent); ch5 and ch10 answer gaps with
+  "You do that." / "I never knew what to say back." instead of praising them.
+- **Continuity fixes:** ch10 "fifty years" → thirty (×2); Frayed ending line: postcards, not phone calls; ch8 journal line when Cal kept it;
+  `kiteLost` now read (ch10 new red kite); ch10 hands "Not fear, these days. Just years."; ch5 "With you. Before me."; ch5 harness strap no longer
+  reads as Isa's bad sewing; ch10 kid remembers the star.
+- selftest: +7 checks (frayed postcard, distinct ending lines, dawn paths: coverage, distinctness, truth on every kept path, "twice", tent echo).

@@ -296,7 +296,7 @@
       this.style = 'raft'; this.onRaft = true; this.calSwim = true; this.cx = this.raftX - 2.2; this.camPPM = 70;
       SL.say('wren', 'Watch me jump! Into the deep bit!', { at: () => this.wrenHead() }); yield 2;
       SL.say('wren', 'Will you catch me?', { at: () => this.wrenHead() }); yield 0.8;
-      const ch = SL.choice({ hold: 'catch her', release: 'let her come up on her own', at: () => [this.cx + 0.5, 1.8], win: 6, silent: { c: '"Will you catch me?" I didn\'t answer. She came up on her own.', w: 'I asked if you\'d catch me off the raft. You didn\'t answer.' } });
+      const ch = SL.choice({ hold: 'catch her', release: 'let her come up on her own', at: () => [this.cx + 0.5, 1.8], win: 6, silent: { c: '"Will you catch me?" I didn\'t answer. She came up on her own.', w: 'I asked if you\'d catch me off the raft. You didn\'t answer.', gap: true } });
       yield ch;
       // jump arc
       this.crouch = 0.4; yield 0.4; this.crouch = 0; this.armsUp = true;
@@ -331,7 +331,7 @@
       SL.say('cal', 'No. She fell. On a mountain called Kestrel.', { at: () => this.calHead() }); yield 3.4;
       SL.say('wren', 'Why didn\'t the rope catch her?', { at: () => this.wrenHead() }); yield 3;
       SL.say('cal', 'Sometimes there\'s nobody on the other end.', { at: () => this.calHead() }); yield 3.4;
-      const ch = SL.choice({ hold: 'put your arm around her', release: 'look at the water', at: () => [this.cx + 0.4, 1.9], win: 6, silent: { c: 'She asked about Isa. I looked at the water.', w: 'I asked about Mum on the raft and you just looked at the water.' } });
+      const ch = SL.choice({ hold: 'put your arm around her', release: 'look at the water', at: () => [this.cx + 0.4, 1.9], win: 6, silent: { c: 'She asked about Isa. I looked at the water.', w: 'I asked about Mum on the raft and you just looked at the water.', gap: true } });
       yield ch;
       if (ch.result === 'hold') { SL.say('wren', '...You\'re all wet.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 2 }); yield 2.4; SL.say('wren', 'I\'ll always be on the other end. Okay?', { at: () => this.wrenHead() }); SL.flag('otherEnd', true); }
       else { SL.say('narr', 'The sun goes into the trees. Neither of you says anything for a long time.'); this.adjSoft({ freedom: 1 }); }
@@ -345,7 +345,7 @@
         lines: [
           F.dragonfly ? 'A dragonfly landed on her nose. Neither of us breathed.' : r ? 'She went under ' + (r === 1 ? 'once' : r + ' times') + ' learning to float. I got there every time.' : 'She floated on her own. Never went under.',
           F.cramp === 'late' ? 'Cramp, halfway to the raft. I was too far back. She went under.' : F.cramp === 'caught' ? (F.raftAlone ? 'Swam to the raft on her own. Cramp halfway. I was close enough.' : 'Swam beside her to the raft. Caught her when the cramp came.') : (F.raftAlone ? 'Swam to the raft on her own.' : 'Swam to the raft beside her.'),
-          F.caughtJump ? 'Caught her off the raft. She says she could have come up herself.' : 'Didn\'t catch her off the raft. She came up on her own.',
+          'Told her there was nobody on the other end of the rope. I was the other end.',
         ],
         remember: F.otherEnd ? '"I\'ll always be on the other end."' : 'She\'ll remember the raft.',
       };

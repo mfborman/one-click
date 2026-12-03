@@ -280,6 +280,8 @@
     },
     *beatLaunch() {
       this.safe = true;
+      SL.say('narr', 'Two years since Kestrel Ridge. You haven\'t held a rope since.');
+      yield 3.2;
       SL.say('narr', 'Spring. The first windy Saturday. You promised.');
       yield 2.5;
       yield* this.launchSeq(true);
@@ -485,9 +487,9 @@
         lines: [
           F.gaveSpool ? (falls ? 'Let her hold the spool. It pulled her over ' + n(falls) + '. She got up every time.' : 'Let her hold the spool. She didn\'t let go once.') : 'Kept the spool. She watched from the sand.',
           F.star ? 'Touched a star with a two-pound kite. Venus, in the daytime. Isa would have laughed.' : snaps ? 'Snapped the line ' + n(snaps) + '. Should have let it run.' : 'Gull, cloud, moon. Never lost the kite once.',
-          F.promise ? 'Made her promise: not too high. She promised.' : null,
+          'She asked why Isa went up the mountain. I didn\'t tell her I went too.',
         ],
-        remember: F.gaveSpool ? 'She\'ll remember who held the spool.' : 'She\'ll remember who kept the spool.',
+        remember: F.promise ? '"Not too high." She promised.' : F.gaveSpool ? 'She\'ll remember who held the spool.' : 'She\'ll remember who kept the spool.',
       };
     },
     adjSoft(d, text) { SL.adj(d, text, () => this.wrenHead()); },

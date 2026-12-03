@@ -412,14 +412,26 @@
       SL.audio && SL.audio.wind(0.12, 0.3);
       yield 1.6;
       SL.say('narr', 'Night. The tent glows like a lantern on the ice.'); yield 3;
+      // her flaw, owned: she rushes to prove she doesn't need the rope
+      SL.say('wren', 'The bridge was my fault. I was going too fast.'); yield 2.8;
+      SL.say('cal', 'You were.'); yield 1.8;
+      SL.say('wren', 'I wanted you to see me not need the rope.'); yield 3;
+      SL.say('cal', SL.flag('ch7arrest') === 'lip' ? 'I was watching. I nearly went in after you.' : 'I was watching.'); yield 2.8;
       SL.say('wren', 'I brought Mum\'s journal. I\'ve never read you this bit.'); yield 3.2;
       SL.say('wren', '"On a ridge, there is only one rule. When one falls, the other jumps."'); yield 4.4;
       SL.say('cal', 'Off the other side. The rope over the crest catches you both.'); yield 3.6;
       SL.say('wren', 'You knew it.'); yield 1.8;
-      SL.say('cal', 'She wrote it about me. I fell, the first year. She jumped.'); yield 4;
-      SL.say('wren', 'Would you? Jump?'); yield 2;
-      SL.say('narr', 'The wind fills the silence before you can.'); yield 3;
+      SL.say('cal', 'She wrote it about me. Kestrel, the first year. I fell. She jumped.'); yield 4;
+      SL.say('wren', 'And when she fell? Did you jump?'); yield 2.6;
+      SL.say('narr', 'You look at the tent wall for a long time.'); yield 3;
       SL.flag('readJournal', true);
+      // the climax question, asked out loud: the answer comes back at the fall (ch9 echo) and at dawn
+      SL.say('wren', 'Would you? Jump? For me?'); yield 1;
+      const jq = SL.choice({ hold: '"I\'d hold on."', release: 'let the wind answer', at: () => [0.3, 2.2], win: 7, silent: { c: 'In the tent she asked if I would jump. I let the wind answer.', w: 'In the tent I asked if you\'d jump. You let the wind answer.', gap: true } });
+      yield jq;
+      SL.flag('jumpAnswer', jq.result === 'hold' ? 'hold' : 'quiet');
+      if (jq.result === 'hold') { SL.say('cal', 'I\'d hold on. I always hold on.'); yield 2.6; SL.say('wren', '...That\'s not what I asked.'); yield 2.8; }
+      else { SL.say('narr', 'The wind fills the silence. She doesn\'t ask again.'); yield 3.2; }
       SL.say('wren', 'Her rope code\'s at the back. And the one with no meaning. Short, short, long.'); yield 3.4;
       SL.say('cal', 'It meant "I\'m here." For when we couldn\'t see each other.'); yield 3.4;
       SL.flag('tugHereMeant', true);

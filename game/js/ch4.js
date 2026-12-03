@@ -258,6 +258,7 @@
       SL.clearHint();
       this.throwState = 'aboard';
       SL.say('narr', 'You get a hand on her life jacket and haul her over the side.'); yield 2.8;
+      SL.say('narr', 'She\'s aboard. Your hands won\'t open. You have to tell them to.'); yield 3.2;
       const cold = this.mob.cold;
       if (cold < 0.45) { SL.say('wren', 'You got me. You got me.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 6 }, 'you got her'); }
       else { SL.say('wren', '(teeth chattering) I c-couldn\'t feel my hands...', { at: () => this.wrenHead() }); this.adjSoft({ trust: 2 }); }
@@ -352,10 +353,12 @@
       yield 1.4;
       SL.say('wren', 'I wasn\'t scared.', { at: () => [0.3, 1.4] }); yield 2.4;
       SL.say('wren', 'Were you scared?', { at: () => [0.3, 1.4] }); yield 1;
-      const ch = SL.choice({ hold: 'tell her the truth', release: 'say "No."', at: () => [-0.5, 2.0], win: 7, silent: { c: 'She asked if I was scared. I said "No." One word. My hands said the rest.', w: 'At the harbour you said "No." Just "No." Your hands were shaking.' } });
+      const ch = SL.choice({ hold: 'tell her the truth', release: 'say "No."', at: () => [-0.5, 2.0], win: 7, silent: { c: 'She asked if I was scared. I said "No." One word. My hands said the rest.', w: 'At the harbour you said "No." Just "No." Your hands were shaking.', gap: true } });
       yield ch;
       if (ch.result === 'hold') { SL.flag('admittedFear', true); SL.say('cal', 'I have never been so scared in my life.', { at: () => [-0.5, 1.4] }); yield 3; SL.say('wren', '...Me neither. I lied.', { at: () => [0.3, 1.4] }); this.adjSoft({ trust: 3 }, 'she felt close'); yield 2.6; }
       else { SL.flag('admittedFear', false); SL.say('cal', 'No.', { at: () => [-0.5, 1.4] }); yield 1.8; SL.say('wren', 'Liar. Your hands are still shaking.', { at: () => [0.3, 1.4] }); yield 2.8; }
+      SL.say('wren', 'Dad? Were you there? When Mum fell?', { at: () => [0.3, 1.4] }); yield 2.8;
+      SL.say('narr', 'You look at your hands. She waits. Then she doesn\'t.'); yield 3.4;
       SL.say('wren', 'Can we still sail next week?', { at: () => [0.3, 1.4] }); yield 2.6;
       SL.say('cal', 'Next week.', { at: () => [-0.5, 1.4] }); yield 2.4;
       const place = SL.flag('racePlace');

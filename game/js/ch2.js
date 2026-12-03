@@ -368,6 +368,7 @@
       SL.tug.learn('HERE');
       SL.say('wren', 'What\'s the last one? Short, short, long. It hasn\'t got a word.', { at: () => this.wrenHead() }); yield 3;
       SL.say('cal', 'That one was just hers. Hers and mine.', { at: () => this.calHead() }); yield 2.4;
+      SL.say('narr', 'You haven\'t felt it come up a rope in five years.'); yield 3;
       SL.say('wren', 'What did it mean?', { at: () => this.wrenHead() }); yield 1.4;
       SL.hint('Send it to her?   · · —   Or say nothing.', 8);
       const h = SL.tug.ask({ win: 8, quiet: true }); yield h; SL.clearHint();
