@@ -245,3 +245,32 @@ From `docs/audits/round-3-story-1.md` (do the four endings land), items 1–8:
   The parts that mattered." (ch8 kept three).
 - Not done: Solo's "you hold her hand" still isn't drawn (Wren stands ~1.4 m from Cal; Cal's hand hangs). Played all four endings from
   ch9 dawn to credits in Playwright with no press after the release: credits reached, no console errors.
+
+## Round 3 playability pass
+
+From `docs/audits/round-3-play-1.md` (first-time feel) and `round-3-play-2.md` (moment-to-moment fun):
+- **ch4 calls:** a call is judged over 1.6 s *after* a 0.6 s reaction lag (× Assist). Obeying "Trim!" 350 ms after the line types
+  now counts (Playwright: 0 of 4 obeyed trims scored "I SAID trim!", was 2 of 3).
+- **A fumbled rope answer is a try, not a silence.** A tug that isn't a word, a pulse the wind ate, a hold of 1.5–3.5 s (not a
+  brace in a gust) and a card word the question doesn't accept all say why in the tug HUD, mark the ask `tried` and give it up to
+  +4 s to try again. An ask that times out after a try stays `'silence'` for callers but costs no presence and writes no ledger
+  gap; ch2/ch6/ch7/ch9 skip their own "left her question hanging" penalty when `a.tried` (ch2: "Huh? That was gobbledygook!").
+- **Notes everywhere they matter:** `coach: true` (ch2 rope telephone, ch7's first "Ask with the rope") explains fumbles with no
+  question open; a one-tug word reads "the pause ended the word — tug it all in one go". The HUD box grows to hold the note.
+- **Stale HUD:** pressing a new word clears your last one; a question with no word of hers clears her old row.
+- **Assist** widens the code itself: pause 1.3 s, hold-limit 2.2 s (the meter follows the live parser). Meter labels 13 px / 80%.
+- **Whispers** sit on a dark pill (readable on ch9 snow and every sky), spaced so stacked pills don't overlap.
+- **ch7 tent:** Wren taps HERE on a rope drawn between the sleeping bags (quiet ask, 9 s); tapping it back sets `ch7here`, +1 trust.
+  All story lines kept.
+- **ch10 last hold strains:** while held, tremor, creak, heartbeat and wind rise over 12 s, the kite pulls harder and the camera
+  pushes in; at 3 s Isa/Wren react ("It's pulling, Grandad!"). The release cuts creak and heart, whooshes, slow-mo 0.5, a burst.
+- **ch9 counterweight:** the climb ends at ~8 turns, so turns 7–8 are the hard ones (1.9 s, slip at 0.3 s); every turn throws
+  spindrift and a growing shake; a gust line at turn 4, "Last bit! Don't you dare let go!" at turn 7; creak rises with her weight;
+  three slip lines rotate; at the top slow-mo and Wren's and Cal's motifs meet.
+- **ch6 soft catch** has its own signature (slow-mo float, two bright notes, warm motes) instead of a smaller hit-stop.
+- **ch5:** Cal's own pull creaks even when she goes slack. **ch4:** an arriving gust shakes, whooshes and throws bow spray.
+- **ch1:** from the third snap the relaunch is quick (0.5 s, rotating Wren lines, no trailing wait); the 6-snap give-away waits 3 s
+  after the wish line. **Free Solo** last caption now matches the drawing: "…she holds the line, and you watch her hold it."
+- Not done: ch2 rule-hint timing (the teach hint already says "then pause"); ch2 catch has no soft/hard split, so it is unchanged.
+- selftest: +6 checks (tug.js against stubs: real silence, garbled answer, over-long hold, retry after a late fumble, stale HUD,
+  Assist timing); each fails on the pre-pass code.

@@ -199,6 +199,38 @@
     delete global.window; delete global.document; delete global.location;
   }
 
+  // ---------- round 3 playability: a fumbled rope answer is a try, not a silence (tug.js against stubs) ----------
+  if (isNode) {
+    const p = require('path'), I = { down: false, pressed: false, released: false };
+    let tasks = [], marks = 0;
+    const run = g => { tasks.push({ g, w: null }); };
+    const tick = dt => { for (const t of tasks.slice()) for (let guard = 0; guard < 20; guard++) { // engine.js updTasks, minus owners
+      const w = t.w;
+      if (typeof w === 'number') { t.w -= dt; if (t.w > 0) break; } else if (typeof w === 'function') { if (!w()) break; } else if (w && (('done' in w && !w.done) || ('result' in w && !w.result))) break;
+      const r = t.g.next(); if (r.done) { tasks.splice(tasks.indexOf(t), 1); break; } t.w = r.value == null ? 1e-4 : r.value; if (typeof t.w === 'number') break; } };
+    Object.assign(SL, { W: 1280, H: 720, art: {}, input: I, cam: { shake() {} }, run, scene: {}, settings: { assist: 0 }, assistK: () => 1, hitstop() {}, audio: null,
+      state: SL.newState(), adj: d => SL.adjust(SL.state, d), silenceMark: () => marks++ });
+    global.window = { SL };
+    require(p.join(__dirname, 'js/tug.js'));
+    const T = SL.tug, frame = (n, dt) => { for (let i = 0; i < n; i++) { SL.dt = SL.rdt = dt || 1 / 60; T.update(SL.dt); tick(SL.dt); I.pressed = I.released = false; } };
+    const press = (sec, gap) => { I.down = I.pressed = true; frame(Math.round(sec * 60)); I.down = false; I.released = true; frame(Math.round(gap * 60)); };
+    const askWith = (input, o) => { tasks = []; marks = 0; SL.state = SL.newState(); T.reset(); T.learn('SAFE', 'OK?', 'TAKE'); T.begin(o || {}); const a = T.ask({ win: 3 }); frame(2); input(); frame(60 * 12); return a; };
+    const quiet = askWith(() => {});
+    ok(quiet.result === 'silence' && !quiet.tried && SL.state.trust === 50 - SL.PRESENCE && marks === 1, 'tug: real silence costs presence and is recorded');
+    const garbled = askWith(() => { press(0.1, 1.2); });
+    ok(garbled.result === 'silence' && garbled.tried && SL.state.trust === 50 && marks === 0 && /pause ended the word/.test(T.note), 'tug: a garbled answer explains itself and is not scored as silence');
+    const tooLong = askWith(() => { press(2.0, 0.5); });
+    ok(tooLong.tried && SL.state.trust === 50 && marks === 0 && /too long/.test(T.note), 'tug: an over-long hold says so and is not scored as silence');
+    const retry = askWith(() => { frame(60 * 2.5); press(0.1, 1.0); press(0.1, 0.2); press(0.1, 0.2); press(0.1, 1.0); }); // fumble near the end, then SAFE
+    ok(retry.result === 'SAFE' && SL.state.trust === 50 + SL.PRESENCE, 'tug: a fumble near the end of the window leaves time to try again');
+    T.reset(); T.learn('SAFE'); T.begin({ coach: true }); press(0.1, 0.2); press(0.1, 0.2); press(0.1, 1.2);
+    I.down = I.pressed = true; frame(3); const stale = T.out; I.down = false; I.released = true; frame(80);
+    ok(stale === '' && T.outWord === null || stale === '' && T.outWord === '?', 'tug HUD: starting a new word clears the last one');
+    SL.settings.assist = 1; T.begin({}); const g = T.parser().o.gap; SL.settings.assist = 0; T.begin({});
+    ok(g > SL.TUG.gap && T.parser().o.gap === SL.TUG.gap, 'tug: Assist widens the pause and hold windows');
+    delete global.window;
+  }
+
   // ---------- browser-only: chapters ----------
   if (!isNode && SL.chapters) {
     let good = true; for (let n = 1; n <= 10; n++) { const c = SL.chapters[n]; if (!c || !c.beats || !c.beats.length || !c.title) good = false; }

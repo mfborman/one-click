@@ -342,14 +342,14 @@
       while (this.done < this.targets.length) {
         const t = this.targets[this.done];
         this.wpoint = t; SL.say('wren', t.say, { at: () => this.wrenHead() }); SL.audio && SL.audio.note(this.done * 2 + 2);
-        let lastNag = SL.time; const tw0 = t.t0 = t.t0 || SL.time; t.s0 = t.s0 == null ? this.snaps : t.s0; // the wish clock survives a snap and relaunch
+        let lastNag = SL.time; const said = SL.time, tw0 = t.t0 = t.t0 || SL.time; t.s0 = t.s0 == null ? this.snaps : t.s0; // the wish clock survives a snap and relaunch
         while (true) {
           yield 0;
           const k = this.rig.kite;
           if (t.kind === 'gull') { t.x = 14 + Math.sin(SL.time * 0.4) * 3; t.y = 19 + Math.sin(SL.time * 0.7) * 1.2; }
           if (k.snapped || this.rig.down) break;
           if (Math.hypot(k.x - t.x, k.y - t.y) < t.r) { t.hit = true; break; }
-          if (SL.time - tw0 > 90 || this.snaps - t.s0 >= 6) { t.hit = true; SL.say('wren', 'That\'s close enough, Dad! It counts!', { at: () => this.wrenHead() }); yield 1.2; break; } // a wish never becomes a wall
+          if ((SL.time - tw0 > 90 || this.snaps - t.s0 >= 6) && SL.time - said > 3) { t.hit = true; SL.say('wren', 'That\'s close enough, Dad! It counts!', { at: () => this.wrenHead() }); yield 1.2; break; } // a wish never becomes a wall
           if (SL.time - tw0 > 40 && !t.grown) { t.grown = true; t.r *= 1.6; SL.say('wren', 'Closer! That\'s close enough!', { at: () => this.wrenHead() }); } // the ring visibly widens
           if (SL.time - lastNag > 22) { lastNag = SL.time; SL.say('wren', k.len < Math.hypot(t.x, t.y) - 3 ? 'More string! Give it more string!' : 'Up! Pull it up!', { at: () => this.wrenHead() }); }
         }
@@ -368,13 +368,14 @@
     },
     *fetchRelaunch() { // snapped or crashed: Wren fetches it, relaunch
       this.wpoint = null;
-      yield 1.6;
-      if (this.rig.kite.snapped) { SL.say('cal', 'I tied a spare. Bring it back, love.', { at: () => this.calHead() }); this.rig.down = true; this.rig.gx = this.snaps >= 2 ? this.wx + 0.5 : 9; /* the spare at her feet: no second walk */ this.rig.kite.snapped = false; }
+      const quick = this.snaps >= 2; // a snap is a great moment once; after that, get her flying again fast
+      yield quick ? 0.5 : 1.6;
+      if (this.rig.kite.snapped) { if (quick) SL.say('wren', ['Spare one!', 'Pull when I throw!', 'One more go!'][this.snaps % 3], { at: () => this.wrenHead() }); else SL.say('cal', 'I tied a spare. Bring it back, love.', { at: () => this.calHead() }); this.rig.down = true; this.rig.gx = this.snaps >= 2 ? this.wx + 0.5 : 9; /* the spare at her feet: no second walk */ this.rig.kite.snapped = false; }
       else SL.say('wren', 'It fell asleep. Wake up, kite!', { at: () => this.wrenHead() });
       this.wgoal = this.rig.gx; yield () => this.wgoal == null; yield 0.4;
       yield* this.launchSeq(false);
       this.rig.kite.len = Math.max(this.rig.kite.len, 10);
-      yield 2;
+      if (!quick) yield 2; // the 2.5 s relaunch grace already protects a quick retry
     },
     // mastery (optional): a daytime star, very high, for a short while. Skill earns an extra story line.
     *beatStar() {

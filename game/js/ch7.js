@@ -326,6 +326,7 @@
       c.fillStyle = 'rgba(60,30,10,0.6)'; c.fillRect(tx + 18, ty - 6, 22, 14);
       c.fillStyle = 'rgba(255,255,255,0.7)'; for (const f of this.flakes) c.fillRect(f.x, f.y, f.s, f.s);
       A.vignette(c, 0.55); A.grain(c, 0.06);
+      SL.tug.draw(c); // Isa's word on the rope between the bags
     },
 
     // ---------- beats ----------

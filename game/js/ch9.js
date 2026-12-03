@@ -207,7 +207,7 @@
         this.c2x = Math.max(h.cx, -3.2); this.c2y = h.cy;
       }
       if (this.cw) {
-        const c = this.cw, last = c.n >= 8, need = last ? 1.9 : 1.3 + c.n * 0.04; // the top is the hardest: turns slow, slips come sooner
+        const c = this.cw, last = c.n >= 6, need = last ? 1.9 : 1.3 + c.n * 0.04; // the top (turns 7-8 of ~8) is the hardest: turns slow, slips come sooner
         if (c.sig && !c.sig.done) { /* her tugs are still coming up the rope */ }
         else if (c.turn === 'wren') { // she climbs: you must be the weight
           if (hold) { c.p += dt / need; this.w2y = Math.min(-0.25, this.w2y + dt * 0.45); SL.audio && SL.audio.creak(0.35 + c.n * 0.05); } // her whole weight in your fists, heavier toward the top
@@ -220,8 +220,8 @@
         if (c.p >= 1) {
           c.p = 0; c.n++; c.turn = c.turn === 'wren' ? 'cal' : 'wren'; SL.audio && (SL.audio.note(c.n + 2), SL.audio.creak(0)); c.sig = SL.tug.send(c.turn === 'wren' ? 'TAKE' : 'SLACK');
           cam.shake(0.1 + c.n * 0.012); SL.burst(0, 0.12, 8 + c.n, { color: '#f2f7fb', speed: 1.4, life: 0.7, size: 0.05, g: 3 }); // the rope running over the crest throws spindrift
-          if (c.n === 4) { SL.audio && SL.audio.whoosh(0.8); SL.say('narr', 'A gust tears over the crest. The rope hums between you.'); }
-          if (c.n === 8) SL.say('wren', 'Last bit! Don\'t you dare let go!', { at: () => this.wrenHead() });
+          if (c.n === 3) { SL.audio && SL.audio.whoosh(0.8); SL.say('narr', 'A gust tears over the crest. The rope hums between you.'); }
+          if (c.n === 6) SL.say('wren', 'Last bit! Don\'t you dare let go!', { at: () => this.wrenHead() });
         }
         if (this.w2y >= -0.3 && this.c2y >= -0.3) this.cwDone = true;
       }
