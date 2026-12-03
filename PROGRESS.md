@@ -29,6 +29,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [06:35 CST] Audit round 3 started (4 auditors: first-time feel/assist, moment-to-moment fun, endings land, continuity after 2 rounds).
 - [07:00 CST] Final scheduled check-in: round 3 story pass applied (continuity, endings land; release is the last press; selftest 54/54). Round 3 playability fixer running; no new round started.
 - Audit round 3: DONE. Story (10 continuity fixes; endings land; final spool release is the last press, held time recorded; Frayed payoff) + playability (ch4 Trim scoring, fumbled tug answers get feedback+retry instead of silence penalty, unrecognised-tug feedback, Assist widens tug timing, readable whispers, ch7 tent HERE exchange, ch10 final hold strains, ch9 climb escalates, juice in ch1/4/5/6, Free Solo caption matches drawing). smoke OK, selftest 60/60, 10-chapter sweep 0 errors.
+- User playtest feedback (ch1 "impossible"): played it in a real browser via the Playwright MCP plugin. Fixed: holding now brings the kite in and DOWN (no airspeed boost above light wind; line tension still counts the reel-in, so holding through a gust still snaps); ch1 weather is uneven (calm spells, puffs, gusts, doubles, lulls) instead of a gust every 6-10 s; the sky darkens with streaks while a gust is on you (it used to vanish on arrival). ch10 moon moved to a reachable 0.9 rad and its gusts varied.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

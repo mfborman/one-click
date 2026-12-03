@@ -204,10 +204,10 @@
       const ask = this.hasKid ? ['Touch the bird, Grandad!', 'Now the cloud! Make it go IN the cloud!', SL.flag('star') ? 'Mummy says you touched a STAR once. Now the moon!' : 'Now the moon! Mummy says you touched the moon once.'] : this.hasWren ? ['Go on. The gull. Like you used to.', 'The cloud. Remember the cloud?', SL.flag('star') ? 'And the moon. You\'ve done harder.' : 'And the moon. You still owe me a star.'] : ['(Touch the bird, Dad!)', '(Now the cloud!)', '(The moon. Dad. Touch the moon.)'];
       const got = this.hasKid ? ['It said hello!', 'It\'s IN it!', 'You touched the MOON, Grandad.'] : this.hasWren ? ['Show-off.', 'Ha. In it.', '...You did. You touched the moon.'] : ['(It said hello!)', '(It\'s IN it!)', '(You touched the MOON.)'];
       if (!this.hasWren) { SL.say('narr', 'A voice that isn\'t there anymore. Five years old.'); yield 3; }
-      this.targets = [{ kind: 'gull', x: 10, y: 10, r: 3.4 }, { kind: 'cloud', x: 16, y: 17, r: 3.8, need: 2.2, stay: 'Stay IN it! Stay in it!' }, { kind: 'moon', x: 13, y: 25, r: 3.8, need: 1.8, stay: 'Hold it there... hold it...' }];
+      this.targets = [{ kind: 'gull', x: 10, y: 10, r: 3.4 }, { kind: 'cloud', x: 16, y: 17, r: 3.8, need: 2.2, stay: 'Stay IN it! Stay in it!' }, { kind: 'moon', x: 18, y: 23.5, r: 3.8, need: 1.8, stay: 'Hold it there... hold it...' }];
       this.done = 0;
       const self = this; this.gusts = true;
-      SL.run((function* () { while (self.gusts) { yield 7 + Math.random() * 4; if (self.gusts) self.wind.add(3 + Math.random() * 2, 2.5, 3 * SL.assistK()); } })(), this);
+      SL.run((function* () { while (self.gusts) { yield 6 + Math.random() * 8; const r = Math.random(); if (self.gusts && r > 0.2) self.wind.add(r < 0.6 ? 2 + Math.random() : 3.5 + Math.random() * 2, 2 + Math.random() * 1.5, 3 * SL.assistK()); } })(), this); // uneven weather: calm spells, puffs, real gusts
       for (let i = 0; i < 3; i++) {
         const tg = this.targets[i]; this.done = i;
         SL.say(who, ask[i], { at, small }); SL.audio && SL.audio.note(i * 3 + 2);

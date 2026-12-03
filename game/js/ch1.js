@@ -42,6 +42,13 @@
           for (let k = 0; k < 12; k++) { const yy = 30 + k * (hz - 40) / 12, xx = x0 + ((k * 73 + b.t * 160) % Math.max(20, x1 - x0)); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 22, yy); c.stroke(); }
         }
       }
+      // the gust that is here now: the whole sky shows it, and fades as it passes (the column above only warns)
+      const gw = b.wind && !b.noCue ? SL.clamp((b.w - b.wind.base) / 5, 0, 1) : 0;
+      if (gw > 0.02) {
+        c.fillStyle = A.rgba(P.gust, 0.2 * gw); c.fillRect(0, 0, W, hz);
+        c.strokeStyle = A.rgba('#ffffff', 0.5 * gw); c.lineWidth = 1.5;
+        for (let k = 0; k < 18; k++) { const yy = 20 + k * (hz - 30) / 18, xx = (k * 137 + b.t * 280) % (W + 200) - 100; c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 46, yy); c.stroke(); }
+      }
       // waves
       c.strokeStyle = A.rgba('#ffffff', 0.3); c.lineWidth = 1.2;
       for (let k = 0; k < 6; k++) { const yy = hz + (gy - hz) * (0.2 + k * 0.14), off = (b.t * (20 + k * 6) + k * 90) % 160; c.beginPath(); for (let x = -160 + off; x < W; x += 160) { c.moveTo(x, yy); c.lineTo(x + 40 + k * 6, yy); } c.stroke(); }
@@ -323,12 +330,15 @@
       // gust/lull scheduler
       const self = this; let next = 3;
       SL.run((function* () {
-        let i = 0;
-        while (self.gusts !== 'off') {
-          yield next;
-          const lead = 3.2 * SL.assistK();
-          if (i % 4 === 3) self.wind.add(-3.3, 3 + Math.random(), lead); else self.wind.add(3.8 + Math.random() * 2.2, 2.2 + Math.random() * 1.6, lead);
-          i++; next = 6 + Math.random() * 4;
+        yield next + 5; // a calm start to learn the line on
+        while (self.gusts !== 'off') { // weather, not a metronome: calm stretches, puffs, real gusts, doubles, lulls
+          const lead = 3.2 * SL.assistK(), r = Math.random();
+          if (r < 0.25) { yield 10 + Math.random() * 8; continue; } // a long calm: the time to climb
+          if (r < 0.5) self.wind.add(2.5 + Math.random() * 1.5, 1.5 + Math.random(), lead); // a puff
+          else if (r < 0.75) self.wind.add(4.5 + Math.random() * 2.5, 2.5 + Math.random() * 1.5, lead); // a real gust
+          else if (r < 0.88) { self.wind.add(3 + Math.random(), 1.6, lead); self.wind.add(5 + Math.random() * 2, 2.2, lead + 3.5); } // a puff, then the big one behind it
+          else self.wind.add(-3.3, 3 + Math.random() * 2, lead); // a lull: hold to keep it up
+          yield 8 + Math.random() * 7;
         }
       })(), this);
       this.onSnap = () => {

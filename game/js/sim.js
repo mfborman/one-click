@@ -80,13 +80,15 @@
       if (this.crashed) rate = 0;
       this.len = clamp(this.len + rate * dt, this.minLen, this.maxLen);
       this.out = Math.max(0, rate);
-      this.va = Math.max(0, wind - rate * (rate > 0 ? 0.6 : 1));
+      const air = Math.max(0, rate > 0 ? wind - rate * 0.6 : wind - rate); // the line feels every m/s you reel in: holding through a gust still snaps it
+      // but the kite only climbs on that pull up to a light-wind floor: it keeps a sagging kite flying, and in good wind it brings the kite in and down instead of overhead
+      this.va = Math.max(0, rate > 0 ? air : wind + Math.min(-rate, Math.max(0, 5.6 - wind)));
       const sm = x => x * x * (3 - 2 * x);
       const tgt = 1.3 * sm(clamp((this.va - 3.2) / 4.3, 0, 1));
       this.th += (tgt - this.th) * dt * (tgt > this.th ? 0.9 : 0.55);
       if (this.crashed) { this.th = 0; if (this.va > 4.5) this.crashed = false; } // relaunch needs some wind
       else if (this.th < 0.04 && tgt < 0.12) this.crashed = true;
-      const T = this.crashed ? 0 : 0.55 * this.va * this.va * (1 - 0.45 * Math.sin(this.th));
+      const T = this.crashed ? 0 : 0.55 * air * air * (1 - 0.45 * Math.sin(this.th));
       this.T += (T - this.T) * Math.min(1, dt * 10);
       if (this.T > this.Tsnap) this.over += dt; else this.over = Math.max(0, this.over - dt * 2); // a fixed ~0.6 s to react once the line turns red
       if (this.over > 0.6) { this.snapped = true; this.vx = wind * 0.5; this.vy = 1; }
