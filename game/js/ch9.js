@@ -47,7 +47,7 @@
       // snow
       const w = this.wind.at(this.cx);
       for (const f of this.flakes) { f.x += (60 + w * 22) * f.s * dt; f.y += (25 + f.s * 10) * dt; if (f.x > W + 10) { f.x = -10; f.y = Math.random() * H; } if (f.y > H) f.y = -5; }
-      SL.audio && SL.audio.wind(0.25 + w / 20 + this.storm * 0.15, 0.4 + w / 25);
+      SL.audio && SL.audio.wind(0.25 + w / 20 + this.storm * 0.15 + (this.mode === 'traverse' ? this.pre || 0 : 0) * 0.3, 0.4 + w / 25);
       SL.tug.update(dt);
     },
     crestPath() { return [[this.c2x - 0.15, this.c2y + 0.05], [0, 0.1], [this.w2x, this.w2y + 0.05]]; },
@@ -98,17 +98,17 @@
       if (!hold && !this.event) {
         if (Math.sin(this.cph) > 0.95 && !this.stepS) { this.stepS = true; SL.audio && SL.audio.step(0.5); } if (Math.sin(this.cph) < 0) this.stepS = false;
         const v = 0.95 * (1 - this.storm * 0.2);
-        this.cx = Math.min(this.cx + v * dt, this.wx - 1.6); this.cph += dt * 6; this.prog = this.cx; // can't walk through her
+        this.cx = Math.min(this.cx + v * dt, this.wx - 1.6, this.learn ? 14 : 1e9); this.cph += dt * 6; this.prog = this.cx; // can't walk through her; practice stays on the first stretch
         if (gust) { // caught moving in a gust: stagger
           this.stag = (this.stag || 0) + dt * (wNow - this.wind.base) / 6;
-          if (this.stag > 0.5) { this.stag = -1.2; this.stumbles++; cam.shake(0.5); SL.audio && (SL.audio.thump(0.7), SL.audio.voice('cal', 2)); SL.burst(this.cx, this.crest(this.cx) + 0.2, 14, { color: '#ffffff', speed: 2, life: 0.8, size: 0.05 }); SL.say('wren', ['DAD! Get down when it gusts!', 'Brace! You nearly went over!', 'Dad— please—'][Math.min(2, this.stumbles - 1)], { at: () => this.wrenHead() }); this.adjSoft({ trust: -3 }, 'you nearly went over'); }
+          if (this.stag > 0.5 && !this.learn) { this.stag = -1.2; this.stumbles++; cam.shake(0.5); SL.audio && (SL.audio.thump(0.7), SL.audio.voice('cal', 2)); SL.burst(this.cx, this.crest(this.cx) + 0.2, 14, { color: '#ffffff', speed: 2, life: 0.8, size: 0.05 }); SL.say('wren', ['DAD! Get down when it gusts!', 'Brace! You nearly went over!', 'Dad— please—'][Math.min(2, this.stumbles - 1)], { at: () => this.wrenHead() }); this.adjSoft({ trust: -3 }, 'you nearly went over'); }
         } else this.stag = Math.max(0, (this.stag || 0) - dt);
-      } else if (hold && !gust && !this.event) {
+      } else if (hold && !gust && !this.event && !this.learn) {
         const ah = this.wind.ahead(this.cx);
         if (!ah || ah.d > 1.8) { this.overBrace += dt; this.storm = Math.min(1, this.storm + dt * 0.012); }
       }
       // the storm advances regardless
-      this.storm = Math.min(1, this.storm + dt * 0.0045);
+      this.storm = Math.min(1, this.storm + dt * (this.learn ? 0 : 0.0045));
       // Wren leads at ~5 m ahead, bracing on her own
       const wg = this.wind.at(this.wx) > this.wind.base + 3;
       this.wStep = Math.max(0, this.wStep - dt);
@@ -119,6 +119,9 @@
       this.rope.step(dt, a[0], a[1], b[0], b[1], 6.2, { floor: x => this.crest(x) + 0.03, wind: wNow * 0.6, damping: 0.96 });
       // plumes of spindrift lifting off the crest in gusts
       if (Math.random() < dt * (wNow - 4) * 3) SL.emit({ x: cam.left() + Math.random() * (cam.right() - cam.left()), y: this.crest(this.cx) + Math.random() * 0.5, vx: wNow * 0.8, vy: 0.6 + Math.random(), g: -0.2, drag: 0.6, life: 1.6, size: 0.12 + Math.random() * 0.12, color: 'rgba(255,255,255,0.5)', a: 0.5 });
+      // the telegraph: before a gust reaches Cal, the crest upwind starts smoking
+      const ah = this.wind.ahead(this.cx); this.pre = ah && ah.amp > 0 && ah.d < 2.6 ? 1 - ah.d / 2.6 : 0;
+      if (Math.random() < dt * this.pre * 60) { const px = cam.left() + Math.random() * (this.cx - cam.left()); SL.emit({ type: 'streak', x: px, y: this.crest(px) + Math.random() * 0.4, vx: 7 + Math.random() * 5, vy: 1 + Math.random() * 1.5, g: -0.3, drag: 0.3, life: 1.1, size: 0.07, len: 0.14, color: 'rgba(255,255,255,0.85)', a: 0.85 }); }
       SL.audio && SL.audio.heart(this.storm > 0.7 ? 80 : 0);
       cam.target((this.cx + this.wx) / 2 + 1, this.crest(this.cx) + 1.4, 62);
       if (!this.event) for (const e of this.ev || []) if (!e.done && this.cx >= e.x) { e.done = true; if (e.run) SL.run(e.run.call(this), this); else SL.say(e.who || 'wren', e.text, { at: () => e.who === 'cal' ? this.calHead() : this.wrenHead() }); break; }
@@ -135,7 +138,7 @@
       this.ld += this.lv * dt;
       if (this.ritualDone === false && this.ld > this.breakAt - 0.05) { this.ld = this.breakAt - 0.05; this.lv = 0; } // she waits at the lip until the knot ritual is said
       SL.audio && SL.audio.reel(this.lv > 0.1 ? this.lv / 1.6 : 0);
-      if (this.lv > 1.3) { this.fast = (this.fast || 0) + dt; if (this.fast > 1.2) { this.fast = -2; SL.say('wren', 'Slower! It\'s icy!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
+      if (this.lv > 1.3) { this.fast = (this.fast || 0) + dt; if (this.fast > 1.2) { this.fast = -2; SL.say('wren', 'Slower! It\'s icy!', { at: () => this.wrenHead() }); if (!this.learn) this.adjSoft({ trust: -1 }); } }
       this.placeLowered();
       if (this.ld >= this.breakAt && this.ritualDone !== false && !this.stopCall) { this.stopCall = true; this.stopT = 0; SL.say('wren', 'STOP! Hold me. Checking the snow. Not rushing it.', { at: () => this.wrenHead() }); }
       if (this.stopCall && !this.broke) { this.stopT += dt; this.heldT = hold ? (this.heldT || 0) + dt : 0; if (this.heldT > 1.0 || this.stopT > 5) { this.broke = true; SL.run(this.cornice(), this); } }
@@ -211,7 +214,7 @@
         if (c.sig && !c.sig.done) { /* her tugs are still coming up the rope */ }
         else if (c.turn === 'wren') { // she climbs: you must be the weight
           if (hold) { c.p += dt / need; this.w2y = Math.min(-0.25, this.w2y + dt * 0.45); SL.audio && SL.audio.creak(0.35 + c.n * 0.05); } // her whole weight in your fists, heavier toward the top
-          else { SL.audio && SL.audio.creak(0); c.slip += dt; if (c.slip > (last ? 0.3 : 0.5)) { c.slip = -1; this.w2y = Math.max(this.w2y - 0.3, -2.4); SL.say('wren', ['Hold still! I\'m sliding!', 'Dad! Weight! Be my weight!', 'I\'m slipping — HOLD!'][this.cwSlips % 3], { at: () => this.wrenHead() }); this.cwSlips++; cam.shake(0.2); } }
+          else { SL.audio && SL.audio.creak(0); c.slip += dt; if (c.slip > (last ? 0.3 : 0.5)) { c.slip = -1; SL.say('wren', ['Hold still! I\'m sliding!', 'Dad! Weight! Be my weight!', 'I\'m slipping — HOLD!'][this.learn ? 1 : this.cwSlips % 3], { at: () => this.wrenHead() }); if (!this.learn) { this.w2y = Math.max(this.w2y - 0.3, -2.4); this.cwSlips++; cam.shake(0.2); } } }
         } else { // you climb: release lets the rope run up over the crest with you
           if (!hold) { c.p += dt / need; this.c2y = Math.min(-0.25, this.c2y + dt * 0.55); this.cph += dt * 6; }
           else { c.wait += dt; if (c.wait > 2.5) { c.wait = -3; SL.say('wren', 'Dad, climb! Let it run!', { at: () => this.wrenHead() }); } }
@@ -239,6 +242,12 @@
       SL.say('cal', '(Badly.)', { at: () => this.calHead(), small: true }); yield 1.8;
       SL.hint('Her tugs call the turns. TAKE (— —): HOLD, be her weight.  SLACK (· —): RELEASE and climb.', 10);
       this.lock = false; this.cw = { turn: 'wren', p: 0, n: 0, slip: 0, wait: 0, sig: SL.tug.send('TAKE') }; this.cwSlips = 0;
+      this.learn = true; // her first climb and yours are the lesson: she can't slip yet
+      yield () => this.cw.sig.done;
+      yield* SL.practice({ text: 'TAKE (— —): hold Space. Be her weight while she climbs.', nudge: 'Press Space and keep holding it', done: () => this.cw.n >= 1, max: 40 });
+      yield () => this.cw.sig.done;
+      yield* SL.practice({ text: 'SLACK (· —): let go. The rope runs and you climb.', nudge: 'Take your finger off Space', done: () => this.cw.n >= 2, max: 40 });
+      this.learn = false;
       let ht = 0, lastN = 0; // stuck on a turn for 15 s: say the rule again
       yield () => { if (this.cw.n !== lastN) { lastN = this.cw.n; ht = 0; } else if ((ht += SL.dt) > 15) { ht = 0; SL.hint(this.cw.turn === 'wren' ? 'Her turn — TAKE (— —): HOLD, be her weight.' : 'Your turn — SLACK (· —): RELEASE and climb.', 6); } return this.cwDone || (this.cw.n >= 10); };
       this.cw = null; this.lock = true;
@@ -279,11 +288,9 @@
       if (a.result === 'HERE') { SL.flag('tugHere', true); SL.flag('tugHereMeant', true); SL.say('narr', 'You send Isa\'s word over the crest. The rope goes still for a long time. Then: short, short, long.'); yield SL.tug.send('HERE'); yield 2; }
       else SL.flag('tugHere', false);
       SL.say('narr', 'Then the rope starts to twitch: she\'s prusiking up it, alone. Don\'t move. Don\'t pull.'); yield 4;
-      SL.hint('Keep still: release Space and let her climb.', 6);
-      for (let t = 0; t < 6; t += SL.dt) {
-        if (I.down) { if (!this.pullSaid) { this.pullSaid = true; SL.say('wren', 'Don\'t pull! I\'ve got it!', { at: () => this.wrenHead() }); } t -= SL.dt; yield 0; continue; } // holding still is the act
-        this.w2y = Math.min(-0.3, this.w2y + SL.dt * 0.5); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3); yield 0;
-      }
+      yield* SL.practice({ text: 'Keep still: let go of Space and let her climb.', nudge: 'Take your finger off Space', need: 6, max: 40, done: () => {
+        if (I.down) { if (!this.pullSaid) { this.pullSaid = true; SL.say('wren', 'Don\'t pull! I\'ve got it!', { at: () => this.wrenHead() }); } return false; } // holding still is the act
+        this.w2y = Math.min(-0.3, this.w2y + SL.dt * 0.5); this.w2x = Math.max(0.3, -this.w2y / 1.6 + 0.3); return true; } });
       SL.say('narr', 'She climbs out alone, one prusik at a time, past the frayed place in the rope.'); yield 4;
       SL.say('narr', 'You hear her the whole way up. Singing. Badly.'); yield 3.2;
       SL.say('wren', 'I\'m up. ...I\'m still here, Dad.', { at: () => this.wrenHead() }); yield 3;
@@ -381,7 +388,7 @@
     },
     drawClock(c) {
       // the storm clock: how far to the cairn vs how close the weather is
-      const x0 = W / 2 - 160, y = 40, w = 320, p = SL.clamp(this.prog / GOAL, 0, 1);
+      const x0 = W / 2 - 160, y = SL.practicing() ? 104 : 40, w = 320, p = SL.clamp(this.prog / GOAL, 0, 1); // below a try-it panel
       c.save(); c.lineCap = 'round';
       c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 4; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w, y); c.stroke();
       c.strokeStyle = '#ffe6b0'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + w * p, y); c.stroke();
@@ -396,10 +403,25 @@
       this.mode = 'traverse'; this.event = true; // no walking or gusts until the rule has been read
       SL.say('narr', 'Kestrel Ridge. Three kilometres of snow and rock, a knife laid on its edge.'); yield 3.8;
       SL.say('wren', 'Weather\'s coming in from the west. Faster than they said.', { at: () => this.wrenHead() }); yield 3;
-      SL.hint('RELEASE to move along the crest. HOLD to drop and brace when a gust comes.', 9);
-      this.event = false; this.gustT = 3;
+      // learn the moves on a calm stretch: no gusts until one is sent to learn on, the storm clock stopped, no stumbles
+      this.event = false; this.learn = true; this.gustT = 1e9;
+      SL.say('wren', 'Walk in the lulls. Drop when it gusts.', { at: () => this.wrenHead() });
+      { const x0 = this.cx;
+        yield* SL.practice({ text: 'Let go of Space: walk along the crest.', nudge: 'Keep your finger off Space', done: () => this.cx > x0 + 1.2, max: 30 }); }
+      yield* SL.practice({ text: 'Hold Space: drop and brace.', nudge: 'Press Space and keep holding it', done: () => I.down, need: 0.6, max: 30 });
+      SL.say('wren', 'See the plumes off the crest? That\'s the wind, before it hits.', { at: () => this.wrenHead() });
+      for (let tries = 0; tries < 3; tries++) {
+        this.wind.add(9, 2, 3.5 * SL.assistK(), this.cx); this.stag = 0;
+        let seen = false, passed = false, worst = 0;
+        const got = yield* SL.practice({ text: 'Plumes: a gust is coming. Hold Space as it hits, let go after.', nudge: 'When the snow smokes off the crest, hold Space',
+          done: () => { const on = this.gusting(); if (on) seen = true; worst = Math.max(worst, this.stag || 0); passed = seen && !on; return passed && worst < 0.3 && !I.down; },
+          fail: () => passed && worst >= 0.3, max: 30 });
+        if (got) break;
+        SL.say('wren', 'You were walking when it hit! Watch the plumes, and drop.', { at: () => this.wrenHead() }); yield 2.8;
+      }
+      this.learn = false; this.stag = 0; this.gustT = 3;
+      SL.hint('Brace only for gusts. Crouching in calm air lets the storm catch up.', 8);
       this.ev = [
-        { x: 1, text: 'See the plumes off the crest? That\'s the wind, before it hits.' },
         { x: 22, who: 'cal', text: 'She used to say the ridge breathes.' },
         { x: 30, text: 'Tell me about her. Not the accident. Her.' },
         { x: 36, who: 'cal', text: 'She sang when she was scared. Badly. Every song at once.' },
@@ -461,8 +483,7 @@
       cam.set(0, -0.8, 80); cam.target(0.2, -0.8, 80);
       SL.fade(0, 1); yield 1;
       SL.say('narr', 'You, braced on the south side. The rope over the crest. Wren, going down the north.'); yield 4;
-      this.lock = false; this.ritualDone = false;
-      SL.hint('RELEASE lets her down. HOLD brakes.', 6);
+      this.lock = false; this.ritualDone = false; this.learn = true; // learning the rope: too fast costs nothing yet
       SL.run((function* () {
       SL.say('wren', SL.flag('gaveHarness') ? 'Mum\'s harness. My bar-tacks. Check them?' : 'I took Mum\'s harness from the attic. I didn\'t ask.', { at: () => this.wrenHead() }); yield 2.8;
       SL.say('cal', SL.flag('gaveHarness') ? 'They\'ll hold.' : 'I know. I re-did the stitching before we left.', { at: () => this.calHead() }); yield 2.4;
@@ -471,6 +492,9 @@
       SL.say('wren', 'Lowering! Slowly!', { at: () => this.wrenHead() }); yield 1.4;
       this.ritualDone = true;
       }).call(this), this);
+      yield* SL.practice({ text: 'Let go: the rope runs out and she goes down.', nudge: 'Take your finger off Space', done: () => this.ld > 0.5, max: 30 });
+      const braked = yield* SL.practice({ text: 'Hold Space: brake. She stops.', nudge: 'Press Space and keep holding it', done: () => I.down && this.lv < 0.05, need: 0.5, max: 30, fail: () => this.stopCall }); // never still up when she falls
+      this.learn = !braked; // too fast only costs once braking has been learned
       yield () => this.mode === 'hang' || this.mode === 'alone';
       yield () => this.done9;
     },

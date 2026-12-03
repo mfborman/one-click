@@ -60,6 +60,7 @@
       const hold = I.down && !this.lock && this.mode === 'fly';
       const a = this.anchor(), k = this.rig.kite;
       k.Tsnap = this.fragile ? (this.tsnap || 38) * (SL.settings.assist ? 1.25 : 1) : 999; // tuned: letting a gust run stays under it, holding through one does not
+      if (this.noSnap) k.over = 0; // learning: the line goes red but holds
       const was = k.snapped;
       this.rig.update(dt, w, hold, a[0], a[1]);
       if (k.snapped && !was) this.onSnap();
@@ -72,10 +73,9 @@
       if (this.mode === 'fly' && this.mem) {
         this.spawnT -= dt;
         if (this.spawnT <= 0 && this.next < this.mem.length) {
-          const m = this.mem[this.next++], hi = this.waveN === 2;
-          const y = m.gold ? 19 + Math.random() : (hi ? [10, 13.5, 17] : [4.5, 8.5, 12.5])[this.next % 3] + Math.random() * 1.5;
-          this.motes.push({ m, x: cam.left() - 1, y, y0: y, vx: (m.gold ? 0.75 : 1.0) + Math.random() * 0.2, ph: Math.random() * 6, caught: false, u: 1, a: 0, vis: 1 });
+          const o = this.spawn(this.mem[this.next++]);
           this.spawnT = this.waveN === 2 ? 6 : 6.5;
+          if (o.m.quiet && !this.taughtQuiet) { this.taughtQuiet = true; SL.run(this.lanternDrill(o, 'Pale ones vanish while you hold. Dip below it, then let go as it nears.', 'Dip under the pale one, then take your finger off Space', 'Gone by. Get under it early, then keep still.'), this); }
         }
       }
       this.quietOpen = !I.down; // quiet lanterns answer only to not pressing
@@ -97,6 +97,7 @@
           if (o.u <= 0.02 && this.kept.length < 3) { o.kept = true; this.keep(o); }
           else if (o.u <= 0.02) { // line full: a choice, not first-in-first-out
             o.u = 0.02;
+            if (o.full == null && !this.taughtFull && !SL.practicing()) { this.taughtFull = true; o.full = 8; o.hold = 0; SL.run(this.fullDrill(o), this); } // the first time: time to read it
             if (o.full == null) { o.full = 1.6; o.hold = 0; SL.hint('Line full — HOLD 1 s to swap it for ' + (NAME[this.kept[0].id] || 'a silence') + '.  Let go to let it pass.', 4); }
             if (hold) { o.hold += dt; if (o.hold >= 1) { o.kept = true; this.keep(o); } }
             else { o.hold = 0; o.full -= dt; if (o.full <= 0) { o.caught = false; o.gone = true; SL.whisper('let it pass', () => this.calHead(), '#a9c6ff'); } }
@@ -118,6 +119,27 @@
       SL.burst(this.anchor()[0], this.anchor()[1], 16, { color: o.m.quiet ? '#cfe0ff' : '#ffe6b0', speed: 1.2, life: 1, size: 0.06 });
       SL.say('narr', o.m.text, { hold: 4.5 });
       this.saveKept();
+    },
+    spawn(m, x) {
+      const y = m.gold ? 19 + Math.random() : (this.waveN === 2 ? [10, 13.5, 17] : [4.5, 8.5, 12.5])[this.next % 3] + Math.random() * 1.5;
+      const o = { m, x: x == null ? cam.left() - 1 : x, y, y0: y, vx: (m.gold ? 0.75 : 1.0) + Math.random() * 0.2, ph: Math.random() * 6, caught: false, u: 1, a: 0, vis: 1 };
+      this.motes.push(o); return o;
+    },
+    *lanternDrill(o, text, nudge, miss) { // one lantern to learn on: calm air, nothing snaps, none behind it, and a missed one comes round again
+      yield () => !SL.practicing();
+      const k = this.rig.kite; this.calm = this.noSnap = true; this.spawnT = 1e9;
+      const near = o => { o.x = Math.max(o.x, k.x - 10); o.y = o.y0 = SL.clamp(k.y - 4, 7, 14); return o; }; // in reach: a short dip below the kite
+      if (!o.caught) near(o);
+      for (let tries = 0; ; tries++) {
+        const got = yield* SL.practice({ text, nudge, done: () => o.caught, fail: () => !o.caught && o.x > k.x + 4, max: 40 });
+        if (got || tries === 2) break;
+        o.gone = true; SL.say('cal', miss, { at: () => this.calHead() });
+        o = near(this.spawn(o.m));
+      }
+      this.calm = this.noSnap = false; this.spawnT = 2;
+    },
+    *fullDrill(o) {
+      yield* SL.practice({ text: 'Line full: hold Space 1 s to swap it for ' + (NAME[this.kept[0].id] || 'a silence') + '.', nudge: 'Or keep your finger off Space, and let it pass', need: 1, done: () => I.down, fail: () => o.gone, max: 20 });
     },
     drift(m) { const a = this.anchor(); this.motes.push({ m, x: a[0], y: a[1] + 0.3, y0: a[1], vx: 0.6, ph: 0, caught: false, gone: true, u: 0, a: 1, vis: 1 }); },
     saveKept() { SL.flag('kept', this.kept.map(m => m.id)); SL.flag('keptText', this.kept.map(m => m.text)); },
@@ -142,7 +164,7 @@
         let i = 0;
         while (self.gusting === wave) {
           yield gap0 + Math.random() * (gap1 - gap0);
-          if (self.gusting !== wave || self.quietNow) continue;
+          if (self.gusting !== wave || self.quietNow || self.calm) continue;
           if (i++ % 3 === 2) self.wind.add(-(2.6 + Math.random()), 2.4 + Math.random(), lead * SL.assistK());
           else self.wind.add(amp0 + Math.random() * (amp1 - amp0), 2 + Math.random() * 1.5, lead * SL.assistK());
         }
@@ -183,25 +205,30 @@
       }
       c.restore();
       // three slots for what the line holds
-      c.save(); for (let i = 0; i < 3; i++) { const x = W / 2 - 40 + i * 40, y = 44; c.strokeStyle = 'rgba(255,230,190,0.5)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.stroke(); const m = this.kept[i]; if (m) { const col = m.quiet || /^q/.test(m.id) ? '#cfe0ff' : '#ffe6b0'; A.glow(c, x, y, 18, col, 0.6, true); c.fillStyle = col; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill(); } }
-      if (this.kept.length) { c.font = 'italic 14px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,236,205,0.8)'; c.fillText(this.kept.map(m => NAME[m.id] || 'a silence').join('  ·  '), W / 2, 72); } // what the line holds, by name
+      const sy = SL.practicing() ? 100 : 44; // below a try-it panel
+      c.save(); for (let i = 0; i < 3; i++) { const x = W / 2 - 40 + i * 40, y = sy; c.strokeStyle = 'rgba(255,230,190,0.5)'; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, 9, 0, 6.283); c.stroke(); const m = this.kept[i]; if (m) { const col = m.quiet || /^q/.test(m.id) ? '#cfe0ff' : '#ffe6b0'; A.glow(c, x, y, 18, col, 0.6, true); c.fillStyle = col; c.beginPath(); c.arc(x, y, 6, 0, 6.283); c.fill(); } }
+      if (this.kept.length) { c.font = 'italic 14px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,236,205,0.8)'; c.fillText(this.kept.map(m => NAME[m.id] || 'a silence').join('  ·  '), W / 2, sy + 28); } // what the line holds, by name
       c.restore();
       this.beach.drawFront(c);
     },
     *wave(n, gaps) {
-      this.waveN = n; this.mem = memories(n); this.next = 0; this.spawnT = 2;
+      this.waveN = n; if (!this.mem) { this.mem = memories(n); this.next = 0; this.spawnT = 2; } // beatFly may have started it
       this.gusting = n; SL.run(this.gustLoop(...gaps, n), this);
       yield () => this.next >= this.mem.length && !this.motes.some(o => !o.gone && (o.caught || o.x < cam.right() - 2));
       this.gusting = 0; this.mem = null;
     },
     *beatFly() {
-      this.mode = 'fly'; this.fragile = true;
+      this.mode = 'fly'; this.fragile = true; this.noSnap = true; // nothing can snap until the moves are learned
       SL.say('narr', 'Edinburgh, then the Highlands, then everywhere. She hasn\'t said "Kestrel" since the glacier.'); yield 4.4;
       SL.say('narr', 'You found the old kite in the shed. The spool still has her name on it, in crayon.'); yield 4;
       SL.say('cal', 'Just you and me, then.', { at: () => this.calHead() }); yield 2;
+      SL.say('cal', 'Let\'s see if I still remember how.', { at: () => this.calHead() }); yield 1.2;
+      { const k = this.rig.kite; let top = k.len, low = 99; // a running line flies flatter: judge the climb by height
+        yield* SL.practice({ text: 'Hold Space: reel it in. The kite comes in and dips.', nudge: 'Press Space and keep holding it', done: () => { if (!I.down) top = Math.max(top, k.len); return I.down && k.len < top - 2.5; }, max: 40 });
+        yield* SL.practice({ text: 'Let go: the line runs out and it climbs.', nudge: 'Take your finger off Space and wait', done: () => { low = Math.min(low, k.alt); return !I.down && k.alt > low + 2; }, max: 45 }); }
       SL.hint('Memories ride the wind. Fly the kite into the ones you want. The line holds three.', 9);
-      yield 6;
-      SL.hint('Pale lanterns are things you never said. They only come while you don\'t press.', 8);
+      this.waveN = 1; this.mem = memories(1); this.next = 1;
+      yield* this.lanternDrill(this.spawn(this.mem[0]), 'Fly the kite into the lantern: hold to dip it, let go to climb.', 'Hold as it comes: the kite dips down to meet it', 'Missed. Dip it down to meet them, old man.');
       yield* this.wave(1, [6, 9, 3, 5, 3]);
       yield 1;
       SL.say('cal', this.kept.length ? 'Still got you.' : 'All gone by.', { at: () => this.calHead() }); yield 2.4;
@@ -210,6 +237,17 @@
       this.mode = 'fly'; this.fragile = true; this.tsnap = 54; this.rig.kite.maxLen = 34; this.wind.base = 7.2; this.palGoal = 0.85;
       SL.say('narr', 'The sun goes. The wind doesn\'t. Out over the water, the sea goes dark in patches.'); yield 3.6;
       SL.say('cal', 'Easy. Easy. Let it run when it pulls.', { at: () => this.calHead() }); yield 2.4;
+      this.noSnap = true; // one gust to learn on before the lanterns come: the line goes red if you hold, but it can't snap yet
+      for (let tries = 0; tries < 3; tries++) {
+        this.wind.add(6, 2.4, 4.5 * SL.assistK());
+        let seen = false, passed = false, heldIn = 0;
+        const got = yield* SL.practice({ text: 'A gust is coming (the dark water). Let go: it lifts the kite.', nudge: 'When the water darkens, keep your finger OFF Space',
+          done: () => { const on = this.wind.at(0) > this.wind.base + 1.5; if (on) { seen = true; if (I.down) heldIn += SL.dt; } passed = seen && !on; return passed && heldIn < 0.5; },
+          fail: () => passed && heldIn >= 0.5, max: 25 });
+        if (got) break;
+        SL.say('cal', 'See it go red? Hold through one and this old line goes. Let it run.', { at: () => this.calHead() }); yield 3.2;
+      }
+      this.noSnap = false;
       SL.hint('A squall. The old line snaps if you hold through a gust — and drops what it\'s carrying.', 8);
       const self = this; SL.run((function* () { while (self.palT < self.palGoal) { yield 0; self.palT = Math.min(self.palGoal, self.palT + SL.dt / 40); } })(), this);
       const s0 = this.snaps;
@@ -225,7 +263,7 @@
       SL.say('narr', 'Dark now. The kite is a pale diamond against the last of the light.'); yield 3.2;
       SL.audio && SL.audio.bell(9); yield 0.5; SL.audio && SL.audio.bell(9); yield 0.8;
       this.phone = true; this.callStart = this.snaps;
-      SL.hint('Keep it flying with one hand. When she goes quiet, you can listen — or reel in.', 8);
+      SL.hint('Keep it flying with one hand.', 6);
       this.gusting = 3; SL.run(this.gustLoop(5, 7.5, 3, 5, 3, 3), this);
       const say = (t, s) => { SL.say(t === 'c' ? 'cal' : 'wren', s, t === 'c' ? { at: () => this.calHead() } : {}); if (t === 'w' && Math.random() < 0.5) SL.audio && SL.audio.static(0.6); };
       const QUIET = [
@@ -241,6 +279,7 @@
         if (t !== 'q') { say(t, s); yield d; continue; }
         // she goes quiet. Static. Anything you reel in now, she hears.
         const q = QUIET[s]; this.quietNow = true; let pressed = 0;
+        if (!s) SL.hint('She\'s gone quiet. You can listen — or reel in.', 5);
         SL.say('wren', '...'); SL.audio && SL.audio.static(0.4);
         for (let tt = 0; tt < 4 * SL.assistK(); tt += SL.dt) { yield 0; if (I.down) pressed += SL.dt; if (Math.random() < SL.dt * 1.2) SL.audio && SL.audio.static(0.3); }
         this.quietNow = false;

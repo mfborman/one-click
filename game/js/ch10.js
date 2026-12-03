@@ -174,27 +174,26 @@
       } else { SL.say('narr', 'Nobody to throw it. You prop it on the sand against your stick and walk the line out.'); }
       yield 1.2;
       this.waitLaunch = true; this.phase = 'launch';
-      SL.hint('HOLD Space — pull the line as the kite goes up', 30);
-      yield () => I.down;
-      SL.clearHint(); this.waitLaunch = false; this.kidKite = false; this.phase = 'arrive';
+      yield* SL.practice({ text: 'Hold Space: pull the line as the kite goes up.', nudge: 'Press Space', done: () => I.down, max: 600 });
+      this.waitLaunch = false; this.kidKite = false; this.phase = 'arrive';
       this.rig.launch(tx + 0.4); this.rig.kite.len = 5.5; this.rig.kite.maxLen = 40; this.flying = true;
       SL.audio && SL.audio.whoosh(0.6); SL.burst(tx + 0.4, 1.2, 12, { color: '#fff', speed: 2.5, life: 0.6, size: 0.04 });
       if (this.hasKid) { this.kidJump = 0; SL.run((function* () { for (let t = 0; t < 0.6; t += SL.dt) { self.kidJump = Math.sin(t / 0.6 * Math.PI) * 0.35; yield 0; } self.kidJump = 0; for (let t = 0; t < 2; t += SL.dt) { self.kidX = SL.damp(self.kidX, 1.6, 2, SL.dt); yield 0; } })(), this); }
       if (this.hasWren) SL.run((function* () { for (let t = 0; t < 2.5; t += SL.dt) { self.wrenX = SL.damp(self.wrenX, -1.6, 1.6, SL.dt); yield 0; } })(), this);
-      yield 2;
-      SL.hint('Let go to give it line. Hold to bring it in.', 6);
-      let waitT = 0, allT = 0; // the epilogue is not a test: a re-hint every 12 s, and after 40 s the line runs out by itself
-      yield () => {
-        waitT += SL.dt; allT += SL.dt;
-        if (waitT > 12) {
-          waitT = 0;
-          if (this.hasKid) SL.say('isa', 'Let it go, Grandad! Give it string!', { at: () => this.kidHead() });
-          else if (this.hasWren) SL.say('wren', 'Give it string, old man. Let it go.', { at: () => this.wrenHead() });
-          else SL.say('wren', '(Let it GO, Dad! Give it string!)', { small: true });
-          SL.hint('Let go of Space — and keep it let go while the kite pulls', 7); }
-        if (allT > 40 && this.rig.kite.len <= 10) this.rig.kite.len = 10.5;
-        return this.rig.kite.len > 10 && this.rig.kite.alt > 6 || this.rig.down || allT > 55;
-      };
+      yield 1;
+      const who = this.hasKid ? 'isa' : 'wren', at = () => this.hasKid ? this.kidHead() : this.hasWren ? this.wrenHead() : null, small = !this.hasWren;
+      const ask = t => SL.say(who, this.hasWren ? t[0] : '(' + t[1] + ')', { at, small });
+      let waitT = 0; // the epilogue is not a test: a nudge every 12 s, and after 40 s the line runs out by itself
+      yield* SL.practice({ text: 'Now let go: the kite takes the line out.', nudge: 'Take your finger off Space and keep it off', max: 40, done: () => {
+        if ((waitT += SL.dt) > 12) { waitT = 0; ask(this.hasKid ? ['Let it go, Grandad! Give it string!'] : ['Give it string, old man. Let it go.', 'Let it GO, Dad! Give it string!']); }
+        return this.rig.kite.len > 10 && this.rig.kite.alt > 6 || this.rig.down; } });
+      if (this.rig.kite.len <= 10) this.rig.kite.len = 10.5;
+      // the reworked line, once, as a game: holding dips it, letting go lets it climb
+      { const k = this.rig.kite; let top = k.len, low = 99;
+        ask(this.hasKid ? ['Make it dive, Grandad! Like a gull!'] : ['Show me the dip. Like you taught me.', 'Make it dive, Dad!']);
+        yield* SL.practice({ text: 'Hold Space: reel it in. It comes in and dips.', nudge: 'Press Space and keep holding it', done: () => { if (!I.down) top = Math.max(top, k.len); return I.down && k.len < top - 2.5 || this.rig.down; }, max: 30 });
+        ask(this.hasKid ? ['Now UP! Up high!'] : ['And up again.', 'Now up! Up high!']);
+        yield* SL.practice({ text: 'Let go: the line runs out and it climbs.', nudge: 'Take your finger off Space and wait', done: () => { low = Math.min(low, k.alt); return !I.down && k.alt > low + 2 || this.rig.down; }, max: 30 }); }
       SL.say('cal', 'Still got it.', { at: () => this.calHead() }); yield 2;
     },
     *beatWishes() {
@@ -211,6 +210,7 @@
       for (let i = 0; i < 3; i++) {
         const tg = this.targets[i]; this.done = i;
         SL.say(who, ask[i], { at, small }); SL.audio && SL.audio.note(i * 3 + 2);
+        if (tg.kind === 'moon') SL.hint('Gusts lift it: let go when the water darkens, and ride one up.', 7);
         const t0 = SL.time;
         while (true) {
           yield 0; const k = this.rig.kite;
@@ -289,7 +289,7 @@
       this.phase = 'reel'; this.flying = false; this.holder = null; this.reeling = false; this.rig.kite.maxLen = 13;
       SL.say('narr', 'In your pocket, the knot cord. One knot for every year that mattered.'); yield 3.4;
       this.reeling = true;
-      SL.hint('HOLD to reel in the cord. Every knot is a year you held.', 8);
+      if (this.knots.length) yield* SL.practice({ text: 'Hold Space: reel in the cord. A knot for every year you held.', nudge: 'Press Space and keep holding it', done: () => this.reel >= 1, max: 45 });
       yield () => this.reel >= this.knots.length;
       yield 3.6;
       this.reeling = false; this.logLine = null;
