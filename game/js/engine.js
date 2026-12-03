@@ -372,7 +372,7 @@
     if (SL.audio) { SL.audio.heart(0); SL.audio.creak(0); SL.audio.reel(0); }
     if (beat === 0) {
       const st = SL.state;
-      if (n >= 2 && n <= 9 && st.regCh !== n) { st.regCh = n; for (const k of SL.STAT_KEYS) st[k] = Math.round(50 + (st[k] - 50) * SL.DRIFT); }
+      SL.drift(st, n); // once per chapter, even if beat 0 is resumed
       st.cur = null; SL.store.set('snap' + n, st); // chapter select after the credits replays from here
     }
     SL.ledger();

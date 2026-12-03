@@ -307,7 +307,7 @@
       yield 2.5;
       SL.say('cal', 'Hold to bring it up. Let go to give it line.', { at: () => this.calHead() });
       let upT = 0; // same safety net: a re-hint, then the kite is simply high enough
-      yield () => { upT += SL.dt; if (upT > 15 && upT - SL.dt <= 15) SL.hint('Let go to give it line. Hold, briefly, to lift it.', 7); return this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down || upT > 45; };
+      yield () => { upT += SL.dt; if (upT > 15 && upT - SL.dt <= 15) SL.hint('Let go to give it line. Hold, briefly, to lift it.', 7); if (upT > 45) this.rig.kite.len = Math.max(this.rig.kite.len, 12); return this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down || upT > 45; };
       if (this.rig.down) { SL.say('wren', 'It fell! Again!', { at: () => this.wrenHead() }); yield 1.5; yield* this.launchSeq(false); yield () => this.rig.kite.len > 15 && this.rig.kite.alt > 9; }
       SL.say('wren', 'Higher than the house!', { at: () => this.wrenHead() }); this.jump();
       yield 2;
