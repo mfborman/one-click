@@ -21,13 +21,13 @@
   // the ice: floes and leads between the shore (far) and the rock (near)
   function buildIce() {
     const segs = [
-      { type: 'lead', z0: 152, z1: 146, per: 6.5, ph: 0.3 },
+      { type: 'lead', z0: 152, z1: 147, per: 6.5, ph: 0.3 },
       { type: 'thin', z0: 136, z1: 130 },
-      { type: 'lead', z0: 124, z1: 118, per: 5.6, ph: 2.1 },
+      { type: 'lead', z0: 124, z1: 119, per: 5.6, ph: 2.1 },
       { type: 'thin', z0: 108, z1: 102 },
-      { type: 'lead', z0: 96, z1: 90, per: 6.0, ph: 4.0 },
+      { type: 'lead', z0: 96, z1: 91, per: 6.0, ph: 4.0 },
       { type: 'thin', z0: 82, z1: 76 },
-      { type: 'lead', z0: 68, z1: 62, per: 5.2, ph: 1.0 },
+      { type: 'lead', z0: 68, z1: 63, per: 5.2, ph: 1.0 },
       { type: 'thin', z0: 50, z1: 44 },
     ];
     segs.forEach(s => { s.rev = 0; });
@@ -137,7 +137,7 @@
         // hazards
         for (const sg of ice.segs) {
           if (T.z > sg.z0 || T.z < sg.z1) continue;
-          if (sg.type === 'lead' && leadOpen(sg, ice.t) > 0.3) fall(sg.z0 + 3, 'The ice opened under him.', sg);
+          if (sg.type === 'lead' && leadOpen(sg, ice.t) > 0.5) fall(sg.z0 + 3, 'The ice opened under him.', sg);
           else if (sg.type === 'thin') { if (!T.walking) { T.standT += dt; if (T.standT > 0.5 && Math.random() < dt * 4) A.ice(false); if (T.standT > 1.1) fall(sg.z0 + 2, 'He stopped on thin ice. It went.', sg); } else T.standT = Math.max(0, T.standT - dt); }
         }
         if (T.z <= 32) done = true;
@@ -314,7 +314,7 @@
     sea.preBeam = (c) => { const a = 0.55 * (1 - sea.eyes); if (a > 0.01) { c.fillStyle = 'rgba(0,0,4,' + a + ')'; c.fillRect(0, 0, 1280, 720); } };
     // Pip's dinghy, drifting on the ebb
     const pip = sea.addBoat({ name: 'Pip', kind: 'dinghy', state: 'drift', x: 30, z: 236, size: 0.8, lamp: 0.18, crew: 1, noArc: true, noWreck: true, hull: [200, 196, 186], lampCol: 'rgba(255,214,150,1)' });
-    const tgt = [64, 96]; const dd = Math.hypot(tgt[0] - pip.x, tgt[1] - pip.z), dur = G.settings.patient ? 140 : 105;
+    const tgt = [64, 96]; const dd = Math.hypot(tgt[0] - pip.x, tgt[1] - pip.z), dur = G.settings.patient ? 160 : 125;
     pip.vx = (tgt[0] - pip.x) / dur; pip.vz = (tgt[1] - pip.z) / dur;
     const lin = sea.addBoat({ name: 'Linnet', state: 'anchor', x: -190, z: 100, speed: 9, cabin: [60, 110, 90], noArc: true, label: null });
     // searching boats with lanterns: decoys
@@ -359,8 +359,8 @@
       // lighting her shows Tobi where she is
       if (sea.beamOnBoat(pip)) { know = 1; target = [pip.x - 4, pip.z + 4]; litPip += dt; if (firstLit) { firstLit = false; G.toast('Tobi has seen her — he turns toward the light', '#ffe0a0'); } }
       if (sea.beamOnBoat(lin)) lin.sight = 1;
-      know = Math.max(0, know - dt / (G.settings.patient ? 12 : 9));
-      if (target && know > 0) { lin.speed = 4 + 7 * know; lin.moveTo = target; } else { lin.moveTo = null; }
+      know = Math.max(0, know - dt / (G.settings.patient ? 10 : 7));
+      if (target && know > 0) { lin.speed = 3 + 6 * know; lin.moveTo = target; } else { lin.moveTo = null; }
       // she reaches the rocks
       if (!onRock && pip.z <= 98) { onRock = true; pip.vx = 0; pip.vz = 0; pip.state = 'anchor'; A.crash(0.3); G.shake(0.3); G.flag('pipHurt', true); G.toast('The dinghy is on the Teeth. Her lamp is still moving.', '#ff9a80'); }
       if (Math.hypot(lin.x - pip.x, lin.z - pip.z) < 9) rescued = true;
@@ -425,6 +425,8 @@
     yield G.until(() => Math.hypot(launch.x + 26, launch.z - 34) < 2, 14);
     yield say('ida', 'Every drum I had left. Burn it all tonight. Nobody’s going to count it after.');
     G.add('oil', 220); G.toast('+220 gallons', '#ffe0a0');
+    if (F().gaveOil) yield say('ida', 'The Board\u2019s inspector went through the ledger last week. Asked where ' + F().gaveOil + ' gallons of reserve went in February. I told him the ice took it.');
+    else if (F().tobiLeftAngry) yield say('ida', 'Your brother\u2019s been in the Anchor every night since the thaw. Not drinking. Just sitting. You might row over.');
     yield say('ida', 'And look sharp at moonrise. The whole harbour’s coming out.');
     launch.moveTo = [-300, 90];
     sea.lampOn = true;
@@ -613,12 +615,12 @@
     G.endCard = { e, a: 0 };
     const name = L.ENDINGS[e] || e;
     G.hud.custom = c => {
-      const k = G.endCard.a; c.save(); c.globalAlpha = k; c.fillStyle = 'rgba(3,4,8,0.7)'; c.fillRect(0, 0, 1280, 720); c.textAlign = 'center';
+      const k = G.endCard.a; c.save(); c.globalAlpha = k; c.fillStyle = 'rgba(3,4,8,0.82)'; c.fillRect(0, 0, 1280, 720); c.textAlign = 'center';
       c.font = '60px ' + G.FONT; c.fillStyle = '#f4e8cc'; c.fillText('HARROW LIGHT', 640, 260);
       c.font = 'italic 26px ' + G.FONT; c.fillStyle = '#e8d4a8'; c.fillText('Ending: ' + name, 640, 314);
       const st = G.st.stats; const lines = ['trust between you: ' + (st.trust >= 6 ? 'whole' : st.trust >= 3 ? 'mending' : st.trust >= 0 ? 'thin' : 'broken'), 'Pip: ' + (st.pip >= 5 ? 'your shadow' : st.pip >= 2 ? 'your pupil' : 'a stranger'), 'Saltmouth: ' + (st.village >= 7 ? 'grateful' : st.village >= 4 ? 'civil' : 'cold'), 'times you stayed dark when someone asked: ' + st.silences];
       c.font = '18px ' + G.FONT; c.fillStyle = 'rgba(230,218,190,0.85)'; lines.forEach((l, i) => c.fillText(l, 640, 380 + i * 28));
-      c.font = 'italic 16px ' + G.FONT; c.fillStyle = 'rgba(230,218,190,' + (0.5 + 0.3 * Math.sin(G.t * 2)) + ')'; c.fillText('Endings found: ' + found.length + ' of 6', 640, 540); c.fillStyle = 'rgba(230,218,190,0.7)'; c.fillText(unfound.length ? HINTS[unfound[0]] : 'All of them. Thank you for keeping the light.', 640, 568); c.fillText('Hold Space to return to the title.', 640, 620);
+      c.font = 'italic 17px ' + G.FONT; c.fillStyle = 'rgba(240,226,196,0.9)'; c.fillText('Endings found: ' + found.length + ' of 6', 640, 540); c.fillStyle = 'rgba(230,218,190,0.75)'; c.fillText(unfound.length ? HINTS[unfound[0]] : 'All of them. Thank you for keeping the light.', 640, 568); c.fillStyle = 'rgba(230,218,190,' + (0.45 + 0.3 * Math.sin(G.t * 2)) + ')'; c.fillText('Hold Space to return to the title.', 640, 620);
       c.restore();
     };
     while (G.endCard.a < 1) { G.endCard.a += G.dt * 0.5; yield null; }

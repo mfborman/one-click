@@ -422,6 +422,8 @@
     const a = Math.min(1, G.hintT * 2) * (0.75 + 0.25 * Math.sin(G.t * 3));
     c.save(); c.globalAlpha = a; c.font = '20px ' + FONT;
     const tw = c.measureText(G.hintText).width; const x = W / 2 - (tw + 110) / 2, y = H - 46;
+    const bg = c.createLinearGradient(x - 60, 0, x + tw + 170, 0); bg.addColorStop(0, 'rgba(4,6,12,0)'); bg.addColorStop(0.15, 'rgba(4,6,12,0.55)'); bg.addColorStop(0.85, 'rgba(4,6,12,0.55)'); bg.addColorStop(1, 'rgba(4,6,12,0)');
+    c.fillStyle = bg; c.fillRect(x - 60, y - 24, tw + 230, 46);
     keycap(c, x + 46, y, 'SPACE', G.input.down ? 1 : 0);
     c.fillStyle = '#f3e6c8'; c.textAlign = 'left'; c.fillText(G.hintText, x + 106, y + 7); c.restore();
   }

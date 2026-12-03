@@ -59,17 +59,17 @@ gap between figures follow trust.
 ## Chapters (first-time estimates)
 | # | Title | When | New twist on the button | Min |
 |---|-------|------|-------------------------|-----|
-| 1 | **The Watch** | October | HOLD = shutter on the rotating beam; light boats past the Teeth; oil burns. A nameless boat flashes ··— : answer or stay dark. | 5 |
-| 2 | **Father's Codebook** | October | Flashes become words (drill with Ida by day). At night the lens *stops on his boat* while you talk — every sentence holds the beam away from the fleet. | 6 |
-| 3 | **Gale** | November | The clockwork seizes: TAP/HOLD cranks the lens yourself (clockwise only), lamp burns constantly. Tobi's *Linnet* and Ned's *Kittiwake* drift for the rocks on opposite sides. | 6 |
-| 4 | **Mirror** | December, day | Heliograph between clouds. Echo Pip's patterns, then teach her words — sunlight is the budget. The Board's letter. | 5 |
-| 5 | **Fog** | January | Light is useless. HOLD = foghorn: length = reach, pressure budget, heard by everyone. Tobi talks out of the fog and you answer in horn Morse (he counted your silences). A blind mail steamer needs long blasts. | 6 |
-| 6 | **The Teeth** | 15 years ago | Memory. The lamp on a pivot: HOLD swings the light onto Tobi in the water, RELEASE lets it fall back to Father's channel. Arms tire. Oil runs out. | 5 |
-| 7 | **Ice** | February | HOLD walks a pool of light across the floes, RELEASE stops him (~1 s stopping distance); leads breathe open and shut, thin ice shows only under the light; his hesitation scales with distrust. Then the lantern room: HOLD to tell the truth, one line per held beat. Then: give Pip's family your oil reserve, or keep it. | 6 |
-| 8 | **Two Lights** | March | Pip is lost in a dinghy among searching boats. "Night eyes" drain while the shutter is open: stay dark to see her lamp (recognisable only if you taught her words), open to show Tobi where she is. | 5 |
-| 9 | **The Last Lit Night** | March 31 | Ida brings every drum. The fleet (size = how the village fared) salutes — light each boat while it flashes. Tobi's last question in the parked-beam conversation; then burn it all. | 6 |
-| E | **Let Go** | April | Inversion: the memory reel plays only while you *don't* press. | 2.5 |
-| | | | **Total** | **≈ 53** |
+| 1 | **The Watch** | October | HOLD = shutter on the rotating beam; light boats past the Teeth; oil burns. A nameless boat flashes ··— : answer or stay dark. | 6 |
+| 2 | **Father's Codebook** | October | Flashes become words (drill with Ida by day). At night the lens *stops on his boat* while you talk — every sentence holds the beam away from the fleet. | 7 |
+| 3 | **Gale** | November | The clockwork seizes: TAP/HOLD cranks the lens yourself (clockwise only), lamp burns constantly. Tobi's *Linnet* and Ned's *Kittiwake* drift for the rocks on opposite sides. | 5.5 |
+| 4 | **Mirror** | December, day | Heliograph between clouds. Echo Pip's patterns, then teach her words — sunlight is the budget. The Board's letter. | 6 |
+| 5 | **Fog** | January | Light is useless. HOLD = foghorn: length = reach, pressure budget, heard by everyone. Tobi talks out of the fog and you answer in horn Morse (he counted your silences). A blind mail steamer needs long blasts. | 5.5 |
+| 6 | **The Teeth** | 15 years ago | Memory. The lamp on a pivot: HOLD swings the light onto Tobi in the water, RELEASE lets it fall back to Father's channel. Arms tire. Oil runs out. | 4 |
+| 7 | **Ice** | February | HOLD walks a pool of light across the floes, RELEASE stops him (~1 s stopping distance); leads breathe open and shut, thin ice shows only under the light; his hesitation scales with distrust. Then the lantern room: HOLD to tell the truth, one line per held beat. Then: give Pip's family your oil reserve, or keep it. | 5 |
+| 8 | **Two Lights** | March | Pip is lost in a dinghy among searching boats. "Night eyes" drain while the shutter is open: stay dark to see her lamp (recognisable only if you taught her words), open to show Tobi where she is. | 4 |
+| 9 | **The Last Lit Night** | March 31 | Ida brings every drum. The fleet (size = how the village fared) salutes — light each boat while it flashes. Tobi's last question in the parked-beam conversation; then burn it all. | 5 |
+| E | **Let Go** | April | Inversion: the memory reel plays only while you *don't* press. | 3.5 |
+| | | | **Total** (bot-timed per chapter at normal text speed, adjusted for a first-time player) | **≈ 51** |
 
 Intensity: 1 med-low, 2 med, 3 HIGH, 4 rest (day), 5 med, 6 HIGH (memory), 7 med/emotional peak,
 8 HIGH, 9 release, E still. Every chapter is kishotenketsu: safe teach → pressure → twist → quiet

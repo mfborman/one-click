@@ -200,11 +200,11 @@
     yield G.fadeTo(0, 2);
     yield say('maren', 'Every word in his book is short flashes and long ones. A tap is short. Hold past a heartbeat and it’s long. Then stop, and the word is finished.');
     const drill = [['YES', 'one short flash'], ['NO', 'one long flash'], ['WAIT', 'long, then short'], ['HERE', 'short, short, long']];
-    for (const [w, how] of drill) {
+    for (const [i, [w, how]] of drill.entries()) {
       G.hint('Flash ' + w + ' — ' + how);
       let got = false; const off = G.onWord(x => { if (x.word === w) got = true; });
       yield G.until(() => got, G.debug ? 2 : 90);
-      off(); A.chime(drill.indexOf([w, how]) + 1);
+      off(); A.chime(i + 1); if (!got) G.toast('The book says ' + L.glyphs(L.WORDS[w]) + '. My hands will learn it tonight.', '#e8d8b8');
       G.hint(null);
       yield 0.6;
     }
