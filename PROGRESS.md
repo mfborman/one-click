@@ -11,6 +11,8 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - C finished: NIGHT EXCHANGE (1958 switchboard), 9 nights, 5 endings, ~56 min est, smoke+selftest pass.
 - B finished: SLACK (father/daughter rope story, kite/belay/swim/sail/...), 10 chapters, 4 endings, ~50 min est, smoke+selftest pass.
 - [03:00 CST] Check-in: A still building; B and C done. Snapshot committed.
+- A finished: HARROW LIGHT (lighthouse keeper + brother + niece), 9 ch + epilogue, 6 endings, ~51 min est, smoke+selftest pass.
+- Next: evaluate A/B/C, pick or merge into game/.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.
