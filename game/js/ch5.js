@@ -22,7 +22,7 @@
       sil ? (sil.gap ? { k: 'pull', p: 0.95, dur: 4.2, w: sil.w + ' You do that.', P: 'I didn\'t know what to say.', G: '...I\'m listening now.' }
         : { k: 'pull', p: 0.95, dur: 4.2, w: sil.w + ' Where did that dad go?', P: 'He got scared.', G: '...He\'s still here.' })
         : { k: 'pull', p: 0.95, dur: 4.2, w: 'You always have an answer. Every single time. You\'ve never once just... let me.', P: 'Because I\'m your father.', G: '...Maybe I should say less.' },
-      { k: 'quiet', dur: 5, w: 'She climbed there. With you. Before me.', sub: 'Isa\'s guidebook is in Wren\'s school bag. One route is circled in pencil: Kestrel Ridge.', flag: 'sawMap', P: 'And look how that ended.', Pw: '...Don\'t. Don\'t you dare.' },
+      { k: 'quiet', dur: 5, w: 'Kestrel. She climbed it with you. Before me.', sub: 'Isa\'s guidebook is in Wren\'s school bag. One route is circled in pencil: Kestrel Ridge.', flag: 'sawMap', P: 'And look how that ended.', Pw: '...Don\'t. Don\'t you dare.' },
       { k: 'pull', p: 1.0, dur: 4.4, w: 'If you say no, I\'ll go when I\'m eighteen. Without you.', P: 'Then you\'ll go at eighteen.', G: '...I know you will.' },
       { k: 'quiet', dur: 5.5, w: 'Dad. Say something.', sub: 'She is holding the rope the way you taught her. Brake hand low.', last: true },
     ];
@@ -414,7 +414,7 @@
       SL.say('narr', res === 'defied' ? 'Two in the morning. Her light is still on.' : 'Two in the morning. The house asleep.'); yield 3.4;
       SL.say('narr', SL.flag('sawHarness') ? 'Isa\'s harness. Wren has been re-stitching the strap. Badly. With dental floss.' : 'Isa\'s harness. Someone has been at the strap with dental floss.'); yield 4;
       const sils = SL.silences(1, 5);
-      if (sils.length >= 2) { SL.say('narr', 'You think about the times you said nothing. ' + sils[1].c); yield 4.4; }
+      if (sils.length >= 2) { SL.say('narr', 'You think about the quiet times. "' + sils[1].c + '"'); yield 4.4; }
       SL.say('cal', 'You\'d know what to do with this.', { at: () => [this.calX + 0.2, 2.0] }); yield 3;
       const ch = SL.choice({ hold: 'put it back in the attic', release: 'leave it on her bed', at: () => [this.calX + 0.4, 2.3], win: 8, silent: { c: 'Left Isa\'s harness on her bed. No speech. Just a note.', w: 'You left Mum\'s harness on my bed without a word.' } });
       yield ch;
@@ -428,7 +428,7 @@
         this.adjSoft({ freedom: 3, trust: 2 }, 'you gave her Isa\'s harness');
       }
       yield 1;
-      SL.say('narr', 'Isa\'s rope is still on the kitchen floor. Ragged end up. She\'ll ask again.'); yield 3.6;
+      SL.say('narr', res === 'defied' ? 'Isa\'s rope on the kitchen floor. Two pieces now. She\'ll ask again.' : 'Isa\'s rope is still on the kitchen floor. Ragged end up. She\'ll ask again.'); yield 3.6;
       SL.say('cal', '(Not yet.)', { at: () => [this.calX + 0.2, 2.0], small: true }); yield 2.2;
       const kn = { defied: ['frayed', 'Overhand, snapped — the door slammed'], no: ['held', 'Overhand, pulled tight — she isn\'t going'], yes: ['free', 'Figure-eight, handed over — Chamonix'], mid: ['warm', 'Reef knot — next year, she leads'] }[res];
       SL.knot(SL.state, 5, kn[0], kn[1]);

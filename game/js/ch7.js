@@ -434,7 +434,7 @@
       SL.flag('jumpAnswer', jq.result === 'hold' ? 'hold' : 'quiet');
       if (jq.result === 'hold') { SL.say('cal', 'I\'d hold on. I always hold on.'); yield 2.6; SL.say('wren', '...That\'s not what I asked.'); yield 2.8; }
       else { SL.say('narr', 'The wind fills the silence. She doesn\'t ask again.'); yield 3.2; }
-      SL.say('wren', 'Her rope code\'s at the back. And the one with no meaning. Short, short, long.'); yield 3.4;
+      SL.say('wren', SL.flag('ch2here') === false ? 'Short, short, long. You said ask when I\'m older. I\'m nineteen.' : 'Her rope code\'s at the back. And the one with no meaning. Short, short, long.'); yield 3.4;
       SL.say('cal', 'It meant "I\'m here." For when we couldn\'t see each other.'); yield 3.4;
       SL.flag('tugHereMeant', true);
       SL.say('wren', SL.flag('ch2here') ? 'You sent it to me once. Behind a rock. I was eight.' : 'That\'s all it meant?'); yield 2.8;

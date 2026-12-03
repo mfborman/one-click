@@ -328,7 +328,7 @@
     },
     *beatCode() {
       this.mode = 'tele'; this.wx = 1.9; this.wy = 0.62; this.book = true; this.score = 0;
-      SL.say('narr', 'In the rope bag she finds a little notebook. Isa\'s handwriting: dots and dashes, and words.'); yield 3.6;
+      SL.say('narr', 'In the rope bag she finds Isa\'s journal. At the back: dots and dashes, and words.'); yield 3.6;
       SL.say('wren', 'Is it a SECRET CODE?', { at: () => this.wrenHead() }); yield 2;
       SL.say('cal', 'Your mum\'s. Rope tugs. For when the wind eats your voice.', { at: () => this.calHead() }); yield 3.8;
       SL.tug.learn('SAFE', 'OK?', 'TAKE');

@@ -333,8 +333,8 @@
       SL.fade(0, 1.4);
       SL.audio && SL.audio.music({ root: 63, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], bpm: 52, density: 0.16 });
       yield 1.5;
-      SL.say('wren', 'Dad? Did Mum drown?', { at: () => this.wrenHead() }); yield 3;
-      SL.say('cal', 'No. She fell. On a mountain called Kestrel.', { at: () => this.calHead() }); yield 3.4;
+      SL.say('wren', 'Dad? When Mum fell, was it like going under?', { at: () => this.wrenHead() }); yield 3;
+      SL.say('cal', 'It was quick. On a ridge called Kestrel.', { at: () => this.calHead() }); yield 3.4;
       SL.say('wren', 'Why didn\'t the rope catch her?', { at: () => this.wrenHead() }); yield 3;
       SL.say('cal', 'Sometimes there\'s nobody on the other end.', { at: () => this.calHead() }); yield 3.4;
       const ch = SL.choice({ hold: 'put your arm around her', release: 'look at the water', at: () => [this.cx + 0.4, 1.9], win: 6, silent: { c: 'She asked about Isa. I looked at the water.', w: 'I asked about Mum on the raft and you just looked at the water.', gap: true } });

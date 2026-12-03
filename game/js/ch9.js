@@ -230,7 +230,7 @@
       this.adjSoft({ trust: 6, freedom: 6 }, 'you let go');
       SL.say('narr', 'The storm screams over the crest. You can\'t see her. You can\'t hear her. There is only the rope.'); yield 3.6;
       yield* this.isaWord();
-      SL.say('narr', 'In a lull, from the far side of the crest: singing. Badly. Every song she knows.'); yield 3.6;
+      SL.say('narr', 'In a lull, from the far side of the crest: singing. Every song she knows.'); yield 3.6;
       SL.say('cal', '(Badly.)', { at: () => this.calHead(), small: true }); yield 1.8;
       SL.hint('Her tugs call the turns. TAKE (— —): HOLD, be her weight.  SLACK (· —): RELEASE and climb.', 10);
       this.lock = false; this.cw = { turn: 'wren', p: 0, n: 0, slip: 0, wait: 0, sig: SL.tug.send('TAKE') }; this.cwSlips = 0;
@@ -281,7 +281,7 @@
       }
       SL.say('narr', 'She climbs out alone, one prusik at a time, past the frayed place in the rope.'); yield 4;
       SL.say('narr', 'You hear her the whole way up. Singing. Badly.'); yield 3.2;
-      SL.say('wren', 'Mum fell here. Didn\'t she. Right here.', { at: () => this.wrenHead() }); yield 3;
+      SL.say('wren', 'I\'m up. ...I\'m still here, Dad.', { at: () => this.wrenHead() }); yield 3;
       this.adjSoft({ trust: -2, freedom: -4 }, 'you held on');
       this.done9 = true;
     },
@@ -485,7 +485,7 @@
       SL.say('narr', 'Dawn. You sat out the storm in a snow hole below the crest. Neither of you slept.'); yield 4;
       const jumped = SL.flag('ridgeJump');
       for (const [who, t] of SL.dawnLines(SL.state.flags)) { SL.say(who, t, { at: () => who === 'cal' ? this.calHead() : this.wrenHead() }); yield 1.3 + t.length / 18; }
-      if (SL.flag('tugHere')) { SL.say('wren', 'Short, short, long. You sent it back.', { at: () => this.wrenHead() }); yield 2.8; SL.say('cal', 'It was hers. Now it\'s yours.', { at: () => this.calHead() }); yield 2.8; }
+      if (SL.flag('tugHere')) { SL.say('wren', jumped ? 'Short, short, long. You sent it back.' : 'Short, short, long. You sent it first.', { at: () => this.wrenHead() }); yield 2.8; SL.say('cal', 'It was hers. Now it\'s yours.', { at: () => this.calHead() }); yield 2.8; }
       else { const n = SL.flag('tugSilence') || 0; if (n >= 2) { SL.say('wren', 'My questions on the rope just hung there. I counted. ' + (['', '', 'Twice.', 'Three times.', 'Four times.'][n] || 'More than four.'), { at: () => this.wrenHead() }); yield 4.4; } }
       // Venus, the morning star: she finds it for him now
       SL.say('wren', 'Look. Over the col. Venus.', { at: () => this.wrenHead() }); yield 2.4;
@@ -498,7 +498,7 @@
     logbook() { const F = SL.state.flags; return { lines: [
       F.ridgeJump ? 'Kestrel. She went through the cornice. I jumped. Twenty years late.' : 'Kestrel. She went through the cornice. I held on. Again.',
       F.toldTruth ? 'Told her at the cairn. All of it. The rope going light.' : 'Kept it at the cairn. She had it out of me by morning.',
-      F.tugHere ? 'Her word came over the crest. I sent it back.' : 'Venus over the col at dawn. She found it for me.',
+      F.tugHere ? (F.ridgeJump ? 'Her word came over the crest. I sent it back.' : 'I sent Isa\'s word over the crest. She sent it back.') : 'Venus over the col at dawn. She found it for me.',
     ], remember: F.ridgeJump ? 'Both hanging. Both held.' : 'She climbed out alone.' }; },
     beats: [
       function* () { yield* this.beatTraverse(); },

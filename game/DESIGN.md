@@ -207,3 +207,27 @@ reproduced in Playwright on the pre-pass tree and re-checked after.
 - Also: ch9 lightning flash off under Reduced motion; ch1 Assist hint names Settings for Space-only players; the title knot cord hides
   under sub-menus; Chapter select shows last run's knot labels.
 - selftest: +9 checks (menu release, New Game confirm, mid-beat resume, pause/blur mid-hold ×2, ending table by style, hints, drift, repeat cap).
+
+## Round 3 story pass
+
+From `docs/audits/round-3-story-2.md` (continuity), all ten fixes plus two of the unranked notes:
+- **ch10 handover:** Wren no longer "always thought the kite was yours". She read the last page at 17 (ch6): "I know. I read it at
+  seventeen. I never said." Her one kind silence: she kept his secret the way he kept hers.
+- **ch10 Rope Team:** holding at the walk choice sets `oldPromise`; the last caption then reads "You told her "not too high" today.
+  Watching her run, you take it back." instead of "Nobody tells her… Not even you."
+- **ch3 raft:** "Did Mum drown?" (she knew at 5 and 8) → "When Mum fell, was it like going under?" / "It was quick. On a ridge called
+  Kestrel." (Cal's second lie: ch9 shows Isa's word coming up the rope first.)
+- **ch9 held path:** Wren's last line is "I'm up. ...I'm still here, Dad." (the realisation is left to dawn, where it is answered). Dawn
+  and logbook say Cal sent Isa's word *first* on that path ("You sent it first." / "I sent Isa's word over the crest. She sent it back.").
+- **ch5:** quiet line names the ridge ("Kestrel. She climbed it with you. Before me."); on the defied path the rope is "Two pieces now".
+- **ch7 tent:** if Cal said "Ask me when you're older" in ch2 (`ch2here === false`): "Short, short, long. You said ask when I'm older.
+  I'm nineteen."
+- **Silence quote-backs** are quoted as Cal's own words: ch5 "You think about the quiet times. "…"", ch10 "In pencil, in the logbook's
+  margin: "…"" (no more you/I switch mid-caption).
+- **Doubles cut:** ch10 Free Solo narrator no longer says "Tomorrow, the Karakoram" before Wren does; ch9 narrator no longer says
+  "Badly" before Cal's "(Badly.)".
+- **Objects:** ch2's rope-bag notebook is Isa's journal ("At the back: dots and dashes"), so "Mum's book" is one object from ch2 to ch10;
+  ch10 told-path memory is "You told her, finally. "Don't do it twice."" (she placed the stone before he told).
+- `readJournal` is always true since round 1 (ch7); the live journal flag is `journal` (cal | wren). Left in place, harmless.
+- No selftest string changed. Touched beats played in Playwright (`?debug=1`, skipTo ch2.2, 3.4, 5.2 defied, 7.4, 9.3/9.4 held, 10.0/10.5
+  team and solo): lines appear, no console errors.

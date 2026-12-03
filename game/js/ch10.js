@@ -139,7 +139,7 @@
       if (F.otherEnd) m.push({ t: '"I\'ll always be on the other end. Okay?"' });
       if (F.ridgeJump === true) m.push({ t: 'Kestrel Ridge. The rope over the crest. You jumped, and it caught you both.' });
       else if (F.ridgeJump === false) m.push({ t: 'Kestrel Ridge. The rope, the cornice, her hand.' });
-      if (F.toldTruth === true) m.push({ t: 'Isa\'s cairn. You told her, finally. She put a stone on it for you.' });
+      if (F.toldTruth === true) m.push({ t: 'Isa\'s cairn. You told her, finally. "Don\'t do it twice."' });
       else if (F.toldTruth === false) m.push({ t: 'Isa\'s cairn. "The weather turned. That\'s all." It wasn\'t.', quiet: true });
       m.push({ t: 'Her, asleep on your shoulder, on the walk home. Before the car.' });
       return m.slice(0, 1).concat(m.slice(1, -1).slice(-8), m.slice(-1)); // at most ten: the quiet is the payoff, not a wait
@@ -154,7 +154,7 @@
       this.walk = 0; this.kidRun = 0; yield 0.6;
       if (e === 'team') { SL.say('narr', 'Wren guides on the big ridges now. Her daughter is six. They named her Isa.'); yield 4.2; }
       else if (e === 'short') { SL.say('narr', 'Wren lives two streets away. She teaches at the wall. Top-rope only. Her daughter is six. They named her Isa.'); yield 5; }
-      else if (e === 'solo') { SL.say('narr', 'Wren is home for one day between expeditions. Tomorrow, the Karakoram.'); yield 4; }
+      else if (e === 'solo') { SL.say('narr', 'Wren is home for one day between expeditions.'); yield 4; }
       else { SL.say('narr', 'Wren sends a postcard every winter. You keep them in the kite box.'); yield 3.8; }
       SL.say('narr', 'Your hands shake now. Not fear, these days. Just years.'); yield 3;
       if (SL.flag('kiteLost')) { SL.say('narr', 'A new kite. Red, like hers. The old one went out to sea the night she called.'); yield 3.8; }
@@ -245,7 +245,7 @@
         yield C('She was good at anything that went up.', 3);
         yield K('When I\'m big I\'m going up too. Higher than the moon.', 2.4);
         ch = SL.choice({ hold: 'not too high. Promise me.', release: 'let her dream', at: () => [this.calX, 3.4], win: 7, silent: { c: 'The little one said she\'d go higher than the moon. I said nothing. Again.', w: 'She told you she\'d go higher than the moon, and you let her.' } });
-        yield ch;
+        yield ch; SL.flag('oldPromise', ch.result === 'hold');
         if (ch.result === 'hold') {
           yield C('Not too high. Promise me.', 2.6);
           if (F.promise) {
@@ -334,11 +334,11 @@
         SL.say('narr', 'Nobody to give it to. Just the kite, and the line, and the wind.'); yield 3.4;
       }
       if (last && this.hasWren) { SL.say('wren', last.w, { at: () => this.wrenHead() }); yield 4.2; }
-      else if (last) { SL.say('narr', 'You remember: ' + last.c.charAt(0).toLowerCase() + last.c.slice(1)); yield 4; }
+      else if (last) { SL.say('narr', 'In pencil, in the logbook\'s margin: "' + last.c + '"'); yield 4; }
       // Isa's last page: the kite in chapter one was her plan, and Cal's promise to her
       SL.say('narr', 'Isa\'s last page, before the blank ones:'); yield 2;
       SL.say('isa', '"After Kestrel: a kite for Wren. A red one."', { at: () => [this.calX - 1.2, 3.2 * (this.fs || 1)] }); yield 3.6;
-      if (this.hasWren) { SL.say('wren', 'I always thought the kite was yours.', { at: () => this.wrenHead() }); yield 2.4; SL.say('cal', 'Hers. I promised her. It took me two years.', { at: () => this.calHead() }); yield 3; }
+      if (this.hasWren) { SL.say('wren', 'I know. I read it at seventeen. I never said.', { at: () => this.wrenHead() }); yield 2.4; SL.say('cal', 'Hers. I promised her. It took me two years.', { at: () => this.calHead() }); yield 3; }
       else { SL.say('cal', '(Hers. I promised her. It took me two years.)', { at: () => this.calHead(), small: true }); yield 3; }
       SL.say('narr', { team: 'The old spool. WREN in crayon. Under it, newer: ISA.', short: 'The old spool. WREN in crayon. Under it, newer: ISA.', solo: 'The old spool. Her name in crayon, nearly worn off.', frayed: 'The old spool. Her name in crayon. You never sanded it off.' }[e]); yield 3.4;
       SL.hint('Hold on as long as you like. Then let go.', 8);
@@ -363,7 +363,7 @@
       // Isa's word, said out loud at last, once the spool has left his hands
       if (SL.flag('tugHere') && this.hasWren) { SL.say('narr', 'Wren finds your empty hand. Squeezes. Short, short, long.'); yield 3.2; SL.say('cal', 'Here.', { at: () => this.calHead() }); yield 2.4; }
       SL.state.flags.ending = e;
-      const fin = { team: 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
+      const fin = { team: SL.flag('oldPromise') ? 'You told her "not too high" today. Watching her run, you take it back.' : 'Nobody tells her "not too high." Not even you.', short: 'Wren\'s hand hovers by the spool. You know that hand. It used to be yours.', solo: 'Tomorrow she\'ll be gone again. Today she holds the line, and you hold her hand.', frayed: 'Your hands are empty. For the first time in a long time, they\'re still.' }[e];
       SL.say('narr', fin); yield 4.6;
       if (SL.flag('kept') && SL.flag('kept').includes('laugh')) { SL.say('narr', 'Somewhere up there, Isa is laughing into the wind.'); yield 3.6; }
       SL.knot(SL.state, 10, e === 'frayed' ? 'frayed' : 'gold', e === 'frayed' ? 'No knot — the line ran out' : 'Slipped knot — let go');
