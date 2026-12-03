@@ -12,7 +12,8 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - B finished: SLACK (father/daughter rope story, kite/belay/swim/sail/...), 10 chapters, 4 endings, ~50 min est, smoke+selftest pass.
 - [03:00 CST] Check-in: A still building; B and C done. Snapshot committed.
 - A finished: HARROW LIGHT (lighthouse keeper + brother + niece), 9 ch + epilogue, 6 endings, ~51 min est, smoke+selftest pass.
-- Next: evaluate A/B/C, pick or merge into game/.
+- [03:25 CST] Evaluated (docs/DECISION.md): winner B "Slack" copied to game/. Merge agents M1 (art: art.js, climb.js, scenes.js), M2 (tug code from A: core.js, ch2, ch6, ch7, ch9), M3 (logbook/pacing from C: engine.js, ch3, ch8, ch10, ch1, ch4, ch5) running with disjoint file ownership.
+- Next: when M1-M3 finish -> smoke+selftest game/, README, then put STATUS: DONE at top.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

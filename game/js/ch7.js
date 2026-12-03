@@ -1,0 +1,373 @@
+// ch7.js — "Crevasse": Wren (19), roped together on a glacier.
+// Walking: RELEASE = you walk (rope slackens), HOLD = you stop and brace (rope tightens). Keep it just off the snow.
+// Arrest: HOLD digs the axe in — on her swing. Haul: tap to call "kick!", HOLD while she kicks (unweighted).
+(function () {
+  const SL = window.SL, A = SL.art, W = SL.W, H = SL.H, I = SL.input, cam = SL.cam;
+  const SKY = ['#1d3f78', '#4f86c2', '#bcd8ec', '#eef4f6'];
+  const ROPE_L = 9;
+  const LIP = 66;
+
+  SL.defChapter(7, {
+    title: 'Crevasse', sub: 'Wren is nineteen. A glacier, roped together.',
+    music: { root: 64, prog: [[0, 7, 12, 16], [-3, 4, 9, 12], [-7, 0, 5, 9], [-5, 2, 7, 11]], bpm: 60, density: 0.2 },
+    recap: ['Wren is nineteen. Crossing the glacier, roped together.', 'She went through a snow bridge.', 'Hauling her out of the crevasse.', 'Night in the tent. Isa\'s journal.'],
+    setup(beat) {
+      this.cal = A.Person(Object.assign({}, A.STYLE.cal, { coat: '#d8a24a', coat2: '#a8782e', hair: '#7a7068' }), { s: 1, face: 1 });
+      this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d9473f', pants: '#2b3445' }), { s: 0.97, kid: 0, face: 1 });
+      this.wren.st.hairLen = 5;
+      this.cx = 0; this.wx = 7.5; this.wv = 0; this.wph = 0; this.cph = 0; this.rope = new SL.Rope(32);
+      this.mode = beat === 0 ? 'walk' : beat === 3 ? 'tent' : 'pre'; this.wy = -2.5;
+      this.ev = []; this.drags = 0; this.kicks = 0; this.yanks = 0; this.dragT = 0; this.jumps = 0; this.badJumps = 0;
+      this.stam = 1; this.slide = 0; this.depth = 3; this.swing = 0; this.saw = 0; this.lipFalls = 0;
+      this.flakes = []; for (let i = 0; i < 80; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 0.5 + Math.random() * 1.5 });
+      if (beat >= 1) { this.wx = LIP + 0.4; this.cx = LIP - 6; }
+      cam.set(this.cx + 4, 1.4, 70);
+      SL.audio && (SL.audio.wind(0.3, 0.55), SL.audio.sea(0), SL.audio.water(0));
+    },
+    surf(x) { return 0.05 * Math.sin(x * 0.7) + 0.03 * Math.sin(x * 1.9 + 1) - (Math.abs(x - LIP) < 1.6 && this.mode === 'walk' ? 0.05 * Math.cos((x - LIP) / 1.6 * Math.PI / 2) : 0); },
+    calHead() { if (this.mode === 'arrest' || this.mode === 'haul') return [this.cx, 0.9]; return [this.cx, 2.0]; },
+    wrenHead() { if (this.mode === 'tent') return [cam.x + 1.2, cam.y + 1]; if (this.mode === 'arrest' || this.mode === 'haul') return [LIP + 0.6, Math.min(1.2, this.wy + 1.6)]; return [this.wx, 2.0]; },
+    adjSoft(d, text) { SL.adj(d, text, () => this.wrenHead()); },
+    update(dt) {
+      const hold = I.down && !this.lock;
+      this.holding = hold;
+      if (this.mode === 'walk') this.walkStep(dt, hold);
+      else if (this.mode === 'arrest') this.arrestStep(dt, hold);
+      else if (this.mode === 'haul') this.haulStep(dt, hold);
+      // rope
+      if (this.mode === 'walk') {
+        const a = [this.cx + 0.15, 0.95 + this.surf(this.cx)], b = [this.wx - 0.12, 0.95 + this.surf(this.wx)];
+        this.rope.step(dt, a[0], a[1], b[0], b[1], ROPE_L, { floor: x => this.surf(x) + 0.03, damping: 0.96, iters: 20 });
+      } else if (this.mode === 'arrest' || this.mode === 'haul') {
+        const a = [this.cx + 0.5, 0.25], b = [LIP + 0.35 + this.swing, this.wy + 0.95];
+        const d = Math.hypot(LIP - a[0], a[1]) + Math.hypot(b[0] - LIP, b[1]);
+        this.rope.step(dt, a[0], a[1], b[0], b[1], d, { floor: x => (x < LIP - 0.05 ? 0.03 : -99), damping: 0.95, iters: 20 });
+        // the rope runs over the lip: keep nodes out of the snow edge
+        for (let i = 1; i < this.rope.n - 1; i++) if (this.rope.x[i] > LIP - 0.1 && this.rope.x[i] < LIP + 0.3 && this.rope.y[i] < 0.02 && this.rope.y[i] > -0.3) { this.rope.x[i] = Math.max(this.rope.x[i], LIP + 0.02); }
+      }
+      // snow drift
+      for (const f of this.flakes) { f.x -= (40 + f.s * 30) * dt; f.y += (8 + f.s * 6) * dt; if (f.x < -10) { f.x = W + 10; f.y = Math.random() * H; } if (f.y > H) f.y = -5; }
+      SL.audio && SL.audio.wind(0.25 + (this.mode === 'tent' ? -0.1 : 0) + Math.sin(SL.time * 0.3) * 0.05, 0.5);
+      if (this.mode === 'walk') cam.target((this.cx + this.wx) / 2 + 1, 1.5, 72);
+      else if (this.mode === 'arrest' || this.mode === 'haul') cam.target(LIP - 0.8, Math.min(0.2, this.wy * 0.5), 66);
+    },
+
+    // ---------- walking ----------
+    walkStep(dt, hold) {
+      // Wren's pace comes from the script
+      let v = this.wTarget == null ? 0.85 : this.wTarget;
+      const d = this.wx - this.cx, s = ROPE_L - d;
+      this.slack = s;
+      if (!hold) { this.cx += 1.12 * dt; this.cph += dt * 7; if (Math.sin(this.cph) > 0.95 && !this.stepS) { this.stepS = true; SL.audio && SL.audio.step(0.5); } if (Math.sin(this.cph) < 0) this.stepS = false; }
+      if (s <= 0.05 && v > 0) { // the rope comes tight: she's yanked
+        v = 0; this.wx = this.cx + ROPE_L - 0.05;
+        this.yankT = (this.yankT || 0) + dt;
+        if (this.yankT > 0.7) { this.yankT = -2.5; this.yanks++; if (this.yanks <= 5) { SL.say('wren', ['Hey— you\'re anchoring me!', 'Dad. Walk.', 'I can\'t move if you plant yourself.', 'You\'re doing it again.', 'DAD.'][this.yanks - 1], { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'you held her back'); cam.shake(0.1); } }
+      } else this.yankT = Math.max(0, (this.yankT || 0) - dt);
+      if (this.cx > this.wx - 0.9) this.cx = this.wx - 0.9;
+      this.wx += v * dt; if (v > 0) this.wph += dt * 7 * v;
+      // too much rope lying in the snow
+      if (s > 3.2) { this.dragT += dt; if (this.dragT > 4) { this.dragT = -4; SL.say('wren', ['Rope\'s dragging, Dad. If I go in, I go DEEP.', 'Too much slack! Take some in.', 'Keep it off the snow!'][this.drags++ % 3 || 0], { at: () => this.wrenHead() }); this.adjSoft({ trust: -1 }); } }
+      else this.dragT = Math.max(0, this.dragT - dt);
+      // scripted events
+      if (!this.event) for (const e of this.ev) if (!e.done && this.wx >= e.x) { e.done = true; SL.run(this.handle(e), this); break; }
+    },
+    *handle(e) {
+      this.event = e;
+      if (e.type === 'say') { SL.say(e.who || 'wren', e.text, { at: () => e.who === 'cal' ? this.calHead() : this.wrenHead() }); yield 0.2; }
+      else if (e.type === 'probe') {
+        this.wTarget = 0; this.probe = true; SL.say('wren', e.text || 'Probing.', { at: () => this.wrenHead() });
+        yield e.dur || 2.6; this.probe = false; this.wTarget = null;
+      } else if (e.type === 'fast') { this.wTarget = 1.35; SL.say('wren', e.text, { at: () => this.wrenHead() }); yield e.dur; this.wTarget = null; }
+      else if (e.type === 'jump') {
+        this.wTarget = 0; SL.say('wren', e.text || 'Crack. Jumping it — give me rope!', { at: () => this.wrenHead() });
+        yield 1.4;
+        // the jump needs ~1 m of slack
+        const ok = this.slack >= 0.8;
+        this.jumpT = 0; this.jumping = true; SL.audio && SL.audio.whoosh(0.4);
+        const x0 = this.wx, gain = ok ? 1.6 : Math.max(0.3, this.slack + 0.2);
+        for (let t = 0; t < 0.6; t += SL.dt) { this.wx = x0 + gain * SL.ease.outCubic(t / 0.6); this.jy = Math.sin(t / 0.6 * Math.PI) * 0.45; yield 0; }
+        this.jy = 0; this.jumping = false; SL.audio && SL.audio.step(1.2);
+        this.jumps++;
+        if (!ok) { this.badJumps++; cam.shake(0.3); SL.burst(this.wx, 0.1, 14, { color: '#ffffff', speed: 1.5, life: 0.8, size: 0.05 }); SL.say('wren', 'WHOA— the rope yanked me back! I nearly landed IN it!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -3, freedom: -1 }, 'yanked mid-jump'); this.wx = x0 + gain + 0.0; yield 2.4; this.wx += 0.0; }
+        else { SL.say('wren', 'Over. Thanks.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 1 }); }
+        this.wTarget = null;
+      } else if (e.type === 'break') {
+        yield* this.breakThrough();
+      }
+      this.event = null;
+    },
+    *breakThrough() {
+      this.wTarget = 0.6;
+      SL.say('wren', 'Dad... the snow sounds hollow here—', { at: () => this.wrenHead() });
+      yield 0.9;
+      // through!
+      const s = Math.max(0, this.slack);
+      this.fallSlack = s;
+      SL.audio && (SL.audio.thump(1), SL.audio.whoosh(1), SL.audio.voice('wren', 3));
+      cam.shake(0.7); SL.hitstop(0.08);
+      for (let i = 0; i < 40; i++) SL.emit({ x: this.wx + (Math.random() - 0.5) * 1.2, y: 0.1, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 3, g: 9, life: 1.2, size: 0.04 + Math.random() * 0.06, color: '#f2f7fb' });
+      this.mode = 'arrest'; this.wy = 0; this.slideV = Math.min(4.2, 1.2 + s * 0.7); this.depth = 1.6 + s; this.swingAmp = 0.6 + s * 0.12; this.arrestT = 0;
+      SL.slowmo(0.5, 0.8);
+      SL.hint('HOLD to dig the axe in. Hardest when she swings out.', 7);
+      SL.flag('ch7slack', +s.toFixed(1));
+    },
+
+    // ---------- arrest ----------
+    arrestStep(dt, hold) {
+      this.arrestT += dt;
+      // she drops into the crevasse, swinging
+      this.wy = SL.damp(this.wy, -this.depth, 5, dt);
+      const amp = this.swingAmp * Math.exp(-this.arrestT / 9), ph = this.arrestT * 3.6;
+      this.swing = Math.sin(ph) * amp;
+      const load = 0.4 + Math.max(0, Math.sin(ph)) * amp * 1.7 + (this.arrestT < 0.5 ? 0.8 : 0);
+      this.load = load;
+      const fr = hold ? (this.stam > 0 ? 1.15 : 0.38) : 0.6;
+      if (hold) this.stam = Math.max(0, this.stam - dt * 0.26); else this.stam = Math.min(1, this.stam + dt * 0.34);
+      const acc = (load - fr) * 3.2;
+      this.slideV = Math.max(0, this.slideV + acc * dt - this.slideV * (hold && this.stam > 0 ? 3 : 0.4) * dt);
+      if (this.slideV > 0.05) {
+        this.cx += this.slideV * dt; this.wy -= this.slideV * dt * 0.3; this.depth += this.slideV * dt;
+        if (hold && Math.random() < dt * 30) SL.emit({ x: this.cx + 1.0, y: 0.1, vx: -1 - Math.random(), vy: Math.random() * 1.5, g: 6, life: 0.6, size: 0.04, color: '#ffffff', a: 0.8 });
+        SL.audio && SL.audio.reel(Math.min(1, this.slideV));
+      } else SL.audio && SL.audio.reel(0);
+      if (hold && load > 1.1 && this.stam > 0) this.bite = (this.bite || 0) + dt;
+      if (this.cx > LIP - 1.25) { // dragged to the lip
+        this.cx = LIP - 1.25; this.slideV = 0;
+        if (!this.atLip) { this.atLip = true; cam.shake(0.5); SL.audio && SL.audio.thump(0.9); SL.say('cal', 'NO— no no no—', { at: () => this.calHead() }); this.depth += 1.2; }
+      }
+      SL.audio && SL.audio.creak(SL.clamp(load / 2.5, 0, 1));
+      SL.audio && SL.audio.heart(90 + load * 20);
+    },
+
+    // ---------- haul ----------
+    haulStep(dt, hold) {
+      this.swing = SL.damp(this.swing, 0, 2, dt);
+      // a tap is a call: "Kick!"
+      if (I.pressed) this.pressT = SL.time;
+      if (I.released && SL.time - (this.pressT || 0) < 0.25 && !this.kicking && !this.callPending) {
+        SL.say('cal', 'Kick!', { at: () => this.calHead() });
+        const lat = 0.25 + (1 - SL.state.trust / 100) * 1.5;
+        const ignore = SL.state.trust < 40 && Math.random() < 0.35;
+        this.callPending = !ignore; this.kickAt = SL.time + lat;
+        if (ignore) SL.whisper('she didn\'t hear you', () => this.wrenHead(), '#a9c6ff');
+      }
+      this.selfT = (this.selfT || 0) - dt;
+      if (!this.kicking && ((this.callPending && SL.time >= this.kickAt) || (this.selfT <= 0 && !this.callPending))) {
+        this.kicking = 0.75; this.callPending = false; this.selfT = 2.4 + Math.random() * (SL.state.trust >= 55 ? 0.6 : 2.2);
+        SL.say('wren', ['Now!', 'Kicking!', 'Now!', 'Go!'][this.kicks++ % 4 || 0], { at: () => this.wrenHead() });
+        SL.audio && SL.audio.thump(0.4); SL.burst(LIP + 0.75, this.wy + 0.3, 8, { color: '#dff2ff', speed: 1, life: 0.6, size: 0.04 });
+      }
+      if (this.kicking) this.kicking = Math.max(0, this.kicking - dt);
+      if (hold) {
+        if (this.kicking) { const d = 0.75 * dt; this.wy = Math.min(0, this.wy + d); this.rope.run = (this.rope.run || 0) + d * 3; SL.audio && SL.audio.reel(0.7); this.hauled = (this.hauled || 0) + d; }
+        else { this.saw += dt; SL.audio && SL.audio.reel(0); SL.audio && SL.audio.creak(0.8); if (Math.random() < dt * 8) SL.emit({ x: LIP, y: 0.0, vx: 0.4, vy: -0.6, g: 3, life: 0.6, size: 0.03, color: '#ffffff' }); }
+      } else { this.saw = Math.max(0, this.saw - dt * 0.4); SL.audio && SL.audio.creak(0.1); }
+      if (this.saw > 2.2) { // the lip collapses under the loaded rope
+        this.saw = 0; this.lipFalls++; this.wy -= 0.5; cam.shake(0.4); SL.audio && SL.audio.thump(0.7);
+        for (let i = 0; i < 16; i++) SL.emit({ x: LIP + Math.random() * 0.3, y: 0, vx: Math.random(), vy: -Math.random(), g: 9, life: 1.2, size: 0.05, color: '#eef6fb' });
+        SL.say('wren', 'The lip! It\'s breaking off on me!', { at: () => this.wrenHead() }); this.adjSoft({ trust: -2 }, 'you hauled on dead weight');
+      }
+      if (this.wy >= -0.05) this.out = true;
+    },
+
+    // ---------- drawing ----------
+    draw(c) {
+      const t = SL.time;
+      if (this.mode === 'tent') return this.drawTent(c, t);
+      A.sky(c, SKY);
+      A.glow(c, W * 0.78, 120, 220, '#ffffff', 0.5, true);
+      // mountains
+      const cx = cam.x * cam.ppm, gy = Math.min(H * 0.8, cam.toScreen(0, 0)[1]);
+      A.ridge(c, gy - 70, 190, 3.1, cx * 0.05, '#a9bfd8', { freq: 1.6, sharp: 1 });
+      A.ridge(c, gy - 40, 130, 5.7, cx * 0.1, '#86a2c2', { freq: 1.2, sharp: 1 });
+      A.ridge(c, gy - 10, 70, 8.2, cx * 0.18, '#cddbe9', { freq: 0.9, sharp: 0.6 });
+      cam.begin(c);
+      const L = cam.left() - 1, R = cam.right() + 1;
+      // glacier surface
+      const g = c.createLinearGradient(0, 0.2, 0, -6); g.addColorStop(0, '#f4f8fb'); g.addColorStop(0.15, '#d9e6ef'); g.addColorStop(1, '#8fb0c9');
+      c.fillStyle = g; c.beginPath(); c.moveTo(L, -8);
+      for (let x = L; x <= R; x += 0.25) { if (this.mode !== 'walk' && x > LIP - 0.02 && x < LIP + 1.4) { c.lineTo(x, -8); continue; } c.lineTo(x, this.surf(x)); }
+      c.lineTo(R, -8); c.fill();
+      // sastrugi + old cracks
+      c.strokeStyle = 'rgba(90,130,170,0.25)'; c.lineWidth = 0.02;
+      for (let i = Math.floor(L / 3); i < R / 3; i++) { const x = i * 3 + (i * 7 % 3); c.beginPath(); c.moveTo(x, this.surf(x) - 0.05); c.quadraticCurveTo(x + 0.6, -0.12, x + 1.4, this.surf(x + 1.4) - 0.04); c.stroke(); }
+      for (const cr of [27.5, 53.5]) { c.strokeStyle = '#2c5d8a'; c.lineWidth = 0.08; c.beginPath(); c.moveTo(cr, this.surf(cr) + 0.01); c.lineTo(cr + 0.15, -0.35); c.stroke(); c.fillStyle = 'rgba(44,93,138,0.35)'; c.fillRect(cr - 0.05, -0.6, 0.3, 0.6); }
+      // the hidden bridge: a faint sag + shadow line (readable if you look)
+      if (this.mode === 'walk') { c.strokeStyle = 'rgba(120,160,200,0.35)'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(LIP - 1.3, -0.02); c.quadraticCurveTo(LIP, -0.1, LIP + 1.3, -0.02); c.stroke(); }
+      // crevasse cutaway
+      if (this.mode !== 'walk') this.drawCrevasse(c, t);
+      // people
+      if (this.mode === 'walk') this.drawWalk(c, t);
+      else this.drawArrest(c, t);
+      SL.drawParticles(c);
+      cam.end(c);
+      // blowing snow
+      c.fillStyle = 'rgba(255,255,255,0.6)'; for (const f of this.flakes) c.fillRect(f.x, f.y, f.s * 1.6, f.s);
+      if (this.mode === 'arrest') this.drawStam(c);
+      A.vignette(c, 0.4); A.grain(c, 0.05);
+    },
+    drawCrevasse(c, t) {
+      const x0 = LIP, x1 = LIP + 1.4, bot = -14;
+      const g = c.createLinearGradient(0, 0, 0, -9); g.addColorStop(0, '#5aa0cf'); g.addColorStop(0.4, '#1f5c8f'); g.addColorStop(1, '#06182c');
+      c.fillStyle = g; c.beginPath(); c.moveTo(x0, 0.02); c.lineTo(x1, 0.02); c.lineTo(x1 - 0.2, bot); c.lineTo(x0 + 0.3, bot); c.closePath(); c.fill();
+      // ice wall striations
+      c.strokeStyle = 'rgba(200,235,255,0.25)'; c.lineWidth = 0.02;
+      for (let i = 0; i < 14; i++) { const y = -0.4 - i * 0.6; c.beginPath(); c.moveTo(x0 + 0.02 * i, y); c.lineTo(x0 + 0.25, y - 0.2); c.stroke(); c.beginPath(); c.moveTo(x1 - 0.02 * i, y - 0.3); c.lineTo(x1 - 0.3, y - 0.45); c.stroke(); }
+      // lip overhang
+      c.fillStyle = '#eef5fa'; c.beginPath(); c.moveTo(x0 - 0.4, 0.05); c.lineTo(x0 + 0.12, 0.05); c.quadraticCurveTo(x0 + 0.16, -0.12, x0 + 0.02, -0.22); c.lineTo(x0 - 0.4, -0.25); c.fill();
+      // glow from depth
+      A.glow(c, x0 + 0.7, -3, 2.5, '#7fd0ff', 0.12);
+    },
+    drawWalk(c, t) {
+      const cy = this.surf(this.cx), wy = this.surf(this.wx) + (this.jy || 0);
+      const cw = !this.holding;
+      this.cal.face = 1; this.wren.face = 1;
+      // packs
+      const Jc = SL.pose.stand(this.cal, this.cx, cy, { walk: this.cph, walkAmp: cw ? 1 : 0, lean: cw ? 0.08 : -0.12, crouch: cw ? 0 : 0.12, hL: [this.cx - 0.25, cy + 0.85], hR: [this.cx + 0.25, cy + 0.95] });
+      this.pack(c, Jc, '#3c5a7a'); this.cal.draw(c, Jc);
+      // ice axe in Cal's hand
+      c.strokeStyle = '#3a3a40'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(Jc.hL[0], Jc.hL[1]); c.lineTo(Jc.hL[0] + 0.05, Jc.hL[1] - 0.55); c.stroke();
+      const moving = (this.wTarget == null || this.wTarget > 0) && this.slack > 0.05;
+      const Jw = SL.pose.stand(this.wren, this.wx, wy, { walk: this.wph, walkAmp: moving && !this.jumping ? 1 : 0, lean: this.jumping ? 0.3 : this.slack <= 0.06 ? -0.25 : 0.06, hR: this.probe ? [this.wx + 0.45, wy + 0.6] : null });
+      this.pack(c, Jw, '#4a6b3a'); this.wren.draw(c, Jw);
+      if (this.probe) { c.strokeStyle = '#c9ced6'; c.lineWidth = 0.025; const d = Math.sin(t * 4) * 0.15; c.beginPath(); c.moveTo(this.wx + 0.45, wy + 0.65); c.lineTo(this.wx + 0.7, wy - 0.3 + d); c.stroke(); }
+      // rope: lying in the snow reads as danger
+      A.rope(c, this.rope, 0.04, '#e05a2a', '#ffd16a', this.cx * 3);
+      if (this.slack > 3.2) { let n = 0; for (let i = 0; i < this.rope.n; i++) if (this.rope.y[i] < this.surf(this.rope.x[i]) + 0.05) n++; if (n > 6) A.glow(c, (this.cx + this.wx) / 2, 0.1, 1.2, '#6aa8ff', 0.15); }
+    },
+    pack(c, J, col) { const dx = J.chest[0] - J.hip[0], f = 1; c.fillStyle = col; c.save(); c.translate(J.chest[0] - 0.2 * f - dx * 0.2, J.chest[1] - 0.25); c.rotate(-dx * 0.6); SL.rr(c, -0.14, -0.2, 0.28, 0.5, 0.08); c.fill(); c.restore(); },
+    drawArrest(c, t) {
+      // Cal on his belly, axe in, feet downslope (away from the hole)
+      const x = this.cx, hold = this.holding && this.stam > 0;
+      this.cal.face = 1;
+      const dig = hold ? 0.06 : 0;
+      this.cal.draw(c, { hip: [x - 0.45, 0.18], chest: [x + 0.12, 0.2], head: [x + 0.38, 0.26 + dig], hL: [x + 0.55, 0.15 - dig], hR: [x + 0.48, 0.32], fL: [x - 1.25, 0.06], fR: [x - 1.15, 0.14 + (hold ? Math.sin(t * 20) * 0.03 : 0)], kneeSgn: 1, elbowSgn: -1, look: 0.4 });
+      // axe pick into the snow
+      c.strokeStyle = '#3a3a40'; c.lineWidth = 0.04; c.beginPath(); c.moveTo(x + 0.5, 0.25); c.lineTo(x + 0.62, -0.05 - dig * 2); c.stroke();
+      if (hold && this.load > 1.1) A.glow(c, x + 0.6, 0.0, 0.35, '#ffffff', 0.5);
+      // the rope
+      A.rope(c, this.rope, 0.045, '#e05a2a', '#ffd16a', this.rope.run || 0);
+      // Wren hanging in the crevasse
+      const wx = LIP + 0.35 + this.swing, wy = this.wy;
+      this.wren.face = 1;
+      const kick = this.kicking ? Math.sin((0.75 - this.kicking) / 0.75 * Math.PI) : 0;
+      const J = SL.pose.hang(this.wren, wx, wy, t * 0.5);
+      J.hR = [wx + 0.05, wy + 0.85]; J.hL = [wx - 0.05, wy + 0.95];
+      if (this.mode === 'haul') { J.fR = [LIP + 1.2 - 0.05, wy - 0.25 + kick * 0.3]; J.fL = [wx + 0.35 + kick * 0.3, wy - 0.45]; J.hL = [LIP + 1.2 - 0.08, wy + 0.9 + kick * 0.2]; }
+      this.wren.draw(c, J);
+      // her ice axe planted in the far wall during the haul
+      if (this.mode === 'haul') { c.strokeStyle = '#3a3a40'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(J.hL[0], J.hL[1]); c.lineTo(LIP + 1.25, J.hL[1] + 0.15); c.stroke(); }
+      if (this.kicking && this.holding) A.glow(c, wx, wy + 0.5, 0.6, '#ffd48a', 0.35);
+      // anchor during haul: axe + pulley at the snow
+      if (this.mode === 'haul') { c.fillStyle = '#c9ced6'; c.beginPath(); c.arc(this.cx + 0.8, 0.12, 0.06, 0, 6.283); c.fill(); }
+    },
+    drawStam(c) {
+      const p = cam.toScreen(this.cx - 1.6, 1.3);
+      c.save(); c.lineCap = 'round'; c.lineWidth = 5;
+      c.strokeStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.arc(p[0], p[1], 20, Math.PI * 0.75, Math.PI * 2.25); c.stroke();
+      c.strokeStyle = this.stam < 0.25 ? '#ff6a5c' : '#ffe6b0'; c.beginPath(); c.arc(p[0], p[1], 20, Math.PI * 0.75, Math.PI * (0.75 + 1.5 * this.stam)); c.stroke();
+      c.font = 'italic 13px ' + SL.FONT; c.fillStyle = 'rgba(30,40,60,0.75)'; c.textAlign = 'center'; c.fillText('grip', p[0], p[1] + 36);
+      // distance to the lip
+      const q = cam.toScreen(LIP - 0.2, 0.6);
+      c.fillStyle = 'rgba(30,40,60,0.6)'; c.fillText(Math.max(0, LIP - 1.25 - this.cx).toFixed(1) + ' m to the edge', q[0] - 40, q[1] - 40);
+      c.restore();
+    },
+    drawTent(c, t) {
+      A.sky(c, ['#050a1c', '#0f1f3f', '#1f3560']);
+      // stars
+      for (let i = 0; i < 120; i++) { const x = (i * 97.3) % W, y = (i * 53.7) % (H * 0.6), a = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + i)); c.fillStyle = `rgba(255,255,255,${a * 0.8})`; c.fillRect(x, y, 1.6, 1.6); }
+      A.ridge(c, H * 0.6, 140, 3.1, 0, '#1a2c4a', { freq: 1.6, sharp: 1 });
+      const g = c.createLinearGradient(0, H * 0.66, 0, H); g.addColorStop(0, '#2a4468'); g.addColorStop(1, '#0d1a2e');
+      c.fillStyle = g; c.fillRect(0, H * 0.66, W, H);
+      // tent glowing
+      const tx = W * 0.5, ty = H * 0.72;
+      A.glow(c, tx, ty - 40, 260, '#ffb060', 0.35);
+      c.fillStyle = '#e8873a'; c.beginPath(); c.moveTo(tx - 150, ty + 30); c.lineTo(tx, ty - 110); c.lineTo(tx + 150, ty + 30); c.closePath(); c.fill();
+      c.fillStyle = '#ffcf8a'; c.globalAlpha = 0.5; c.beginPath(); c.moveTo(tx - 120, ty + 26); c.lineTo(tx, ty - 90); c.lineTo(tx + 120, ty + 26); c.fill(); c.globalAlpha = 1;
+      // silhouettes inside
+      c.fillStyle = 'rgba(80,40,20,0.55)';
+      c.beginPath(); c.arc(tx - 40, ty - 30, 16, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tx - 40, ty + 5, 26, 32, 0, 0, 6.283); c.fill();
+      c.beginPath(); c.arc(tx + 45 + Math.sin(t * 0.8) * 2, ty - 24, 14, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(tx + 45, ty + 8, 22, 28, 0, 0, 6.283); c.fill();
+      // the journal (a small rectangle in her hands)
+      c.fillStyle = 'rgba(60,30,10,0.6)'; c.fillRect(tx + 18, ty - 6, 22, 14);
+      c.fillStyle = 'rgba(255,255,255,0.7)'; for (const f of this.flakes) c.fillRect(f.x, f.y, f.s, f.s);
+      A.vignette(c, 0.55); A.grain(c, 0.06);
+    },
+
+    // ---------- beats ----------
+    *beatWalk() {
+      this.mode = 'walk'; this.cx = 0; this.wx = 7.5;
+      SL.say('narr', 'Six hours up the glacier. One rope, nine metres, between you.'); yield 3.4;
+      SL.hint('RELEASE to walk. HOLD to stop and brace. Keep the rope just off the snow.', 9);
+      this.ev = [
+        { x: 11, type: 'say', text: 'If I go in a crevasse, what do you do?' },
+        { x: 14, type: 'say', who: 'cal', text: 'Drop. Dig in. Don\'t let you drag me in after you.' },
+        { x: 17, type: 'say', text: 'Romantic.' },
+        { x: 21, type: 'probe', text: 'Probing...', dur: 2.6 },
+        { x: 26.6, type: 'jump' },
+        { x: 33, type: 'say', text: SL.flag('sawMap') ? 'I\'ve read Mum\'s book cover to cover. Kestrel Ridge is next summer.' : 'There\'s a ridge in Mum\'s book. Kestrel Ridge. Next summer.' },
+        { x: 37, type: 'say', who: 'cal', text: 'That\'s the ridge she...' },
+        { x: 39, type: 'fast', text: 'I know which ridge it is. Keep up.', dur: 6 },
+        { x: 47, type: 'probe', text: 'Hm. Soft here.', dur: 2.4 },
+        { x: 52.6, type: 'jump', text: 'Another one. Rope!' },
+        { x: 59, type: 'say', text: 'This is training, Dad. That\'s all this is.' },
+        { x: LIP - 0.4, type: 'break' },
+      ];
+      yield () => this.mode === 'arrest';
+    },
+    *beatArrest() {
+      if (this.mode !== 'arrest') { this.mode = 'arrest'; this.wy = -2; this.slideV = 1.5; this.depth = 2.4; this.swingAmp = 0.7; this.arrestT = 0; this.cx = LIP - 6; this.stam = 1; }
+      yield 0.4;
+      SL.say('wren', 'DAD—', { at: () => this.wrenHead() });
+      yield () => this.arrestT > 10 && this.slideV < 0.05;
+      SL.audio && SL.audio.heart(0);
+      const lip = this.atLip;
+      SL.say('narr', lip ? 'Right at the edge. The rope cutting into the lip. But stopped.' : 'Stopped. The axe holds. You breathe for the first time in ten seconds.'); yield 3.4;
+      SL.say('wren', 'I\'m okay! I\'m okay. I\'m hanging. Nothing broken.', { at: () => this.wrenHead() }); yield 3;
+      if (lip) this.adjSoft({ trust: -3 }, 'dragged to the edge'); else this.adjSoft({ trust: 4 }, 'you held her');
+      SL.flag('ch7arrest', lip ? 'lip' : 'held');
+      SL.say('narr', 'Ice screw. Sling. Axe as a deadman. You build the anchor one-handed, the other arm locked.'); yield 4;
+    },
+    *beatHaul() {
+      this.mode = 'haul'; this.wy = this.wy || -this.depth || -3; if (this.wy > -1.5) this.wy = -2.5; this.kicks = 0; this.saw = 0;
+      if (this.cx > LIP - 1.25 || !this.cx) this.cx = LIP - 1.6;
+      SL.say('wren', 'Haul when I kick. I can\'t climb this and hang at the same time.', { at: () => this.wrenHead() }); yield 3;
+      SL.hint('Tap to call "Kick!". HOLD to haul while she kicks — hauling dead weight saws the lip.', 9);
+      yield () => this.out;
+      SL.audio && SL.audio.bell(4);
+      this.wy = 0;
+      SL.say('wren', 'Out. I\'m out.', { at: () => [LIP - 0.5, 1.2] }); yield 2;
+      SL.say('narr', 'She crawls to you on her knees. Neither of you says anything for a long time.'); yield 3.6;
+    },
+    *beatTent() {
+      this.mode = 'tent';
+      SL.fade(1, 0.8); yield 0.9; SL.fade(0, 1.6);
+      SL.audio && SL.audio.wind(0.12, 0.3);
+      yield 1.6;
+      SL.say('narr', 'Night. The tent glows like a lantern on the ice.'); yield 3;
+      SL.say('wren', 'I brought Mum\'s journal. I\'ve never read you this bit.'); yield 3.2;
+      SL.say('wren', '"On a ridge, there is only one rule. When one falls, the other jumps."'); yield 4.4;
+      SL.say('cal', 'Off the other side. The rope over the crest catches you both.'); yield 3.6;
+      SL.say('wren', 'You knew it.'); yield 1.8;
+      SL.say('cal', 'She wrote it about me. I fell, the first year. She jumped.'); yield 4;
+      SL.say('wren', 'Would you? Jump?'); yield 2;
+      SL.say('narr', 'The wind fills the silence before you can.'); yield 3;
+      SL.flag('readJournal', true);
+      SL.say('wren', 'Here. You keep it. Or I will.'); yield 1.2;
+      const ch = SL.choice({ hold: 'keep the journal', release: 'she keeps it', at: () => [0.3, 2.2], win: 7 });
+      yield ch;
+      if (ch.result === 'hold') { SL.flag('journal', 'cal'); SL.say('cal', 'I\'ll keep it. For now.'); this.adjSoft({ trust: 1 }); yield 2.4; }
+      else { SL.flag('journal', 'wren'); SL.say('cal', 'It\'s yours. It was always going to be yours.'); this.adjSoft({ freedom: 2 }, 'you let her carry it'); yield 3; }
+      const lip = SL.flag('ch7arrest') === 'lip', bad = (this.lipFalls || 0) >= 2 || this.badJumps >= 2;
+      SL.knot(SL.state, 7, lip || bad ? 'frayed' : (this.yanks || 0) >= 3 ? 'held' : 'warm', lip ? 'Prusik, frozen — dragged to the lip' : bad ? 'Prusik, rough — the lip kept breaking' : 'Prusik — she climbed out on your haul');
+    },
+    beats: [
+      function* () { yield* this.beatWalk(); },
+      function* () { yield* this.beatArrest(); },
+      function* () { yield* this.beatHaul(); },
+      function* () { yield* this.beatTent(); },
+    ],
+    dbg() { return `mode ${this.mode} cx ${this.cx.toFixed(1)} wx ${this.wx.toFixed(1)} slack ${(this.slack || 0).toFixed(2)} wy ${(this.wy || 0).toFixed(2)} v ${(this.slideV || 0).toFixed(2)} stam ${this.stam.toFixed(2)} load ${(this.load || 0).toFixed(2)} saw ${this.saw.toFixed(2)}`; },
+  });
+})();
