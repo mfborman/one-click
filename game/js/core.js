@@ -44,8 +44,17 @@
     }
     return out;
   };
-  // a repeated mechanical slip (same ledger note) costs trust only twice per chapter: clumsy hands never decide the ending
-  SL.capRepeat = (note, d) => note && note.n >= 2 && (d.trust || 0) < 0 ? Object.assign({}, d, { trust: 0 }) : d;
+  // a repeated mechanical outcome (same ledger note) counts only twice per chapter, good or bad: hands never decide the ending, style does
+  SL.capRepeat = (note, d) => note && note.n >= 2 ? {} : d;
+  SL.DRIFT = 0.75; // at each chapter start (II-IX) stats drift a quarter of the way back to 50: recent chapters count most
+  SL.PRESENCE = 4; // trust per rope question answered (+) or left hanging (-), on top of each scene's own reaction
+  // title/credits pointer to an ending not found yet: names the play style that reaches it
+  SL.HINTS = {
+    team: 'let go when she asks — and answer her on the rope.',
+    short: 'hold on when she asks to go — and answer her on the rope.',
+    solo: 'let go when she asks — and leave her rope questions hanging.',
+    frayed: 'hold on when she asks to go — and leave her rope questions hanging.',
+  };
   // ending lines: [plain, answered Isa's word on the ridge, left 3+ of her rope questions unanswered]
   const ENDL = {
     team: ['She leads. You follow. The rope runs warm between you.', 'She leads. You follow. Some days the rope still says it: short, short, long.', 'She leads. You follow. You still miss half of what the rope says.'],

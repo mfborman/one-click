@@ -97,6 +97,7 @@
       if (T.asking === a) T.asking = null;
       if (!o.quiet) {
         const st = F(); (st.tugLog = st.tugLog || []).push({ ch: SL.state.chapter, q: o.q || '', a: a.result });
+        if (a.result !== 'yank') SL.adj({ trust: a.result === 'silence' ? -SL.PRESENCE : SL.PRESENCE }); // being there on the rope is the trust axis of the endings
         if (a.result === 'silence') {
           st.tugSilence = (st.tugSilence || 0) + 1;
           const s = o.silence || {};

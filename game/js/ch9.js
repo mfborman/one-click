@@ -283,7 +283,7 @@
       const t = SL.time, st = this.storm;
       const sky = SL.lerpPal({ s: ['#3f6ea8', '#8fb4d6', '#dfe8ee'] }, { s: ['#1b2130', '#3a4152', '#6a6f7c'] }, st).s;
       A.sky(c, this.mode === 'dawn' ? ['#3a4a7a', '#d79a8a', '#f7d6a8'] : sky);
-      if (this.flash > 0) { c.fillStyle = `rgba(230,235,255,${this.flash * 0.35})`; c.fillRect(0, 0, W, H); }
+      if (this.flash > 0 && !SL.settings.reduced) { c.fillStyle = `rgba(230,235,255,${this.flash * 0.35})`; c.fillRect(0, 0, W, H); }
       // sea of cloud below + distant peaks
       const crestView = this.mode === 'traverse' || this.mode === 'cairn' || this.mode === 'dawn';
       const gy = crestView ? Math.min(H * 0.85, cam.toScreen(0, -2.6)[1]) - 60 : H * 0.66;

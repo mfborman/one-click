@@ -114,7 +114,7 @@
   // ---------- round 1 playability: a repeated slip stops costing trust after twice per chapter ----------
   { const st = SL.newState(), note = { n: 0 };
     for (let i = 0; i < 20; i++) { SL.adjust(st, SL.capRepeat(note, { trust: -3, freedom: -1 })); note.n++; }
-    ok(st.trust === 44 && st.freedom === 30 && SL.capRepeat(note, { trust: 2 }).trust === 2, 'trust cap: 20 identical slips cost -6 trust (freedom and gains untouched)'); }
+    ok(st.trust === 44 && st.freedom === 48 && SL.capRepeat({ n: 1 }, { trust: 2 }).trust === 2 && SL.capRepeat(note, { trust: 2 }).trust === undefined, 'repeat cap: 20 identical outcomes count twice per chapter (trust, freedom, gains alike)'); }
 
   // ---------- round 1 playability: chapter logic run in node against stubs ----------
   if (isNode) {
@@ -142,6 +142,47 @@
     for (; !c9.jumped && t9 < 20; t9 += 1 / 60) c9.fallStep(1 / 60, false);
     ok(c9.jumped && t9 > 3 && hints.some(h => /let go/.test(h)), 'ch9: the jump is never automatic within 3 s of the fall, and is prompted');
     delete global.window;
+  }
+
+  // ---------- round 2 playability: engine (menus, saves, pause) against DOM stubs ----------
+  if (isNode) {
+    const p = require('path'), fs = require('fs'), L = {};
+    global.window = { SL, addEventListener: (k, f) => { L[k] = f; }, innerWidth: 1280, innerHeight: 720, localStorage: SL.memoryBackend() };
+    global.document = { getElementById: () => ({ getContext: () => ({}), style: {} }), addEventListener() {} };
+    global.location = { search: '' };
+    require(p.join(__dirname, 'js/engine.js'));
+    const I = SL.input, key = (type, k) => L[type]({ key: k === 'Space' ? ' ' : k, code: k, repeat: false, preventDefault() {} });
+    const frame = (m, n) => { for (let i = 0; i < (n || 1); i++) { if (I.down) I.held += 1 / 60; m && m.update(1 / 60); I.pressed = I.released = false; } };
+    const holdSel = m => { key('keydown', 'Space'); frame(m, 50); key('keyup', 'Space'); frame(m, 2); };
+    const tap = m => { key('keydown', 'Space'); frame(m, 6); key('keyup', 'Space'); frame(m, 2); };
+    // menu: the hold that opened it, or that chose an item, never moves the cursor on release
+    let chosen = [];
+    const m = SL.Menu(['a', 'b', 'c'].map(x => ({ label: x, act: () => chosen.push(x) })));
+    key('keydown', 'Space'); frame(m, 5); key('keyup', 'Space'); frame(m, 2); // still holding from the previous screen
+    const afterOpen = m.i; tap(m); const afterTap = m.i; holdSel(m);
+    ok(afterOpen === 0 && afterTap === 1 && chosen.join() === 'b' && m.i === 1, 'menu: releasing a hold selects without also moving the cursor');
+    // New Game over a save: first hold only arms it, a tap disarms, a second hold overwrites
+    let started = 0; const t = SL.Menu([{ label: 'Continue', act() {} }, { label: 'New Game', confirm: true, act: () => started++ }]); t.i = 1; frame(t);
+    holdSel(t); const armed = t.items[1].armed && started === 0; tap(t); tap(t); holdSel(t); const disarmed = started === 0; holdSel(t);
+    ok(armed && disarmed && started === 1 && t.i === 1, 'menu: New Game over a save needs a deliberate second hold');
+    ok(/label: 'New Game'[^\n]*confirm: !!save/.test(fs.readFileSync(p.join(__dirname, 'js/scenes.js'), 'utf8')), 'title: New Game is a confirm item when a save exists');
+    // mid-beat save: stats as of the beat's checkpoint, not the live state
+    SL.state = SL.newState(); SL.state.chapter = 1; SL.checkpoint(2);
+    SL.adj({ freedom: 8, trust: 2 }); SL.state.playMs = 5000; SL.saveResume();
+    const r = SL.store.load();
+    ok(r.beat === 2 && r.freedom === 50 && r.trust === 50 && r.playMs === 5000 && SL.state.freedom === 58, 'save mid-beat: resume replays the beat from its starting stats (no double count)');
+    // Esc / blur while Space is held: frozen hold, never a release
+    SL.scene = { pausable: true }; let rel = 0; const watch = () => { rel += I.released ? 1 : 0; I.pressed = I.released = false; };
+    key('keydown', 'Space'); watch(); key('keydown', 'Escape'); watch(); const pausedDown = SL.isPaused() && !I.down;
+    key('keyup', 'Space'); watch(); key('keydown', 'Escape'); watch(); // let go during the pause, then resume
+    const frozen = !SL.isPaused() && I.down && rel === 0;
+    key('keydown', 'Space'); watch(); const still = I.down && rel === 0; key('keyup', 'Space'); watch();
+    ok(pausedDown && frozen && still && rel === 1 && !I.down, 'pause mid-hold: no release until a real key-up after resume');
+    rel = 0; key('keydown', 'Space'); watch(); L.blur(); watch(); key('keydown', 'Space'); watch(); SL.togglePause(); watch(); // resume chosen by holding Space in the menu
+    key('keyup', 'Space'); watch();
+    ok(rel === 0 && I.down, 'blur mid-hold, resume by menu hold: the menu key-up is swallowed, the hold stays frozen');
+    key('keydown', 'Space'); key('keyup', 'Space'); watch(); SL.scene = null;
+    delete global.window; delete global.document; delete global.location;
   }
 
   // ---------- browser-only: chapters ----------

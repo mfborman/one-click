@@ -180,7 +180,18 @@
       if (this.hasWren) SL.run((function* () { for (let t = 0; t < 2.5; t += SL.dt) { self.wrenX = SL.damp(self.wrenX, -1.6, 1.6, SL.dt); yield 0; } })(), this);
       yield 2;
       SL.hint('Hold to bring it up. Let go to give it line.', 6);
-      yield () => this.rig.kite.len > 10 && this.rig.kite.alt > 6 || this.rig.down;
+      let waitT = 0, allT = 0; // the epilogue is not a test: a re-hint every 12 s, and after 40 s the line runs out by itself
+      yield () => {
+        waitT += SL.dt; allT += SL.dt;
+        if (waitT > 12) {
+          waitT = 0;
+          if (this.hasKid) SL.say('isa', 'Let it go, Grandad! Give it string!', { at: () => this.kidHead() });
+          else if (this.hasWren) SL.say('wren', 'Give it string, old man. Let it go.', { at: () => this.wrenHead() });
+          else SL.say('wren', '(Let it GO, Dad! Give it string!)', { small: true });
+          SL.hint('Let go of Space — and keep it let go while the kite pulls', 7); }
+        if (allT > 40 && this.rig.kite.len <= 10) this.rig.kite.len = 10.5;
+        return this.rig.kite.len > 10 && this.rig.kite.alt > 6 || this.rig.down || allT > 55;
+      };
       SL.say('cal', 'Still got it.', { at: () => this.calHead() }); yield 2;
     },
     *beatWishes() {

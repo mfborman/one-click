@@ -295,12 +295,19 @@
       yield 1.5;
       SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() });
       SL.hint('Let go of Space — the line runs out when the kite pulls', 7);
-      let heldT = 0; // someone who keeps holding is told again, not left at 4 m forever
-      yield () => { heldT = I.down ? heldT + SL.dt : 0; if (heldT > 5) { heldT = -3; SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() }); SL.hint('Let go of Space — the line runs out when the kite pulls', 7); } return this.rig.kite.len > 9; };
+      // someone who keeps holding, or keeps tapping, is told again — and after 40 s the wind takes the line anyway: nobody is left at 4 m forever
+      let heldT = 0, waitT = 0, allT = 0;
+      yield () => {
+        heldT = I.down ? heldT + SL.dt : 0; waitT += SL.dt; allT += SL.dt;
+        if (heldT > 5 || waitT > 12) { heldT = -3; waitT = 0; SL.say('wren', 'Let it GO, Dad! Give it string!', { at: () => this.wrenHead() }); SL.hint('Let go of Space — and keep it let go while the kite pulls', 7); }
+        if (allT > 40 && this.rig.kite.len <= 9) { this.rig.kite.len = 9.5; SL.clearHint(); }
+        return this.rig.kite.len > 9;
+      };
       SL.say('wren', 'It\'s flying! It\'s FLYING!', { at: () => this.wrenHead() }); this.jump();
       yield 2.5;
       SL.say('cal', 'Hold to bring it up. Let go to give it line.', { at: () => this.calHead() });
-      yield () => this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down;
+      let upT = 0; // same safety net: a re-hint, then the kite is simply high enough
+      yield () => { upT += SL.dt; if (upT > 15 && upT - SL.dt <= 15) SL.hint('Let go to give it line. Hold, briefly, to lift it.', 7); return this.rig.kite.len > 15 && this.rig.kite.alt > 9 || this.rig.down || upT > 45; };
       if (this.rig.down) { SL.say('wren', 'It fell! Again!', { at: () => this.wrenHead() }); yield 1.5; yield* this.launchSeq(false); yield () => this.rig.kite.len > 15 && this.rig.kite.alt > 9; }
       SL.say('wren', 'Higher than the house!', { at: () => this.wrenHead() }); this.jump();
       yield 2;
@@ -328,20 +335,21 @@
         this.snaps++; SL.audio && SL.audio.snap(); cam.shake(0.5); SL.slowmo(0.35, 0.8);
         SL.say('wren', ['NO! Dad, it\'s getting away!', 'Not again!', 'Daaad!'][Math.min(2, this.snaps - 1)], { at: () => this.wrenHead() });
         if (this.snaps <= 2) this.adjSoft({ trust: -2 }); // a skill problem, not a choice: it stops costing trust
-        if (this.snaps === 3) SL.hint('Struggling? Esc → Settings → Assist widens every timing window.', 8);
+        if (this.snaps === 3) SL.hint('Struggling? Assist (Settings — title or Esc) widens every timing window.', 8);
       };
       SL.say('cal', 'Watch the water. Dark patches are gusts coming in.', { at: () => this.calHead() });
       SL.hint('Gusts: let the line run. Calm patches: hold to keep it up.', 9);
       while (this.done < this.targets.length) {
         const t = this.targets[this.done];
         this.wpoint = t; SL.say('wren', t.say, { at: () => this.wrenHead() }); SL.audio && SL.audio.note(this.done * 2 + 2);
-        let lastNag = SL.time; const tw0 = SL.time;
+        let lastNag = SL.time; const tw0 = t.t0 = t.t0 || SL.time; t.s0 = t.s0 == null ? this.snaps : t.s0; // the wish clock survives a snap and relaunch
         while (true) {
           yield 0;
           const k = this.rig.kite;
           if (t.kind === 'gull') { t.x = 12.5 + Math.sin(SL.time * 0.4) * 3; t.y = 13 + Math.sin(SL.time * 0.7) * 1.2; }
           if (k.snapped || this.rig.down) break;
           if (Math.hypot(k.x - t.x, k.y - t.y) < t.r) { t.hit = true; break; }
+          if (SL.time - tw0 > 90 || this.snaps - t.s0 >= 6) { t.hit = true; SL.say('wren', 'That\'s close enough, Dad! It counts!', { at: () => this.wrenHead() }); yield 1.2; break; } // a wish never becomes a wall
           if (SL.time - tw0 > 40 && !t.grown) { t.grown = true; t.r *= 1.6; SL.say('wren', 'Closer! That\'s close enough!', { at: () => this.wrenHead() }); } // the ring visibly widens
           if (SL.time - lastNag > 22) { lastNag = SL.time; SL.say('wren', k.len < Math.hypot(t.x, t.y) - 3 ? 'More string! Give it more string!' : 'Up! Pull it up!', { at: () => this.wrenHead() }); }
         }

@@ -23,6 +23,7 @@ Process: 10 research passes -> 3 competing builder agents (variants/a, b, c) cro
 - [05:00 CST] Check-in: round 1 playability fixes still running; no new round started. Snapshot committed.
 - Audit round 1: DONE. Story pass (Cal's secret seeded from ch1, ch7 jump choice, 12 dawn variants, distinct endings, continuity fixes) + playability pass (fixed ch6 soft-lock, ch7 haul spiral, ch1 unwinnable spool, kite-snap reaction window, ch3 opening, ch9 auto-jump, tug stall, trust cap, caption overlaps; added Chapter Select after first ending). smoke OK, selftest 45/45, 10-chapter sweep 0 errors.
 - [05:15 CST] Audit round 2 started early (4 auditors: full-run timing, replay+robustness, hook/seams, dialogue craft).
+- [06:00 CST] Round 2: 4 reports in; story pass applied (selftest 45/45). Playability fixer running (save-wipe menu bug, mid-beat double count, blur-as-release, tap-only stalls, ending balance by play style). No new round started.
 
 ## Next steps (for a resumed session)
 1. If research/*.md missing -> redo research passes.

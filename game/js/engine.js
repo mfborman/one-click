@@ -31,6 +31,9 @@
   // ---------- input ----------
   const I = SL.input = { down: false, pressed: false, released: false, held: 0, lastHeld: 0, any: false };
   let paused = false, pauseMenu = null;
+  // Esc/blur mid-hold must never count as letting go (ch9 jump, ch10 spool): the hold is frozen across the pause.
+  // frozen: the held key-state survives until a real keyup or a fresh press takes it over; swallowUp: the menu's own Space
+  let heldAtPause = null, frozen = false, swallowUp = false;
   function isSpace(e) { return e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar'; }
   window.addEventListener('keydown', e => {
     if (isSpace(e) || e.key === 'Enter' || e.key.startsWith('Arrow')) e.preventDefault();
@@ -39,16 +42,20 @@
     if (paused) { pauseMenu && pauseMenu.key(e); return; }
     if (SL.debug && SL.scene && SL.scene.debugKey) SL.scene.debugKey(e);
     if (!isSpace(e) || e.repeat) return;
+    swallowUp = false;
+    if (frozen) { frozen = false; return; } // a fresh press takes over the frozen hold: still one hold, no new tap
     if (!I.down) { I.down = true; I.pressed = true; I.held = 0; }
   });
   window.addEventListener('keyup', e => {
     if (isSpace(e)) e.preventDefault();
     if (paused) { pauseMenu && pauseMenu.keyup(e); return; }
     if (!isSpace(e)) return;
+    if (swallowUp) { swallowUp = false; return; } // the key-up of the hold that chose "Resume"
+    frozen = false;
     if (I.down) { I.down = false; I.released = true; I.lastHeld = I.held; }
   });
   function loseFocus() {
-    if (I.down) { I.down = false; I.held = 0; } // lost keyup: not a deliberate release
+    if (I.down && !(SL.scene && SL.scene.pausable && !paused)) { I.down = false; I.held = 0; } // lost keyup: not a deliberate release (in play, togglePause freezes it)
     if (SL.scene && SL.scene.pausable && !paused) togglePause();
     SL.audio && SL.audio.suspend();
   }
@@ -132,7 +139,10 @@
     const sp = 34 * SL.settings.text * (SL.debug ? 3 : 1);
     const ln = { who, text, anchor: o.at || null, t: 0, cps: sp, done: false, hold: o.hold || (1.1 + text.length / 17) / Math.sqrt(SL.settings.text) / (SL.debug ? 2.5 : 1), alpha: 0, small: o.small };
     // one caption per speaker at a time
-    for (const l of lines) if (l.who === who && !l.dead) l.dead = true;
+    for (const l of lines) if (l.who === who && !l.dead && !l.expire) {
+      const typed = l.text.length / l.cps, normal = l.t - l.text.length / (l.cps / SL.settings.text); // readable time it would have had at Normal
+      l.expire = typed + Math.max(1.2, normal) / SL.settings.text; if (l.t >= l.expire) l.dead = true;
+    }
     lines.push(ln);
     if (SL.audio && who !== 'narr') SL.audio.voice(who, text.length);
     return ln;
@@ -144,7 +154,7 @@
       const typed = l.t * l.cps;
       if (l.dead) { l.alpha -= dt * 4; if (l.alpha <= 0) { l.done = true; lines.splice(i, 1); } continue; }
       l.alpha = Math.min(1, l.alpha + dt * 5);
-      if (typed >= l.text.length && l.t > l.text.length / l.cps + l.hold) l.dead = true;
+      if (typed >= l.text.length && l.t > l.text.length / l.cps + l.hold || l.expire && l.t >= l.expire) l.dead = true;
     }
   }
   // tap during pure dialogue: finish typing / advance (only when the scene allows it)
@@ -310,12 +320,14 @@
   SL.chapters = {};
   SL.defChapter = (n, def) => { def.n = n; SL.chapters[n] = def; };
   SL.ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  let beatSave = null; // the state as of the current beat's checkpoint: a resumed beat replays from here, so it can't count twice
   SL.checkpoint = function (beat) {
     const st = SL.state; st.beat = beat;
     const ch = SL.chapters[st.chapter];
     st.recap = (ch && ch.recap && ch.recap[beat]) || (ch ? ch.title : '');
-    SL.store.save(st);
+    SL.store.save(st); beatSave = JSON.stringify(st);
   };
+  SL.saveResume = () => { const s = beatSave ? JSON.parse(beatSave) : SL.state; s.playMs = SL.state.playMs; return SL.store.save(s); };
   SL.flag = (k, v) => { if (v === undefined) return SL.state.flags[k]; SL.state.flags[k] = v; };
   // what happened in the current chapter (saved with the state, so it survives a mid-chapter reload)
   SL.ledger = function () {
@@ -341,9 +353,9 @@
   SL.adj = function (d, text, at) {
     const d0 = d; if (text) d = SL.capRepeat(SL.ledger().notes[text], d);
     const out = SL.adjust(SL.state, d), F = SL.state.flags;
-    if ((d.freedom || 0) < 0) F.heldBack = (F.heldBack || 0) + 1; // quoted back in ch5
-    if ((d.trust || 0) < 0) F.dropped = (F.dropped || 0) + 1;
-    if ((d.trust || 0) > 0) F.there = (F.there || 0) + 1;
+    if ((d0.freedom || 0) < 0) F.heldBack = (F.heldBack || 0) + 1; // quoted back in ch5 (every time, even once it stops costing)
+    if ((d0.trust || 0) < 0) F.dropped = (F.dropped || 0) + 1;
+    if ((d0.trust || 0) > 0) F.there = (F.there || 0) + 1;
     if (text) { const N = SL.ledger().notes, q = N[text] || (N[text] = { n: 0, s: 0 }); q.n++; q.s += (d.trust || 0) + (d.freedom || 0); }
     if (text && at) SL.whisper(text, at, (d0.trust || 0) + (d0.freedom || 0) >= 0 ? '#ffd9b0' : '#a9c6ff');
     if (SL.audio) SL.audio.feel((d.trust || 0) + (d.freedom || 0));
@@ -358,7 +370,11 @@
     SL.clearLines(); SL.killTasks(); P.length = 0; gesture = null; hint = null;
     SL.timeScale = 1; cam.trauma = 0; logShow = null;
     if (SL.audio) { SL.audio.heart(0); SL.audio.creak(0); SL.audio.reel(0); }
-    if (beat === 0) { SL.state.cur = null; SL.store.set('snap' + n, SL.state); } // chapter select after the credits replays from here
+    if (beat === 0) {
+      const st = SL.state;
+      if (n >= 2 && n <= 9 && st.regCh !== n) { st.regCh = n; for (const k of SL.STAT_KEYS) st[k] = Math.round(50 + (st[k] - 50) * SL.DRIFT); }
+      st.cur = null; SL.store.set('snap' + n, st); // chapter select after the credits replays from here
+    }
     SL.ledger();
     self.setup(beat);
     SL.checkpoint(beat);
@@ -378,7 +394,7 @@
       else SL.go(SL.CreditsScene());
     };
     SL.run(runner(), self);
-    self.onSave = () => SL.store.save(SL.state);
+    self.onSave = SL.saveResume;
     self.debugKey = e => { if (/^[0-9]$/.test(e.key)) SL.skipTo(e.key === '0' ? 10 : +e.key); };
     return self;
   };
@@ -547,7 +563,7 @@
   // ---------- scene manager ----------
   SL.go = function (scene) { SL.scene = scene; };
   SL.skipTo = function (n, beat) {
-    paused = false; pauseMenu = null;
+    paused = false; pauseMenu = null; heldAtPause = null; frozen = false;
     const st = SL.state; st.chapter = n;
     SL.go(ChapterScene(n, beat || 0));
   };
@@ -556,15 +572,18 @@
   SL.Menu = function (items, o) {
     const m = { items, i: 0, hold: 0, o: o || {}, lock: true };
     m.update = function (dt) {
+      const fresh = !m.lock; // the key-up that ends a select (or the hold that opened this menu) must not also move the cursor
       if (!I.down) m.lock = false;
       if (I.pressed) m.hold = 0;
       if (I.down && !m.lock) { m.hold += dt; if (m.hold >= 0.7) { m.hold = 0; m.lock = true; m.select(); } }
-      else if (I.released && !m.lock) { m.next(); } // any press released before the ring fills = next
+      else if (I.released && fresh) { m.next(); } // a tap released before the ring fills = next
       if (!I.down) m.hold = Math.max(0, m.hold - dt * 3);
     };
-    m.next = () => { m.i = (m.i + 1) % m.items.length; SL.audio && SL.audio.tick(); };
-    m.prev = () => { m.i = (m.i + m.items.length - 1) % m.items.length; SL.audio && SL.audio.tick(); };
-    m.select = () => { const it = m.items[m.i]; SL.audio && SL.audio.confirm(); it.act && it.act(); };
+    const disarm = () => { for (const it of m.items) it.armed = false; };
+    m.next = () => { disarm(); m.i = (m.i + 1) % m.items.length; SL.audio && SL.audio.tick(); };
+    m.prev = () => { disarm(); m.i = (m.i + m.items.length - 1) % m.items.length; SL.audio && SL.audio.tick(); };
+    // an item with `confirm` (overwrites a save) needs a second, deliberate hold
+    m.select = () => { const it = m.items[m.i]; if (it.confirm && !it.armed) { it.armed = true; SL.audio && SL.audio.tick(); return; } disarm(); SL.audio && SL.audio.confirm(); it.act && it.act(); };
     m.rows = () => Math.min(m.o.rows || 99, m.items.length); // long lists scroll around the selection
     m.draw = function (c, x, y, gap) {
       gap = gap || 46;
@@ -580,7 +599,8 @@
           const tw = c.measureText(label).width;
           c.strokeStyle = 'rgba(255,212,138,0.35)'; c.lineWidth = 3; c.beginPath(); c.arc(x - tw / 2 - 26, yy, 10, 0, 6.283); c.stroke();
           c.strokeStyle = '#ffd48a'; c.beginPath(); c.arc(x - tw / 2 - 26, yy, 10, -Math.PI / 2, -Math.PI / 2 + Math.min(1, m.hold / 0.7) * 6.283); c.stroke();
-          if (it.note) { c.font = 'italic 15px ' + SL.FONT; c.fillStyle = 'rgba(230,220,200,0.6)'; c.fillText(it.note, x, yy + 22); }
+          const note = it.armed ? 'Hold again to overwrite your save · tap to keep it' : it.note;
+          if (note) { c.font = 'italic 15px ' + SL.FONT; c.fillStyle = it.armed ? '#ffb38a' : 'rgba(230,220,200,0.6)'; c.fillText(note, x, yy + 22); }
         }
       });
       c.font = 'italic 15px ' + SL.FONT; c.fillStyle = 'rgba(230,225,215,0.5)'; c.textAlign = 'center';
@@ -588,7 +608,7 @@
     };
     m.key = function (e) {
       if (e.key === 'ArrowDown') m.next(); else if (e.key === 'ArrowUp') m.prev();
-      else if (e.key === 'Enter') m.select();
+      else if (e.key === 'Enter' && !e.repeat) m.select();
       else if (isSpace(e) && !e.repeat) { I.down = true; I.pressed = true; I.held = 0; }
     };
     m.keyup = function (e) { if (isSpace(e) && I.down) { I.down = false; I.released = true; I.lastHeld = I.held; } };
@@ -608,12 +628,18 @@
   SL.settingsItems = settingsItems;
 
   function togglePause() {
-    if (paused) { paused = false; pauseMenu = null; SL.audio && SL.audio.resume(); return; }
-    paused = true; I.down = false;
+    if (paused) {
+      paused = false; pauseMenu = null; SL.audio && SL.audio.resume();
+      swallowUp = I.down; // Space is down only if it chose Resume: its key-up belongs to the menu
+      if (heldAtPause) { I.down = true; I.held = heldAtPause.held; frozen = true; SL.hint('Still holding on. Your next release of Space lets go.', 5); } else I.down = false;
+      I.pressed = I.released = false; heldAtPause = null;
+      return;
+    }
+    paused = true; heldAtPause = I.down ? { held: I.held } : null; I.down = false; frozen = false;
     const main = () => SL.Menu([
       { label: 'Resume', act: () => togglePause() },
       { label: 'Settings', act: () => { const m = SL.Menu(settingsItems(() => { pauseMenu = main(); })); m.title = 'Settings'; pauseMenu = m; } },
-      { label: 'Save & Quit to title', act: () => { SL.store.save(SL.state); paused = false; pauseMenu = null; SL.killTasks(); SL.clearLines(); SL.go(SL.TitleScene()); } },
+      { label: 'Save & Quit to title', act: () => { SL.saveResume(); paused = false; pauseMenu = null; heldAtPause = null; SL.killTasks(); SL.clearLines(); SL.go(SL.TitleScene()); } },
     ]);
     pauseMenu = main(); pauseMenu.title = 'Paused';
   }
@@ -680,12 +706,11 @@
   };
 
   // endings gallery hint on the title (scenes.js lists the endings found; this adds a pointer to one not yet found)
-  const HINTS = { team: 'let her lead \u2014 and be there when she falls.', short: 'stay close, and catch everything.', solo: 'let go more often than you hold.', frayed: 'hold on, even when she asks you not to.' };
   function drawEndingHint(c) {
     const ends = SL.store.get('endings', []), miss = ['team', 'short', 'solo', 'frayed'].find(k => !ends.includes(k));
     if (!ends.length || !miss) return;
     c.save(); c.globalAlpha = Math.min(1, SL.scene.t / 2) * 0.75; c.font = 'italic 16px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#ffd9b0'; c.fillText('Another way it could go: ' + HINTS[miss], W / 2, 266); c.restore();
+    c.fillStyle = '#ffd9b0'; c.fillText('Another way it could go: ' + SL.HINTS[miss], W / 2, 266); c.restore();
   }
   SL.boot = function () {
     const T = SL.TitleScene;

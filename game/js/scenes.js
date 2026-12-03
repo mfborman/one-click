@@ -50,11 +50,12 @@
     function mainMenu() {
       const items = [];
       if (save) items.push({ label: 'Continue', note: 'Chapter ' + SL.ROMAN[save.chapter] + ' — ' + (save.recap || ''), act: () => start(save) });
-      items.push({ label: 'New Game', note: save ? 'begins again (replaces your save)' : 'about 50 minutes · Space only · Esc pauses', act: () => start(SL.newState()) });
+      items.push({ label: 'New Game', note: save ? 'begins again (replaces your save)' : 'about 50 minutes · Space only · Esc pauses', confirm: !!save, act: () => start(SL.newState()) });
       items.push({ label: 'Settings', act: () => { menu = SL.Menu(SL.settingsItems(() => { menu = mainMenu(); })); menu.title = 'Settings'; } });
       const snaps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => SL.store.get('snap' + n, null) && SL.chapters[n]);
       if (SL.store.get('endings', []).length && snaps.length) items.push({ label: 'Chapter select', note: 'replay a chapter — your choices before it are kept', act: () => {
-        menu = SL.Menu(snaps.map(n => ({ label: SL.ROMAN[n] + '. ' + SL.chapters[n].title, note: SL.chapters[n].sub, act: () => {
+        const last = SL.store.get('lastRun', {}).knots || [];
+        menu = SL.Menu(snaps.map(n => ({ label: SL.ROMAN[n] + '. ' + SL.chapters[n].title, note: save ? 'replaces your save (Chapter ' + SL.ROMAN[save.chapter] + ')' : ((last.find(k => k.ch === n) || {}).label || SL.chapters[n].sub), confirm: !!save, act: () => {
           const st = SL.store.get('snap' + n, null);
           if (st && st.v === 1 && st.flags && Array.isArray(st.knots)) { st.chapter = n; st.beat = 0; start(st); }
         } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }]), { rows: 5 }); menu.title = 'Chapter select';
@@ -122,7 +123,7 @@
       c.globalAlpha = ma; pool(c, W / 2, my + menu.rows() * 25 + 4, 980, 140 + menu.rows() * 56, 0.75);
       if (menu.title) { c.font = '30px ' + SL.FONT; c.fillStyle = '#fff3dc'; c.fillText(menu.title, W / 2, my - 44); }
       menu.draw(c, W / 2, my, 50);
-      if (save && save.knots && save.knots.length) A.knotCord(c, W / 2, H - 78, save.knots, 1, -1);
+      if (save && save.knots && save.knots.length && !menu.title) A.knotCord(c, W / 2, H - 78, save.knots, 1, -1);
       const ends = SL.store.get('endings', []);
       c.font = 'italic 15px ' + SL.FONT; c.fillStyle = 'rgba(255,240,220,0.65)';
       if (!SL.store.persistent) c.fillText("This browser can't save from a local file — use Chrome, Edge or Firefox, or keep this tab open.", W / 2, H - 22);
@@ -133,11 +134,11 @@
     return sc;
   };
 
-  const HINTS = { team: 'let her lead — and be there when she falls.', short: 'stay close, and catch everything.', solo: 'let go more often than you hold.', frayed: 'hold on, even when she asks you not to.' };
   SL.CreditsScene = function () {
     const sc = { pausable: false, t: 0 };
     const st = SL.state, end = st.flags.ending || SL.ending(st);
     const ends = SL.store.get('endings', []); if (!ends.includes(end)) { ends.push(end); SL.store.set('endings', ends); }
+    SL.store.set('lastRun', { knots: st.knots, end }); // chapter select shows what happened in each chapter last time
     SL.store.clear();
     SL.fade(0, 2);
     let held = 0, grad = null;
@@ -188,7 +189,7 @@
       c.globalAlpha = a; c.font = 'italic 15px ' + SL.FONT; c.fillStyle = 'rgba(240,230,210,0.6)';
       c.fillText('Played ' + Math.round(st.playMs / 60000) + ' minutes · ' + ends.length + ' of 4 endings found · hold Space to return', W / 2, H - 30);
       const miss = ['team', 'short', 'solo', 'frayed'].find(k => !ends.includes(k));
-      if (miss) { c.fillStyle = 'rgba(255,217,176,0.7)'; c.fillText('Another way it could go: ' + HINTS[miss], W / 2, H - 54); }
+      if (miss) { c.fillStyle = 'rgba(255,217,176,0.7)'; c.fillText('Another way it could go: ' + SL.HINTS[miss], W / 2, H - 54); }
       if (held > 0) { c.strokeStyle = '#ffd48a'; c.lineWidth = 3; c.beginPath(); c.arc(W / 2, H - 88, 10, -Math.PI / 2, -Math.PI / 2 + Math.min(1, held / 1.2) * 6.283); c.stroke(); }
       c.globalAlpha = 1; A.vignette(c, 0.4); A.grain(c);
     };
