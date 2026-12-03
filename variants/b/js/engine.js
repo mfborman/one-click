@@ -195,7 +195,7 @@
   SL.hint = (text, dur) => { hint = { text, t: 0, dur: dur || 5 }; };
   SL.clearHint = () => { if (hint) hint.t = Math.max(hint.t, hint.dur - 0.4); };
   // small italic feedback near a world anchor ("she felt free")
-  SL.whisper = (text, at, col) => { whispers.push({ text, at, col: col || '#ffd9b0', t: 0 }); };
+  SL.whisper = (text, at, col) => { if (whispers.some(w => w.text === text && w.t < 2)) return; whispers.push({ text, at, col: col || '#ffd9b0', t: 0 }); };
   let card = null; SL.card = (num, title, sub) => { card = { num, title, sub, t: 0 }; };
   SL.cardActive = () => !!card;
   let fadeA = 1, fadeT = 0, fadeSp = 1; SL.fade = (to, s) => { fadeT = to; fadeSp = 1 / (s || 1); };
@@ -206,8 +206,10 @@
       const w = whispers[i]; w.t += dt; if (w.t > 3.2) { whispers.splice(i, 1); continue; }
       const a = w.at(), p = cam.toScreen(a[0], a[1]);
       c.globalAlpha = Math.min(1, w.t * 3) * Math.min(1, (3.2 - w.t) * 1.5);
-      c.font = 'italic 18px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = w.col;
-      c.fillText(w.text, p[0], p[1] - 20 - w.t * 14);
+      c.font = 'italic 18px ' + SL.FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
+      const wx = SL.clamp(p[0] + 26, 10, W - 220), wy = SL.clamp(p[1] + 10 - w.t * 12 + i * 22, 30, H - 60);
+      c.fillStyle = 'rgba(10,12,20,0.45)'; c.fillText(w.text, wx + 1, wy + 1);
+      c.fillStyle = w.col; c.fillText(w.text, wx, wy);
     }
     c.globalAlpha = 1;
     if (hint) {
@@ -278,16 +280,17 @@
   function updTasks(dt) {
     for (let i = 0; i < tasks.length; i++) {
       const t = tasks[i]; if (t.dead) continue;
-      let guard = 0;
+      let guard = 0, ldt = dt;
       while (!t.dead && guard++ < 20) {
         const w = t.wait;
-        if (typeof w === 'number') { t.wait -= dt; if (t.wait > 0) break; dt = 0; }
+        if (typeof w === 'number') { t.wait -= ldt; if (t.wait > 0) break; ldt = 0; }
         else if (typeof w === 'function') { if (!w()) break; }
         else if (w && typeof w === 'object') {
           if ('done' in w && !w.done) break;
           if ('result' in w && !w.result) break;
         }
-        const r = t.gen.next(); if (r.done) { t.dead = true; t.result = r.value; break; }
+        let r; try { r = t.gen.next(); } catch (err) { console.error(err); t.dead = true; break; }
+        if (r.done) { t.dead = true; t.result = r.value; break; }
         t.wait = r.value == null ? 0.0001 : r.value;
         if (typeof t.wait === 'number') break;
       }
@@ -307,7 +310,10 @@
   };
   SL.flag = (k, v) => { if (v === undefined) return SL.state.flags[k]; SL.state.flags[k] = v; };
   SL.adj = function (d, text, at) {
-    const out = SL.adjust(SL.state, d);
+    const out = SL.adjust(SL.state, d), F = SL.state.flags;
+    if ((d.freedom || 0) < 0) F.heldBack = (F.heldBack || 0) + 1; // quoted back in ch5
+    if ((d.trust || 0) < 0) F.dropped = (F.dropped || 0) + 1;
+    if ((d.trust || 0) > 0) F.there = (F.there || 0) + 1;
     if (text && at) SL.whisper(text, at, (d.trust || 0) + (d.freedom || 0) >= 0 ? '#ffd9b0' : '#a9c6ff');
     if (SL.audio) SL.audio.feel((d.trust || 0) + (d.freedom || 0));
     return out;
@@ -375,7 +381,7 @@
       if (!I.down) m.lock = false;
       if (I.pressed) m.hold = 0;
       if (I.down && !m.lock) { m.hold += dt; if (m.hold >= 0.7) { m.hold = 0; m.lock = true; m.select(); } }
-      else if (I.released && !m.lock && I.lastHeld < 0.3) { m.next(); }
+      else if (I.released && !m.lock) { m.next(); } // any press released before the ring fills = next
       if (!I.down) m.hold = Math.max(0, m.hold - dt * 3);
     };
     m.next = () => { m.i = (m.i + 1) % m.items.length; SL.audio && SL.audio.tick(); };
@@ -445,6 +451,10 @@
   // ---------- main loop ----------
   let last = performance.now(), fps = 60;
   function frame(now) {
+    requestAnimationFrame(frame);
+    try { step(now); } catch (err) { console.error(err); }
+  }
+  function step(now) {
     let dt = Math.min(0.05, (now - last) / 1000); last = now;
     fps = SL.lerp(fps, 1 / Math.max(dt, 1e-3), 0.05);
     ctx.setTransform(scaleK, 0, 0, scaleK, 0, 0);
@@ -468,12 +478,12 @@
     drawLines(ctx); drawGesture(ctx); drawKnotShow(ctx, paused ? 0 : dt); drawOverlay(ctx, paused ? 0 : dt);
     if (paused && pauseMenu) drawPause(ctx);
     if (SL.debug) {
+      ctx.setTransform(scaleK, 0, 0, scaleK, 0, 0); ctx.globalAlpha = 1;
       ctx.font = '12px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.7)';
       const st = SL.state;
       ctx.fillText(`fps ${fps.toFixed(0)}  ch ${st.chapter}.${st.beat}  trust ${st.trust.toFixed(0)}  freedom ${st.freedom.toFixed(0)}  play ${(st.playMs / 60000).toFixed(1)}m  [1-9,0 jump]`, 8, 14);
       if (SL.scene && SL.scene.dbg) ctx.fillText(SL.scene.dbg(), 8, 30);
     }
-    requestAnimationFrame(frame);
   }
 
   // ---------- test hook ----------

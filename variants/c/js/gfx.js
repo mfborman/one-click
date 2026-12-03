@@ -277,3 +277,66 @@
     c.restore();
   };
 })(window);
+// ---------- rim-lit figures for painted scenes ----------
+// o: {x, y(floor), s, facing, pose:'stand'|'sit'|'slump'|'step'|'wrap', lean, tilt, armF:[a1,a2], armB:[a1,a2],
+//     coat, hair, hairStyle:'bun'|'long'|'short', hat, skin, legs, dress, scarf, light:[lx,ly] direction to light, rim, alpha}
+(function (G) {
+  const NX = G.NX, gfx = NX.gfx;
+  function shade(hex, k) { const [r, g, b] = gfx.hexRgb(hex); return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`; }
+  function limb(c, x0, y0, a1, l1, a2, l2, w, col) {
+    const x1 = x0 + Math.sin(a1) * l1, y1 = y0 + Math.cos(a1) * l1;
+    const x2 = x1 + Math.sin(a1 + a2) * l2, y2 = y1 + Math.cos(a1 + a2) * l2;
+    c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    return [x2, y2];
+  }
+  function shape(c, o, mono) {
+    const col = k => mono || k;
+    const pose = o.pose || 'stand', t = NX.Game.t, br = Math.sin(t * 1.7 + (o.ph || 0)) * 0.8;
+    const coat = col(shade(o.coat || '#333344', o.dim || 0.55)), legs = col(shade(o.legs || '#22222a', o.dim || 0.55));
+    const skin = col(shade(o.skin || '#d9b394', (o.dim || 0.55) * 1.1)), hair = col(shade(o.hair || '#3a2a1a', o.dim || 0.55));
+    let hipX = 0, hipY = -82;
+    // legs
+    if (pose === 'stand') { limb(c, -4, hipY, 0.04, 42, -0.02, 42, 11, legs); limb(c, 5, hipY, -0.05, 42, 0.03, 42, 11, legs); }
+    else if (pose === 'sit' || pose === 'slump' || pose === 'wrap') { hipY = -50; limb(c, -2, hipY, Math.PI / 2, 36, -Math.PI / 2, 46, 12, legs); limb(c, 6, hipY, Math.PI / 2 - 0.1, 34, -Math.PI / 2 + 0.15, 46, 12, legs); }
+    else if (pose === 'step') { hipY = -40; limb(c, -2, hipY, Math.PI / 2 - 0.5, 38, -1.4, 34, 12, legs); limb(c, 6, hipY, Math.PI / 2 - 0.35, 38, -1.5, 34, 12, legs); }
+    c.save(); c.translate(hipX, hipY);
+    const lean = (o.lean || 0) + (pose === 'slump' ? 1.05 : 0);
+    c.rotate(lean);
+    // torso / coat
+    c.fillStyle = coat;
+    c.beginPath(); c.moveTo(-13, 4); c.quadraticCurveTo(-17, -30, -13, -56 + br); c.quadraticCurveTo(0, -64 + br, 13, -56 + br); c.quadraticCurveTo(17, -30, 13, 4); c.closePath(); c.fill();
+    if (o.dress || pose === 'stand' && o.coatLong) { c.beginPath(); c.moveTo(-14, 0); c.lineTo(-19, 34); c.lineTo(19, 34); c.lineTo(14, 0); c.fill(); }
+    if (pose === 'wrap') { c.fillStyle = col(shade(o.blanket || '#7a5a3a', 0.6)); c.beginPath(); c.ellipse(2, -26, 24, 36, 0, 0, Math.PI * 2); c.fill(); }
+    if (o.scarf) { c.fillStyle = col(shade(o.scarf, 0.7)); c.fillRect(-10, -60 + br, 20, 8); c.fillRect(4, -56 + br, 6, 22); }
+    // back arm, front arm
+    const ab = o.armB || [0.25, 0.15], af = o.armF || [-0.15, -0.2];
+    limb(c, -6, -52 + br, ab[0], 28, ab[1], 27, 8.5, coat);
+    const hand = limb(c, 7, -52 + br, af[0], 28, af[1], 27, 8.5, coat);
+    if (o.holding) { c.fillStyle = col(o.holding); c.fillRect(hand[0] - 7, hand[1] - 5, 14, 10); }
+    c.fillStyle = skin; c.beginPath(); c.arc(hand[0], hand[1], 4, 0, Math.PI * 2); c.fill();
+    // head
+    c.save(); c.translate(1, -70 + br); c.rotate((o.tilt || 0) + (pose === 'slump' ? 0.5 : 0));
+    c.fillStyle = skin; c.fillRect(-3.5, 2, 7, 8);
+    c.beginPath(); c.ellipse(1.5, -4, 10.5, 12.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = hair;
+    c.beginPath(); c.ellipse(-0.5, -8, 11.5, 10, -0.15, Math.PI * 0.92, Math.PI * 2.08); c.fill();
+    const hs = o.hairStyle || (o.bun ? 'bun' : o.longHair ? 'long' : 'short');
+    if (hs === 'bun') { c.beginPath(); c.arc(-10, -6, 6, 0, Math.PI * 2); c.fill(); }
+    if (hs === 'long') { c.beginPath(); c.moveTo(-11, -10); c.quadraticCurveTo(-15, 8, -6, 16); c.lineTo(-2, 2); c.fill(); }
+    if (o.hat) { c.fillStyle = col(shade(o.hat, 0.6)); c.fillRect(-14, -17, 30, 4); c.fillRect(-8, -27, 18, 11); }
+    c.restore();
+    c.restore();
+  }
+  gfx.figure = function (c, o) {
+    const s = o.s || 1, f = o.facing || 1;
+    const L = o.light || [-1, -0.3], len = Math.hypot(L[0], L[1]) || 1, lx = L[0] / len * f, ly = L[1] / len;
+    c.save(); c.globalAlpha = o.alpha == null ? 1 : o.alpha;
+    c.translate(o.x, o.y); c.scale(s * f, s);
+    // contact shadow
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(4, 0, 26, 5, 0, 0, Math.PI * 2); c.fill();
+    c.save(); c.translate(lx * 1.6, ly * 1.6); shape(c, o, o.rim || 'rgba(255,210,160,0.85)'); c.restore();
+    shape(c, o, null);
+    c.restore();
+  };
+})(window);

@@ -305,3 +305,40 @@
     return Q.map(x => root + x);
   };
 })(window);
+// Dell's singing voice through a radio speaker: saw pair + formants + vibrato, telephone-band.
+(function (G) {
+  const A = G.NX.Audio;
+  A.sing = function (notes, step, opts) {
+    if (!A.ready) return;
+    const c = A.ctx, t0 = c.currentTime + 0.05, o = opts || {};
+    const out = c.createGain(); out.gain.value = o.g || 0.16;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = o.radio === false ? 120 : 380;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.radio === false ? 5000 : 3200;
+    out.connect(hp); hp.connect(lp); lp.connect(A.master);
+    const sendG = c.createGain(); sendG.gain.value = 0.35; lp.connect(sendG); sendG.connect(A.verbIn);
+    const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 760; f1.Q.value = 5;
+    const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1180; f2.Q.value = 6;
+    const f3 = c.createBiquadFilter(); f3.type = 'bandpass'; f3.frequency.value = 2600; f3.Q.value = 8;
+    const mix = c.createGain(); mix.gain.value = 1;
+    [f1, f2, f3].forEach((f, i) => { const g = c.createGain(); g.gain.value = [1, 0.7, 0.25][i]; mix.connect(f); f.connect(g); g.connect(out); });
+    const env = c.createGain(); env.gain.value = 0; env.connect(mix);
+    const o1 = c.createOscillator(), o2 = c.createOscillator(); o1.type = 'sawtooth'; o2.type = 'sawtooth'; o2.detune.value = 6;
+    const vib = c.createOscillator(); vib.frequency.value = 5.4; const vg = c.createGain(); vg.gain.value = 0; vib.connect(vg);
+    vg.connect(o1.frequency); vg.connect(o2.frequency);
+    o1.connect(env); o2.connect(env);
+    let t = t0;
+    notes.forEach((m, i) => {
+      if (m == null) { env.gain.setTargetAtTime(0.0001, t, 0.05); t += step; return; }
+      const f = 440 * Math.pow(2, (m - 69) / 12), d = step * (i === notes.length - 1 ? 2.2 : 1);
+      o1.frequency.setTargetAtTime(f, t, 0.03); o2.frequency.setTargetAtTime(f, t, 0.03);
+      vg.gain.setTargetAtTime(f * 0.012, t + 0.15, 0.2); vg.gain.setTargetAtTime(0, t + d - 0.05, 0.05);
+      env.gain.setTargetAtTime(1, t, 0.04); env.gain.setTargetAtTime(0.75, t + 0.1, 0.1);
+      f1.frequency.setTargetAtTime(i % 2 ? 650 : 800, t, 0.06);
+      t += d;
+    });
+    env.gain.setTargetAtTime(0.0001, t, 0.15);
+    [o1, o2, vib].forEach(x => { x.start(t0); x.stop(t + 1); });
+    // accompaniment: soft chord plucks
+    if (o.accomp !== false) notes.forEach((m, i) => { if (m != null && i % 2 === 0) A.tone({ type: 'triangle', f: 440 * Math.pow(2, (m - 24 - 69) / 12), dur: step * 1.8, g: 0.05, t: t0 + i * step, bus: A.music }); });
+  };
+})(window);

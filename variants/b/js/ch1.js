@@ -26,12 +26,12 @@
       // sun glint path
       c.globalAlpha = 0.35; for (let i = 0; i < 18; i++) { const yy = hz + 3 + i * (gy - hz) / 18, ww = 10 + i * 6; c.fillStyle = P.glint; c.fillRect(P.sunX - ww / 2 + Math.sin(b.t * 2 + i) * 8, yy, ww, 1.5); } c.globalAlpha = 1;
       // wind events drawn as dark (gust) / glassy (lull) patches sweeping toward the shore
-      const calX = cam.toScreen(0, 0)[0];
+      const calX = cam.toScreen(b.ox || 0, 0)[0], pps = Math.max(80, calX / 3.6);
       if (b.wind) for (const e of b.wind.ev) {
-        const x1 = calX + (e.xf / b.wind.speed) * 190, x0 = calX + ((e.xf - e.len) / b.wind.speed) * 190;
+        const x1 = calX + (e.xf / b.wind.speed) * pps, x0 = calX + ((e.xf - e.len) / b.wind.speed) * pps;
         if (x1 < -50 || x0 > W + 50) continue;
         const gust = e.amp > 0;
-        c.fillStyle = gust ? A.rgba(P.gust, 0.55) : A.rgba(P.glass, 0.45);
+        c.fillStyle = gust ? A.rgba(P.gust, 0.42 + Math.min(0.35, e.amp * 0.05)) : A.rgba(P.glass, 0.5);
         const y0 = hz + 2, h = gy - hz - 4;
         c.beginPath(); c.moveTo(x0, y0 + h * 0.15); c.quadraticCurveTo((x0 + x1) / 2, y0 - 2, x1, y0 + h * 0.2); c.lineTo(x1 + 30, y0 + h); c.lineTo(x0 - 30, y0 + h); c.closePath(); c.fill();
         if (gust) { c.strokeStyle = A.rgba('#ffffff', 0.35); c.lineWidth = 1.5; for (let k = 0; k < 7; k++) { const yy = y0 + h * (0.25 + k * 0.1), xx = x0 + ((k * 61 + b.t * 120) % Math.max(20, x1 - x0)); c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx + 18, yy); c.stroke(); } }
@@ -133,9 +133,9 @@
       cam.set(4, 3, 60); this.camK = 1;
       SL.audio && SL.audio.wind(0.4); SL.audio && SL.audio.sea(0.6);
     },
-    anchor() { return this.mode === 'wren' ? [this.wx + 0.28, 0.72] : [this.calX + 0.35, 1.15]; },
-    calHead() { return [this.calX, 2.0]; },
-    wrenHead() { return [this.wx, 1.15 + this.wy]; },
+    anchor() { const f = this.fs || 1; return this.mode === 'wren' ? [this.wx + 0.28 * f, 0.72 * f] : [this.calX + 0.35 * f, 1.15 * f]; },
+    calHead() { return [this.calX, 2.0 * (this.fs || 1)]; },
+    wrenHead() { return [this.wx, (1.15 + this.wy) * (this.fs || 1)]; },
     update(dt) {
       const w = this.wind.at(0);
       this.wind.step(dt); this.beach.update(dt, this.wind, w);
@@ -149,17 +149,22 @@
       if (k.snapped && !wasSnapped) this.onSnap && this.onSnap();
       // audio
       const tk = SL.clamp(k.T / 34, 0, 1.2);
-      if (SL.audio) { SL.audio.wind(0.2 + w / 22, w / 12); SL.audio.creak(this.rig.down ? 0 : tk); SL.audio.reel(hold && !this.rig.down ? 1 : k.out > 0.3 ? 0.6 : 0); SL.audio.lean(hold ? 0.6 : 0); }
+      const ah = this.wind.ahead(0), pre = ah && ah.amp > 0 && ah.d < 1.6 ? (1.6 - ah.d) * 0.12 : 0;
+      if (SL.audio) { SL.audio.wind(0.2 + w / 22 + pre, w / 12 + pre); SL.audio.creak(this.rig.down ? 0 : tk); SL.audio.reel(hold && !this.rig.down ? 1 : k.out > 0.3 ? 0.6 : 0); SL.audio.lean(hold ? 0.6 : 0); }
       // wind streak particles
       if (Math.random() < dt * (w * 2.2)) SL.emit({ type: 'streak', x: cam.left() - 1, y: cam.bottom() + Math.random() * (cam.top() - cam.bottom()), vx: w * 3.2, vy: 0, life: 3, size: 1.2 / cam.ppm, color: 'rgba(255,255,255,0.5)', a: 0.5, len: 0.12 });
       if (w > 9 && Math.random() < dt * 30) SL.emit({ x: cam.left() + Math.random() * (cam.right() - cam.left()), y: 0.05 + Math.random() * 0.3, vx: w * 1.2, vy: 0.5, life: 0.8, size: 0.035, color: '#e7d2a6', g: 1 });
       if (Math.random() < dt * 0.05) SL.audio && SL.audio.gull();
+      // figures grow a little when the camera pulls back, so faces stay readable
+      this.fs = SL.damp(this.fs || 1, SL.clamp(46 / cam.ppm, 1, 2.5), 3, dt);
+      this.cal.s = this.fs; this.wren.s = 0.6 * this.fs;
       // Wren
       this.updWren(dt, w);
       // camera frames spool + kite
-      const kx = this.rig.down ? Math.max(this.rig.gx, this.wx) : k.x, ky = this.rig.down ? 2 : k.y;
+      let kx = this.rig.down ? Math.max(this.rig.gx, this.wx) : k.x, ky = this.rig.down ? 2 : k.y;
+      const lt = this.targets[this.done]; if (lt && !lt.hit) { kx = Math.max(kx, lt.x + lt.r); ky = Math.max(ky, lt.y + lt.r); }
       const minX = Math.min(this.calX, this.wx) - 2.5, maxX = Math.max(kx, this.wx, this.calX) + 3;
-      const ppm = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.7 / (ky + 3)), 13, 62);
+      const ppm = SL.clamp(Math.min(W * 0.9 / (maxX - minX), H * 0.8 / (ky + 3)), 13, 62);
       cam.target((minX + maxX) / 2, Math.max(H / 2 / ppm - 1.6, ky / 2 + 1), ppm);
     },
     updWren(dt, w) {
@@ -180,7 +185,7 @@
         // Cal jogs after her
         const gap = this.wx - 0.7 - this.calX; this.calX += SL.clamp(gap * 2.2, -1, this.holdHer ? 6 : 3.4) * dt; this.calRun = (this.calRun || 0) + Math.abs(gap) * dt * 5;
       } else if (this.carry) {
-        this.wx = this.calX; this.wy = 1.25;
+        this.wx = this.calX; this.wy = 1.25 * (this.fs || 1);
       } else {
         this.wy = Math.max(0, this.wy + (this.wjump -= dt * 9.8) * dt); if (this.wy <= 0) this.wjump = 0;
         if (this.wgoal != null) { const d = this.wgoal - this.wx; this.wx += SL.clamp(d * 3, -3.2, 3.2) * dt; this.wrun += Math.min(Math.abs(d * 3), 3.2) * dt * 4.5; if (Math.abs(d) < 0.05) this.wgoal = null; }
@@ -189,15 +194,15 @@
     },
     jump() { if (this.wy <= 0.01) { this.wjump = 3.2; SL.audio && SL.audio.step(1); } },
     draw(c) {
-      const k = this.rig.kite, tk = SL.clamp(k.T / 34, 0, 1.2);
+      const k = this.rig.kite, tk = SL.clamp(k.T / 34, 0, 1.2), f = this.fs || 1;
       this.beach.pal = this.pal; this.beach.drawBack(c);
       cam.begin(c);
       // targets
       for (const t of this.targets) this.drawTarget(c, t);
       // shadows
       c.fillStyle = 'rgba(80,60,40,0.18)';
-      c.beginPath(); c.ellipse(this.calX, 0.02, 0.5, 0.08, 0, 0, 6.283); c.fill();
-      c.beginPath(); c.ellipse(this.wx, 0.02, 0.32, 0.06, 0, 0, 6.283); c.fill();
+      c.beginPath(); c.ellipse(this.calX, 0.02, 0.5 * f, 0.08 * f, 0, 0, 6.283); c.fill();
+      c.beginPath(); c.ellipse(this.wx, 0.02, 0.32 * f, 0.06 * f, 0, 0, 6.283); c.fill();
       // Cal
       const holding = this.mode === 'cal' && !this.carry;
       const lean = holding ? -0.08 - tk * 0.22 : this.mode === 'wren' ? (this.holdHer ? -0.2 : 0.15) : 0;
@@ -205,8 +210,8 @@
       const a = this.anchor();
       const jc = SL.pose.stand(this.cal, this.calX, 0, {
         lean, crouch: holding ? 0.1 + tk * 0.15 : 0.05, walk: calRunning ? (this.calRun || this.walk * 4) : 0, walkAmp: calRunning ? 0.8 : 0,
-        hL: holding ? [a[0] - 0.05 + (I.down ? 0.0 : 0.04), a[1] - 0.02] : this.mode === 'wren' && this.holdHer ? [this.wx - 0.15, 0.95] : this.carry ? [this.calX - 0.15, 2.05] : null,
-        hR: holding ? [a[0] + 0.05 + (I.down ? Math.sin(SL.time * 22) * 0.04 : 0), a[1] + 0.03] : this.mode === 'wren' && this.holdHer ? [this.wx + 0.1, 0.9] : this.carry ? [this.calX + 0.2, 2.05] : null,
+        hL: holding ? [a[0] - 0.05 + (I.down ? 0.0 : 0.04), a[1] - 0.02] : this.mode === 'wren' && this.holdHer ? [this.wx - 0.15 * f, 0.95 * f] : this.carry ? [this.calX - 0.15 * f, 2.05 * f] : null,
+        hR: holding ? [a[0] + 0.05 + (I.down ? Math.sin(SL.time * 22) * 0.04 : 0), a[1] + 0.03] : this.mode === 'wren' && this.holdHer ? [this.wx + 0.1 * f, 0.9 * f] : this.carry ? [this.calX + 0.2 * f, 2.05 * f] : null,
       });
       if (!this.carry) this.cal.draw(c, jc);
       // Wren
@@ -216,20 +221,20 @@
       const jw = SL.pose.stand(this.wren, this.wx, this.wy, {
         lean: wl ? 0.12 + SL.clamp(k.T / 50, 0, 0.35) + st * 0.3 : this.carry ? -0.05 : 0,
         walk: wrunning ? this.wrun : 0, walkAmp: wrunning ? 1 : 0,
-        hL: wl ? [a[0] - 0.04, a[1]] : this.wpoint ? [this.wx + 0.1, 0.95 + this.wy] : this.carry ? [this.calX - 0.3, 2.3] : null,
-        hR: wl ? [a[0] + 0.04, a[1] + 0.02] : this.wpoint ? this.pointHand() : this.carry ? [this.calX + 0.3, 2.3] : null,
-        fL: this.carry ? [this.calX - 0.28, 1.6] : null, fR: this.carry ? [this.calX + 0.3, 1.6] : null,
+        hL: wl ? [a[0] - 0.04, a[1]] : this.wpoint ? [this.wx + 0.1 * f, 0.95 * f + this.wy] : this.carry ? [this.calX - 0.3 * f, 2.3 * f] : null,
+        hR: wl ? [a[0] + 0.04, a[1] + 0.02] : this.wpoint ? this.pointHand() : this.carry ? [this.calX + 0.3 * f, 2.3 * f] : null,
+        fL: this.carry ? [this.calX - 0.28 * f, 1.6 * f] : null, fR: this.carry ? [this.calX + 0.3 * f, 1.6 * f] : null,
       });
       this.wren.draw(c, jw);
       if (this.carry) this.cal.draw(c, jc);
-      this.rig.draw(c);
+      if (!this.rig.hidden) this.rig.draw(c);
       SL.drawParticles(c);
       cam.end(c);
       this.beach.drawFront(c);
     },
     pointHand() {
-      const t = this.wpoint, sx = this.wx, sy = 0.95 + this.wy, dx = t.x - sx, dy = t.y - sy, d = Math.hypot(dx, dy) || 1;
-      return [sx + dx / d * 0.5, sy + dy / d * 0.5];
+      const f = this.fs || 1, t = this.wpoint, sx = this.wx, sy = 0.95 * f + this.wy, dx = t.x - sx, dy = t.y - sy, d = Math.hypot(dx, dy) || 1;
+      return [sx + dx / d * 0.5 * f, sy + dy / d * 0.5 * f];
     },
     drawTarget(c, t) {
       if (t.gone) return;
@@ -287,7 +292,7 @@
     *beatWishes() {
       this.safe = false;
       this.targets = [
-        { kind: 'gull', x: 13, y: 11, r: 3.3, say: 'Touch the bird!', got: 'It said hello!' },
+        { kind: 'gull', x: 12.5, y: 13, r: 3.3, say: 'Touch the bird!', got: 'It said hello!' },
         { kind: 'cloud', x: 20, y: 21, r: 3.8, say: 'Now the cloud! Make it go in the cloud!', got: 'It\'s IN it!' },
         { kind: 'moon', x: 17, y: 31, r: 3.6, say: 'The moon. Dad. Touch the moon.', got: 'You touched the MOON.' },
       ];
@@ -317,7 +322,7 @@
         while (true) {
           yield 0;
           const k = this.rig.kite;
-          if (t.kind === 'gull') { t.x = 13 + Math.sin(SL.time * 0.4) * 3; t.y = 11 + Math.sin(SL.time * 0.7) * 1.2; }
+          if (t.kind === 'gull') { t.x = 12.5 + Math.sin(SL.time * 0.4) * 3; t.y = 13 + Math.sin(SL.time * 0.7) * 1.2; }
           if (k.snapped || this.rig.down) break;
           if (Math.hypot(k.x - t.x, k.y - t.y) < t.r) { t.hit = true; break; }
           if (SL.time - lastNag > 22) { lastNag = SL.time; SL.say('wren', k.len < Math.hypot(t.x, t.y) - 3 ? 'More string! Give it more string!' : 'Up! Pull it up!', { at: () => this.wrenHead() }); }
@@ -407,7 +412,7 @@
       this.gusts = 'off';
       SL.fade(1, 1); yield 1.2;
       this.pal = SL.Beach.GOLD; this.wind = new SL.Wind(3, 2); this.carry = true; this.walking = true;
-      this.rig.gx = -200; this.wx = this.calX;
+      this.rig.hidden = true; this.wx = this.calX;
       SL.fade(0, 1.5);
       SL.audio && SL.audio.music({ root: 62, prog: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]], bpm: 56, density: 0.2 });
       const self = this;

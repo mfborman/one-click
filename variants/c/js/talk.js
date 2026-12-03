@@ -21,7 +21,7 @@
     let s = node.say; if (!s) return [];
     if (typeof s === 'function') s = s(NX.S);
     if (!Array.isArray(s)) s = [s];
-    return s.filter(x => x != null && x !== '').map(x => Array.isArray(x) ? x : [node.who || 'thought', x]);
+    return s.map(x => typeof x === 'function' ? x(NX.S) : x).filter(x => x != null && x !== '').map(x => Array.isArray(x) ? x : [node.who || 'thought', x]);
   }
   NX.parseLines = lines;
 
@@ -40,6 +40,7 @@
       if (n.go) { const nx = n.go(NX.S, this); if (nx) { this.goto(nx); return; } }
       this.lines = lines(n); this.li = 0; this.chars = 0; this.lineHold = 0;
       this.phase = 'say'; this.cards = null; this.listenK = 0; this.listenChars = 0;
+      if (n.lag && this.lines.length) { this.phase = 'lag'; this.lagT = n.lag * (NX.DEBUG ? 0.3 : 1); NX.Audio.setStatic(0.5); this.host.show('thought', '· · ·  the line hisses across two hundred miles  · · ·'); return; }
       if (!this.lines.length) this.afterSay();
       else this.host.show(this.lines[0][0], this.lines[0][1]);
     },
@@ -47,7 +48,7 @@
       const n = this.node;
       if (n.opts && n.opts.length) {
         const S = NX.S;
-        let cards = n.opts.filter(o => !o.if || o.if(S, this)).map(o => Object.assign({}, o));
+        let cards = n.opts.filter(o => !o.if || o.if(S, this)).map(o => Object.assign({}, o, { t: typeof o.t === 'function' ? o.t(S) : o.t }));
         if (this.host.canHold && this.host.canHold() && n.hold !== false && this.def.hold !== false)
           cards.push({ t: '[Hold the line — the board]', hold: true });
         if (NX.settings.patient && n.silence) cards.push({ t: '[Say nothing]', silent: true });
@@ -105,7 +106,7 @@
           NX.Audio.chime(true);
           // re-filter cards: some options appear only after listening
           const S = NX.S;
-          const base = this.node.opts.filter(o => !o.if || o.if(S, this)).map(o => Object.assign({}, o));
+          const base = this.node.opts.filter(o => !o.if || o.if(S, this)).map(o => Object.assign({}, o, { t: typeof o.t === 'function' ? o.t(S) : o.t }));
           const extra = (this.cards || []).filter(c => c.hold || c.silent);
           this.cards = base.concat(extra); this.ci = Math.min(this.ci, this.cards.length - 1);
           this.fuse = Math.max(this.fuse, this.fuseMax * 0.6);
@@ -125,6 +126,7 @@
     },
     update(dt, listening, frozen) {
       this.t += dt;
+      if (this.phase === 'lag') { this.lagT -= dt; if (this.lagT <= 0) { NX.Audio.setStatic(0); this.phase = 'say'; this.host.show(this.lines[0][0], this.lines[0][1], 0); } return; }
       if (this.phase === 'say') {
         const [who, txt] = this.lines[this.li];
         const before = Math.floor(this.chars);
@@ -206,8 +208,9 @@
   // ---------- the line panel (top) ----------
   NX.LinePanel = function () { this.who = null; this.text = ''; this.chars = 0; this.a = 0; this.listen = false; this.header = ''; this.wave = 0; };
   NX.LinePanel.prototype = {
-    show(who, text, chars, listen) {
+    show(who, text, chars, listen, name) {
       if (who !== this.who || text !== this.text) { this.who = who; this.text = text; this.t0 = NX.Game.t; }
+      this.name = name || null;
       this.chars = chars == null ? text.length : chars; this.listen = !!listen; this.a = 1; this.idle = 0;
     },
     clear() { this.idleOut = true; },
@@ -231,7 +234,7 @@
         }
         c.stroke(); c.globalAlpha = this.a;
         c.font = 'bold 12px ' + NX.SERIF; c.fillStyle = col; c.textAlign = 'left'; c.textBaseline = 'top';
-        c.fillText((this.listen ? '◦ ' : '') + (NAMES[who] || who.toUpperCase()), x + 18, y + 14);
+        c.fillText((this.listen ? '◦ ' : '') + (this.name || NAMES[who] || who.toUpperCase()), x + 18, y + 14);
         if (this.header) { c.fillStyle = 'rgba(232,211,168,0.5)'; c.font = '11px ' + NX.SERIF; c.fillText(this.header, x + 18, y + 72); }
       }
       c.font = (thought ? 'italic 21px ' : (this.listen ? 'italic 20px ' : '20px ')) + NX.SERIF;

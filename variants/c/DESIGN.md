@@ -50,27 +50,32 @@ Abernathy (drinks) · Ruth Hale & Sam Pike (feuding families, eloping) · Amos H
 Mr. Voss (the phone company).
 
 ## Chapters (one new twist each) — est. minutes for a first-time player
+Each night is a ~5½-minute shift on the clock (the clock freezes during story conversations) plus a
+painted vignette at home afterwards; bot playthroughs measure 6 min/night at instant-decision speed,
+so a first-time reader lands at ~6–7.
 | # | Night | New twist on the button | min |
 |---|-------|-------------------------|-----|
 | 1 | Number, Please (Dec 1) | TAP: answer lamps, connect; cue cards; Dell's call vs. the board; dawn envelope choice | 6 |
 | 2 | The Click (Dec 4) | HOLD to listen in; click needle; Dell's secret long-distance call | 6 |
-| 3 | Saturday Rush (Dec 6) | Cord pairs budget + clearing; hold the radio to hear Dell sing while lamps pile up | 6 |
-| 4 | Party Line (Dec 20) | Ring codes (short/long taps); gossip spreads; stall Mrs. Greer | 5 |
-| 5 | Long Distance (Dec 24) | Toll board via Opal, relay delay; waive/charge tickets; the father calls; the tin | 6 |
-| 6 | Ice (Jan 9) | Dead lines, rerouting, triage; find Dell on the ridge using who you befriended | 6 |
-| 7 | Thaw (Jan 20) | Quiet board, deep listening; long-distance lag with Frank | 5 |
-| 8 | Cutover (Feb 27) | The board shrinks; goodbye calls vs. deadlines; Dell on the radio | 5 |
-| 9 | The Last Night (Mar 1) | Inversion: HOLD becomes clinging; RELEASE is the gift. Let go of Dell or of the board | 5 |
-| E | Dial Tone | Rotary dial callback (scanner made effortless), memory reel | 2 |
-Total ≈ 52 min (plus vignettes between nights).
+| 3 | Saturday Rush (Dec 6) | Four cord pairs + red lamps to clear; hold the radio to hear Dell sing while lamps pile up | 6 |
+| 4 | Party Line (Dec 20) | Ring codes on shared wires (TAP short ring, HOLD long ring, pause sends); a mis-ring wakes the wrong house — and Mrs. Greer hears everything; stall her gossip with "please hold" | 6 |
+| 5 | Long Distance (Dec 24) | Toll board: Opal's relay delay; toll tickets slide across the desk — TAP to charge, let them pass to waive (auditor reads them on night 7); Dad calls person-to-person; Dell walks in with the tin | 6 |
+| 6 | Ice (Jan 9) | Lines die in the storm; reroute (Nurse Whitlock when Doc's wire — or Doc — is gone); Dell on the pass: who you befriended decides who sees her headlights; heartbeat while she's missing | 6 |
+| 7 | Thaw (Jan 20) | Quiet board + long-distance lag: Dad's words arrive seconds late, waiting is the verb; the company man offers a job; Ruth's escape | 5 |
+| 8 | Cutover (Feb 27) | Lines drop off the board on schedule; overlapping goodbye calls — you can't reach them all; Dell's farewell on the radio | 6 |
+| 9 | The Last Night (Mar 1) | Three jacks. Inversion: HOLD keeps Dell on the line while memories play; LETTING GO is the gift; hold through 6:00 and the machine cuts her off | 5 |
+| E | Ending + Dial Tone | One of 5 ending scenes; then a rotary dial (the scanner made gentle) for one last call, the memory reel (one lamp per remembered moment), the town's afterward | 4 |
+Total ≈ 56 min.
 
 ## Endings (5)
-- **Two Tickets** — confessed, bond high, spoke to Frank: you leave the board and board the train with Dell.
-- **Long Distance** — you let her go with your blessing; letters and radio.
-- **Stay** — you asked her to stay and she did.
-- **Dial Tone** — you held on until the machine cut the line, or never earned the goodbye.
-- **Silence** — she never calls on the last night.
-Epilogue text also varies by town standing, Pruitt, Ruth & Sam, the doctor, the waived tickets.
+Resolved from hidden stats + flags + the last-night choice (`NX.resolveEnding`, covered by selftest):
+- **Two Tickets** — told the truth about the letters, bond ≥ 6, and a reason to go (job offer / Dad's spare room / "maybe"): "Wait for me, I'm coming" appears; you hang up first and run for the 6:10.
+- **Long Distance** — "Go. I'll leave the line open." You let her go; letters every week, her voice on WCLR.
+- **Stay** — you ask her to stay and she does (needs bond ≥ 3) — bittersweet: you got what you asked for.
+- **Dial Tone** — you held on until the switch cut her off (or the bond was never there to say goodbye to).
+- **Silence** — she never calls on the last night (bond very low and never confessed).
+Epilogue lines vary by Pruitt, Ruth & Sam, the Doc, the town's standing, Mrs. Odell; the credits show
+endings found (kept across New Game) and a hint toward an unfound one.
 
 ## Save system
 `localStorage` key `nightexchange.v1` (+ `.bak`), wrapped in try/catch with in-memory fallback.

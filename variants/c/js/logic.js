@@ -33,7 +33,7 @@
   };
 
   // ---------- state ----------
-  NX.STAT_KEYS = ['bond', 'honest', 'town', 'ears', 'caught', 'pruitt', 'waived', 'frank'];
+  NX.STAT_KEYS = ['bond', 'honest', 'town', 'ears', 'caught', 'pruitt', 'waived', 'frank', 'holds'];
   NX.newState = function () {
     const stats = {};
     NX.STAT_KEYS.forEach(k => stats[k] = 0);
@@ -56,7 +56,7 @@
     return JSON.stringify(Object.assign({
       v: NX.VERSION, chapter: s.chapter, stats: s.stats, flags: s.flags, log: s.log,
       reached: s.reached, playMs: Math.round(s.playMs), seed: s.seed, ts: Date.now(),
-      snaps: s.snaps || {},
+      snaps: s.snaps || {}, ambUsed: s.ambUsed || {},
     }, extra || {}));
   };
   NX.validate = function (o) {
@@ -76,6 +76,9 @@
     s.clock = typeof o.clock === 'number' ? o.clock : null;
     s.done = Array.isArray(o.done) ? o.done.filter(x => typeof x === 'string') : [];
     s.recap = typeof o.recap === 'string' ? o.recap : '';
+    s._report = (o.report && typeof o.report === 'object') ? o.report : null;
+    s._lineState = (o.lineState && typeof o.lineState === 'object') ? o.lineState : null;
+    s.ambUsed = (o.ambUsed && typeof o.ambUsed === 'object') ? o.ambUsed : {};
     s.ts = o.ts || 0;
     return s;
   };

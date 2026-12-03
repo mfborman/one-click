@@ -81,7 +81,7 @@
     const mem = {};
     let ok = false;
     try { backend.setItem(key + '.probe', '1'); ok = backend.getItem(key + '.probe') === '1'; backend.removeItem(key + '.probe'); } catch (e) { ok = false; }
-    const get = k => { try { if (ok) return backend.getItem(k); } catch (e) { /* fall through */ } return mem[k] == null ? null : mem[k]; };
+    const get = k => { if (k in mem) return mem[k]; try { if (ok) return backend.getItem(k); } catch (e) { /* fall through */ } return null; }; // this session's writes win (backend may have refused them)
     const set = (k, v) => { mem[k] = v; try { if (ok) backend.setItem(k, v); } catch (e) { /* quota or security: memory copy kept */ } };
     return {
       persistent: ok,

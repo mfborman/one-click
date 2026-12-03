@@ -6,6 +6,7 @@
   NX.TYPE = '"Courier New", Courier, monospace';
   NX.params = new URLSearchParams(G.location.search);
   NX.DEBUG = NX.params.get('debug') === '1';
+  NX.SPEED = NX.DEBUG ? (+NX.params.get('speed') || 1) : 1;
 
   const canvas = NX.canvas = document.getElementById('c');
   const ctx = NX.ctx = canvas.getContext('2d');
@@ -33,6 +34,7 @@
   NX.scanMul = () => [1.45, 1, 0.75][NX.settings.scan] * (NX.settings.patient ? 1.25 : 1);
   NX.timeMul = () => NX.settings.patient ? 1.7 : 1;
   NX.textCps = () => (NX.DEBUG ? 4 : 1) * [28, 42, 70][NX.settings.text];
+  NX.listenCps = () => [16, 22, 32][NX.settings.text] * (NX.settings.patient ? 0.85 : 1);
 
   // ---------- input ----------
   const I = NX.Input = { down: false, t0: 0, captured: null };
@@ -195,13 +197,16 @@
   let last = NX.now();
   function frame() {
     const tNow = NX.now();
-    let dt = Math.min(0.05, (tNow - last) / 1000); last = tNow;
+    let dt = Math.min(0.05, (tNow - last) / 1000) * NX.SPEED; last = tNow;
     Game.t += dt;
     const f = Game.fade;
     if (f.dir > 0) { f.a += dt * f.speed; if (f.a >= 1) { f.a = 1; const cb = f.cb; f.cb = null; cb && cb(); } }
     else if (f.dir < 0) { f.a -= dt * f.speed; if (f.a <= 0) { f.a = 0; f.dir = 0; f.busy = false; } }
-    if (Game.overlay) Game.overlay.update(dt);
-    else if (Game.scene && Game.scene.update) Game.scene.update(dt);
+    const steps = Math.max(1, Math.ceil(dt / 0.034 - 1e-9));
+    for (let i = 0; i < steps; i++) {
+      if (Game.overlay) Game.overlay.update(dt / steps);
+      else if (Game.scene && Game.scene.update) Game.scene.update(dt / steps);
+    }
     NX.Audio.musicTick && NX.Audio.musicTick();
     Game.shake = Math.max(0, Game.shake - dt * 1.6);
     // draw

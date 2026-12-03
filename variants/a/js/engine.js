@@ -156,6 +156,7 @@
   function* chapterRunner(ch, b0) {
     for (let b = b0; b < ch.beats.length; b++) {
       G.st.beat = b; G.killProcs(); G.ctrl = null; G.hint(null); G.asking = null;
+      G.hud.custom = null; G.hud.pressure = null; G.hud.fatigue = null;
       G.saveNow();
       yield* ch.beats[b](G);
     }
@@ -203,7 +204,7 @@
     const saved = G.store.load();
     G.reachedMax = Math.max(saved ? saved.reached || saved.chapter : 1, G.reachedMax || 1);
     const m = new Menu('', [
-      { label: 'Continue', hidden: () => !saved, act() { G.st = saved; G.startChapter(saved.chapter, saved.beat); }, sub: () => saved ? previously(saved) : '' },
+      { label: 'Continue', hidden: () => !saved || saved.flags.complete, act() { G.st = saved; G.startChapter(saved.chapter, saved.beat); }, sub: () => saved ? previously(saved) : '' },
       { label: 'New Game', act() { G.st = L.newState(); G.startChapter(1, 0); } },
       { label: 'Chapters', hidden: () => !(G.debug || (G.reachedMax || 1) > 1), act() { G.menu = chaptersMenu(); } },
       { label: 'Settings', act() { G.menu = settingsMenu(titleMenu); } },
@@ -293,7 +294,7 @@
     if (G.morse.on && G.morse.cur) {
       const c = G.morse.cur; G.morse.cur = null;
       const sym = L.symbolFor(dur, G.dashMs());
-      const reached = c.tot <= 0 ? true : (c.on / c.tot) >= 0.45;
+      const reached = c.tot <= 0 ? true : ((c.on / c.tot) >= 0.45 || (G.morse.target ? !!G.morse.target() : false));
       G.morse.syms.push({ s: sym, reached }); G.morse.lastUp = G.gt;
       G.morse.display = G.morse.syms.slice(); G.morse.displayT = 3;
     }
@@ -449,7 +450,8 @@
     c.save(); c.textAlign = 'center';
     const isTitle = m.opts.title;
     if (!isTitle) { c.fillStyle = 'rgba(4,6,12,0.66)'; c.fillRect(0, 0, W, H); c.font = '44px ' + FONT; c.fillStyle = '#f1e3c4'; c.fillText(m.title, W / 2, 190); }
-    const y0 = isTitle ? 440 : 270, gap = isTitle ? 50 : 56;
+    const y0 = isTitle ? 318 : 270, gap = isTitle ? 46 : 56;
+    if (isTitle) { c.shadowColor = 'rgba(0,0,0,0.9)'; c.shadowBlur = 8; }
     items.forEach((it, i) => {
       const sel = i === m.ix, y = y0 + i * gap;
       c.font = (sel ? '30px ' : '25px ') + FONT; c.fillStyle = sel ? '#ffeccc' : 'rgba(226,214,190,0.55)';

@@ -159,7 +159,7 @@
       const target = wind * 0.42 * luff * Math.max(0, Math.cos(this.phi * 1.4)) * (0.55 + 0.45 * this.trim);
       this.speed += (target - this.speed) * dt * 0.8;
       this.dist += this.speed * dt;
-      if (this.phi > 1.0) this.capsized = true;
+      if (this.phi > 0.92) this.capsized = true;
     }
   };
 

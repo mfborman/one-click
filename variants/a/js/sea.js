@@ -31,9 +31,9 @@
   ROCKS.forEach((r, i) => { r.id = i; r.group = r.x > 0 ? 'Teeth' : 'Shags'; const rnd = L.rng(i * 77 + 5); r.pts = []; for (let k = 0; k <= 8; k++) r.pts.push([k / 8, 0.35 + rnd() * 0.65]); r.lit = 0; });
   // routes (world x,z); boats drift toward the nearest rock in the dark
   const ROUTES = {
-    east: [[230, 430], [140, 172], [40, 122], [-50, 96], [-150, 92], [-360, 96]],
-    north: [[10, 470], [24, 210], [28, 132], [-50, 96], [-150, 92], [-360, 96]],
-    west: [[-250, 420], [-150, 236], [-30, 176], [12, 130], [-50, 96], [-150, 92], [-360, 96]],
+    east: [[230, 430], [140, 172], [40, 122], [-50, 96], [-150, 92], [-270, 96]],
+    north: [[10, 470], [24, 210], [28, 132], [-50, 96], [-150, 92], [-270, 96]],
+    west: [[-250, 420], [-150, 236], [-30, 176], [12, 130], [-50, 96], [-150, 92], [-270, 96]],
     out: [[-360, 100], [-150, 96], [-40, 104], [36, 140], [150, 230], [300, 470]],
   };
 
@@ -75,7 +75,7 @@
     if (!this.lampOn || this.shut < 0.35) return 0;
     const dist = Math.hypot(x, z); if (dist > this.range) return 0;
     const a = Math.abs(L.angDiff(Math.atan2(x, z), this.theta));
-    const w = this.beamW + (extra || 0) / Math.max(dist, 1);
+    const w = this.beamW * 1.35 + (extra || 0) / Math.max(dist, 1);
     return a < w ? 1 : 0;
   };
   Sea.prototype.beamOnBoat = function (b) { return this.beamOnPoint(b.x, b.z, 4 * b.size); };
@@ -119,9 +119,11 @@
     if (b.flashQ.length) { const f = b.flashQ[0]; if (b.flashT === 0 && f.on) A.flashTone(f.d, b.x / 200); b.flashOn = f.on; b.flashT += dt; if (b.flashT >= f.d) { b.flashQ.shift(); b.flashT = 0; } } else b.flashOn = false;
     if (b.state === 'sail' && b.path) {
       const rk = this.nearestRock(b.x, b.z);
-      if (rk.r && rk.d < 50) { const nx = b.tz, nz = -b.tx; b.hz = ((rk.r.x - b.x) * nx + (rk.r.z - b.z) * nz) >= 0 ? 1 : -1; }
-      const sightTime = b.sightTime || this.sightTime;
-      L.stepBoatSight(b, dt, lit || b.guided, sightTime, (b.driftRate || this.driftRate));
+      const near = rk.r && rk.d < 55, inZone = Math.hypot(b.x, b.z) < (this.zone || 300);
+      if (near) { const nx = b.tz, nz = -b.tx; b.hz = ((rk.r.x - b.x) * nx + (rk.r.z - b.z) * nz) >= 0 ? 1 : -1; }
+      const sightTime = inZone ? (b.sightTime || this.sightTime) : 1e9;
+      L.stepBoatSight(b, dt, lit || b.guided, sightTime, near ? (b.driftRate != null ? b.driftRate : this.driftRate) : 0);
+      if (!near && b.sight < 0.6) b.off *= Math.exp(-dt * 0.4);
       b.off = L.clamp(b.off, -40, 40);
       const slow = 1 - 0.35 * (1 - b.sight);
       b.s += b.speed * slow * dt; this.placeBoat(b);
@@ -207,7 +209,7 @@
     }
   }
   buildClouds();
-  const FOGBAND = (function () { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); const gr = g.createRadialGradient(256, 48, 0, 256, 48, 256); gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.setTransform(1, 0, 0, 0.19, 0, 38.9); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); return c; })();
+  const FOGBAND = (function () { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); const gr = g.createRadialGradient(256, 256, 0, 256, 256, 256); gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.2)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.setTransform(1, 0, 0, 96 / 512, 0, 0); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); return c; })();
 
   Sea.prototype.buildLand = function () {
     const r = L.rng(this.landSeed);
@@ -234,7 +236,7 @@
     if (P.moon > 0.01 && this.moon) {
       const mx = this.moon.x + this.camX * 0.1, my = this.moon.y + this.camY * 0.3, ma = P.moon * (1 - cover * 0.75);
       G.glow(c, mx, my, this.moon.r * 6, 'rgba(200,215,255,1)', 0.35 * ma);
-      c.globalAlpha = ma; c.fillStyle = '#eef0f6'; c.beginPath(); c.arc(mx, my, this.moon.r, 0, TAU); c.fill();
+      c.globalAlpha = ma; const mg = c.createRadialGradient(mx - this.moon.r * 0.35, my - this.moon.r * 0.35, 2, mx, my, this.moon.r); mg.addColorStop(0, '#fbfbf6'); mg.addColorStop(1, '#c8ccd8'); c.fillStyle = mg; c.beginPath(); c.arc(mx, my, this.moon.r, 0, TAU); c.fill();
       c.fillStyle = 'rgba(160,170,190,0.35)'; [[-8, -5, 6], [7, 6, 4], [3, -10, 3], [-4, 9, 3]].forEach(k => { c.beginPath(); c.arc(mx + k[0], my + k[1], k[2], 0, TAU); c.fill(); });
       if (this.moon.phase) { c.fillStyle = rgb(P.skyTop, 0.9); c.beginPath(); c.arc(mx + this.moon.r * this.moon.phase, my - 2, this.moon.r, 0, TAU); c.fill(); }
       c.globalAlpha = 1;
@@ -275,7 +277,7 @@
     c.restore();
   };
   Sea.prototype.drawLand = function (c) {
-    const P = this.pal, cx = this.camX * 0.25, cy = this.camY;
+    const P = this.pal, cx = this.camX * 0.25 + (this.landward ? 430 : 0), cy = this.camY;
     const hy = HZ + cy;
     const fogK = this.weather.fog;
     c.fillStyle = rgb(mix(P.land, P.skyHor, 0.35 + fogK * 0.5));
@@ -308,7 +310,7 @@
       const pn = this.proj(Math.sin(this.theta) * r0, 0, Math.cos(this.theta) * r0);
       if (pts.length > 2 && pn) {
         c.save(); c.globalCompositeOperation = 'lighter';
-        const fg = c.createLinearGradient(pn.x, pn.y, pts[3].x, pts[3].y);
+        const pm = pts[pts.length >> 1]; const fg = c.createLinearGradient(pn.x, pn.y, pm.x, pm.y);
         fg.addColorStop(0, 'rgba(255,236,190,' + 0.16 * this.shut * this.power + ')'); fg.addColorStop(1, 'rgba(255,236,190,0)');
         c.fillStyle = fg; c.beginPath(); c.moveTo(pn.x, pn.y); pts.forEach(p => c.lineTo(p.x, p.y)); c.closePath(); c.fill(); c.restore();
       }
@@ -358,12 +360,17 @@
   };
   Sea.prototype.drawRock = function (c, r) {
     const p = this.proj(r.x, 0, r.z); if (!p) return;
-    const P = this.pal, lit = r.lit, ww = r.r * 2 * p.s * 1.15, hh = r.h * p.s * 1.3;
-    const base = mix([10, 12, 16], [26, 30, 38], P.amb);
+    const P = this.pal, lit = r.lit, ww = r.r * 2 * p.s * 1.25, hh = r.h * p.s * 1.6;
+    const base = mix([10, 12, 16], [96, 92, 88], P.amb * P.amb);
     const col = mix(base, [150, 145, 135], lit * 0.8 + this.lightning * 0.4);
-    c.fillStyle = rgb(col);
+    const rg = c.createLinearGradient(p.x - ww / 2, p.y - hh, p.x + ww / 2, p.y);
+    rg.addColorStop(0, rgb(mix(col, [0, 0, 0], 0.35))); rg.addColorStop(0.6, rgb(col)); rg.addColorStop(1, rgb(mix(col, [200, 210, 230], 0.12 + 0.2 * P.moon)));
+    c.fillStyle = rg;
     c.beginPath(); c.moveTo(p.x - ww / 2, p.y);
     r.pts.forEach(q => c.lineTo(p.x - ww / 2 + q[0] * ww, p.y - q[1] * hh)); c.lineTo(p.x + ww / 2, p.y); c.closePath(); c.fill();
+    c.strokeStyle = rgb(mix(col, [230, 235, 245], 0.25 + lit * 0.4), 0.7); c.lineWidth = 1; c.beginPath();
+    r.pts.forEach((q, i) => { const x = p.x - ww / 2 + q[0] * ww, y = p.y - q[1] * hh; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
+    const sp = Math.sin(this.t * 0.9 + r.id * 2.1); if (sp > 0.93 && Math.random() < 0.3) for (let i = 0; i < 5; i++) this.parts.push({ x: p.x + (Math.random() - 0.5) * ww, y: p.y - 2, vx: (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 40 * p.s, g: 90, life: 0.8, t: 0, sz: 1 + p.s * 0.4, col: '220,232,245', soft: true });
     if (lit > 0.05) { c.fillStyle = 'rgba(255,240,210,' + 0.35 * lit + ')'; c.beginPath(); c.moveTo(p.x - ww / 2, p.y); r.pts.forEach(q => c.lineTo(p.x - ww / 2 + q[0] * ww, p.y - q[1] * hh)); c.lineTo(p.x - ww / 2 + ww * 0.6, p.y - hh * 0.2); c.closePath(); c.fill(); }
     // foam
     const fa = (0.18 + 0.5 * lit + this.weather.swell * 0.2 + this.lightning * 0.3) * (0.5 + 0.5 * Math.sin(this.t * 1.3 + r.id)) * (1 - this.weather.fog * 0.6);
@@ -375,7 +382,7 @@
     const p = this.proj(b.x, 0, b.z); if (!p) return;
     const fogVis = this.weather.fog > 0.3 ? L.clamp(1 - (Math.hypot(b.x, b.z) - 40) / 60, 0, 1) : 1;
     const vis = (b.hidden ? 0 : fogVis) * b.alpha;
-    const s = p.s * b.size * 1.5, t = this.t;
+    const s = Math.max(p.s, 1.8) * b.size * 1.8, t = this.t;
     const bob = Math.sin(t * 1.3 + b.phase) * (0.4 + this.weather.swell) * s * 0.35;
     const roll = (b.state === 'wreck' ? Math.min(0.9, b.wreckT * 0.3) : 0) + Math.sin(t * 1.1 + b.phase) * (0.05 + this.weather.storm * 0.12);
     const sink = b.state === 'wreck' ? Math.min(1, b.wreckT / 6) : 0;
@@ -439,19 +446,21 @@
   };
   Sea.prototype.drawBeam = function (c) {
     const L0 = this.lantern(); const k = this.shut * this.power;
-    if (!this.lampOn) return;
+    if (!this.lampOn || this.noBeam) return;
     const w = this.weather;
     if (k > 0.01) {
       c.save(); c.globalCompositeOperation = 'lighter';
       if (Math.cos(this.theta) > -0.45) {
-        const R = Math.max(40, Math.min(this.range * 1.6, 2000));
-        const p1 = this.beamFar(this.theta - this.beamW, R), p2 = this.beamFar(this.theta + this.beamW, R), pm = this.beamFar(this.theta, R);
+        const R = Math.max(40, Math.min(this.range * 2.2, 3000)), vw = this.beamW * 1.7;
+        const p1 = this.beamFar(this.theta - vw, R), p2 = this.beamFar(this.theta + vw, R), pm = this.beamFar(this.theta, R);
         if (p1 && p2 && pm) {
-          const alpha = (0.34 + w.fog * 0.3 + w.rain * 0.15 + w.snow * 0.2) * k;
+          const alpha = (0.3 + w.rain * 0.15 + w.snow * 0.2) * k * (1 - 0.6 * w.fog);
+          const h1 = this.beamFar(this.theta - vw * 2.2, R), h2 = this.beamFar(this.theta + vw * 2.2, R);
+          if (h1 && h2) { const gh = c.createLinearGradient(L0.x, L0.y, pm.x, pm.y); gh.addColorStop(0, 'rgba(255,240,210,' + alpha * 0.35 + ')'); gh.addColorStop(0.5, 'rgba(255,240,210,' + alpha * 0.08 + ')'); gh.addColorStop(1, 'rgba(255,240,210,0)'); c.fillStyle = gh; c.beginPath(); c.moveTo(L0.x, L0.y - 8); c.lineTo(h1.x, h1.y); c.lineTo(h2.x, h2.y); c.lineTo(L0.x, L0.y + 8); c.closePath(); c.fill(); }
           const g = c.createLinearGradient(L0.x, L0.y, pm.x, pm.y);
-          g.addColorStop(0, 'rgba(255,246,220,' + alpha + ')'); g.addColorStop(0.35, 'rgba(255,240,205,' + alpha * 0.45 + ')'); g.addColorStop(1, 'rgba(255,236,200,0)');
-          c.fillStyle = g; c.beginPath(); c.moveTo(L0.x, L0.y - 4); c.lineTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.lineTo(L0.x, L0.y + 4); c.closePath(); c.fill();
-          const q1 = this.beamFar(this.theta - this.beamW * 0.35, R), q2 = this.beamFar(this.theta + this.beamW * 0.35, R);
+          g.addColorStop(0, 'rgba(255,246,220,' + alpha + ')'); g.addColorStop(0.2, 'rgba(255,240,205,' + alpha * 0.55 + ')'); g.addColorStop(0.6, 'rgba(255,238,200,' + alpha * 0.18 + ')'); g.addColorStop(1, 'rgba(255,236,200,' + alpha * 0.03 + ')');
+          c.fillStyle = g; c.beginPath(); c.moveTo(L0.x, L0.y - 5); c.lineTo(p1.x, p1.y); c.lineTo(p2.x, p2.y); c.lineTo(L0.x, L0.y + 5); c.closePath(); c.fill();
+          const q1 = this.beamFar(this.theta - vw * 0.3, R), q2 = this.beamFar(this.theta + vw * 0.3, R);
           const g2 = c.createLinearGradient(L0.x, L0.y, pm.x, pm.y); g2.addColorStop(0, 'rgba(255,250,235,' + alpha * 0.9 + ')'); g2.addColorStop(0.25, 'rgba(255,248,230,' + alpha * 0.25 + ')'); g2.addColorStop(1, 'rgba(255,248,230,0)');
           c.fillStyle = g2; c.beginPath(); c.moveTo(L0.x, L0.y - 2); c.lineTo(q1.x, q1.y); c.lineTo(q2.x, q2.y); c.lineTo(L0.x, L0.y + 2); c.closePath(); c.fill();
           this.beamScreen = { x: L0.x, y: L0.y, a1: Math.atan2(p1.y - L0.y, p1.x - L0.x), a2: Math.atan2(p2.y - L0.y, p2.x - L0.x) };
@@ -507,8 +516,8 @@
     // fog banks
     if (w.fog > 0.02) {
       const P = this.pal; const fc = mix(P.skyHor, [200, 205, 210], 0.3);
-      const fg = c.createLinearGradient(0, HZ - 60, 0, H); fg.addColorStop(0, rgb(fc, 0.85 * w.fog)); fg.addColorStop(0.5, rgb(fc, 0.45 * w.fog)); fg.addColorStop(1, rgb(fc, 0.25 * w.fog));
-      c.fillStyle = fg; c.fillRect(0, HZ - 60, W, H);
+      const fg = c.createLinearGradient(0, HZ - 140, 0, H); fg.addColorStop(0, rgb(fc, 0)); fg.addColorStop(0.2, rgb(fc, 0.8 * w.fog)); fg.addColorStop(0.3, rgb(fc, 0.85 * w.fog)); fg.addColorStop(0.65, rgb(fc, 0.45 * w.fog)); fg.addColorStop(1, rgb(fc, 0.22 * w.fog));
+      c.fillStyle = fg; c.fillRect(0, HZ - 140, W, H);
       for (let i = 0; i < 7; i++) {
         const y = HZ - 20 + i * 72, sp = 10 + i * 6, x = ((this.t * sp + i * 300) % (W + 900)) - 600;
         c.globalAlpha = w.fog * 0.5 * (0.6 + P.amb * 0.4); c.drawImage(FOGBAND, x, y - 60, 1100 + i * 90, 130 + i * 20); c.drawImage(FOGBAND, x - 1000, y - 40, 1000, 120);
@@ -544,5 +553,5 @@
     }
   };
 
-  window.Sea = Sea; Sea.ROCKS = ROCKS; Sea.ROUTES = ROUTES; Sea.PAL = PAL; Sea.proj = { HZ, F, D, HC, LH };
+  window.Sea = Sea; Sea.ROCKS = ROCKS; Sea.CLOUDS = CLOUDS; Sea.ROUTES = ROUTES; Sea.PAL = PAL; Sea.proj = { HZ, F, D, HC, LH };
 })();
