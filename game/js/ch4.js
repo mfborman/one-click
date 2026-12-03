@@ -318,11 +318,9 @@
       if (this.proj && this.throwState !== 'ready' && this.throwState !== 'charging') A.rope(c, this.throwRope, 0.04, '#e9a23b', '#fff4d0', t);
       // Wren in the water
       const wy = m.y + sw(m.x) * 0.3;
-      this.wren.face = 1;
+      this.wren.face = 1; this.wren.vest = '#ff7a2a';
       const fl = Math.sin(t * 6) * 0.15;
       this.wren.draw(c, { hip: [m.x, wy - 0.5], chest: [m.x + 0.05, wy - 0.05], head: [m.x + 0.08, wy + 0.25], hL: [m.x + 0.5 + fl, wy + 0.35], hR: this.throwState === 'haul' ? [m.x + 0.3, wy + 0.5] : [m.x - 0.4 - fl, wy + 0.3], fL: [m.x - 0.2, wy - 1.1], fR: [m.x + 0.2, wy - 1.05], kneeSgn: 1, elbowSgn: -1 });
-      // life jacket
-      c.fillStyle = '#ff7a2a'; c.beginPath(); c.ellipse(m.x + 0.04, wy - 0.15, 0.2, 0.26, 0, 0, 6.283); c.fill();
       // sea
       c.fillStyle = A.rgba('#2b4650', 0.88); c.beginPath(); c.moveTo(L, -5); for (let x = L; x <= R; x += 0.2) c.lineTo(x, sw(x)); c.lineTo(R, -5); c.fill();
       c.strokeStyle = 'rgba(230,240,245,0.6)'; c.lineWidth = 0.035; c.beginPath(); for (let x = L; x <= R; x += 0.2) { x === L ? c.moveTo(x, sw(x)) : c.lineTo(x, sw(x)); } c.stroke();
@@ -342,11 +340,9 @@
         c.fillStyle = '#3b4250'; c.fillRect(-20, -5, 40, 5);
         c.fillStyle = '#6b4a35'; c.fillRect(-3, 0.0, 6.5, 0.18);
         const by = 0.18;
-        this.cal.face = 1; this.wren.face = -1;
+        this.cal.face = 1; this.wren.face = -1; this.wren.vest = null; this.wren.towel = '#7d8fb3';
         this.cal.draw(c, { hip: [-0.6, by + 0.1], chest: [-0.55, by + 0.7], head: [-0.5, by + 0.95], hL: [-0.1, by + 0.6], hR: [-0.2, by + 0.5], fL: [-0.2, by - 0.45], fR: [-0.1, by - 0.5], kneeSgn: 1, elbowSgn: -1 });
-        c.fillStyle = '#7d8fb3'; c.beginPath(); c.ellipse(0.35, by + 0.45, 0.32, 0.5, 0, 0, 6.283); c.fill(); // towel
         this.wren.draw(c, { hip: [0.35, by + 0.1], chest: [0.33, by + 0.6], head: [0.3, by + 0.83], hL: [0.15, by + 0.45], hR: [0.2, by + 0.4], fL: [0.0, by - 0.45], fR: [0.1, by - 0.5], kneeSgn: -1, elbowSgn: 1 });
-        c.fillStyle = A.rgba('#7d8fb3', 0.95); c.beginPath(); c.ellipse(0.36, by + 0.5, 0.3, 0.42, 0, 0, 6.283); c.fill();
         c.fillStyle = '#2a3440'; c.fillRect(-20, -5, 40, 4.92 + Math.sin(SL.time) * 0.03);
         cam.end(c);
         A.vignette(c, 0.5); A.grain(c);

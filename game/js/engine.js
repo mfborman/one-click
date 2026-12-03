@@ -169,12 +169,13 @@
       const s = SPK[l.who] || SPK.narr, shown = l.text.slice(0, Math.floor(l.t * l.cps));
       const fs = l.small ? 19 : 23;
       c.font = (s.italic ? 'italic ' : '') + fs + 'px ' + SL.FONT;
-      const ws = wrap(c, l.text, l.anchor ? 380 : 760);
+      const a = l.anchor && l.anchor(); // an anchor may return null: fall back to a bottom caption
+      const ws = wrap(c, l.text, a ? 380 : 760);
       const lw = Math.max(...ws.map(w => c.measureText(w).width));
       const lh = fs * 1.3, bh = ws.length * lh + 18, bw = lw + 30;
       let x, y;
-      if (l.anchor) {
-        const a = l.anchor(); const p = cam.toScreen(a[0], a[1]);
+      if (a) {
+        const p = cam.toScreen(a[0], a[1]);
         x = SL.clamp(p[0] - bw / 2, 16, W - bw - 16); y = SL.clamp(p[1] - bh - 14, 14, H - bh - 90);
       } else { x = W / 2 - bw / 2; y = bottomY - bh; bottomY = y - 8; }
       c.globalAlpha = l.alpha * 0.82; c.fillStyle = 'rgba(12,14,22,0.78)';
@@ -204,7 +205,7 @@
   function drawOverlay(c, dt) {
     for (let i = whispers.length - 1; i >= 0; i--) {
       const w = whispers[i]; w.t += dt; if (w.t > 3.2) { whispers.splice(i, 1); continue; }
-      const a = w.at(), p = cam.toScreen(a[0], a[1]);
+      const a = (w.at && w.at()) || [cam.x, cam.y], p = cam.toScreen(a[0], a[1]);
       c.globalAlpha = Math.min(1, w.t * 3) * Math.min(1, (3.2 - w.t) * 1.5);
       c.font = 'italic 18px ' + SL.FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
       const wx = SL.clamp(p[0] + 26, 10, W - 220), wy = SL.clamp(p[1] + 10 - w.t * 12 + i * 22, 30, H - 60);
@@ -260,7 +261,7 @@
   }
   function drawGesture(c) {
     const g = gesture; if (!g) return;
-    const a = g.at ? g.at() : [cam.x, cam.y]; const p = cam.toScreen(a[0], a[1]);
+    const a = (g.at && g.at()) || [cam.x, cam.y]; const p = cam.toScreen(a[0], a[1]);
     const x = SL.clamp(p[0], 160, W - 160), y = SL.clamp(p[1] - (g.dy || 0), 120, H - 140);
     const k = g.result ? Math.max(0, 1 - (g.done = (g.done || 0) + 1 / 36)) : 1;
     c.globalAlpha = k;
