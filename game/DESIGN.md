@@ -302,3 +302,9 @@ Every chapter now teaches each new move as an interactive step before anything c
 - **ch10:** launch, let go, dive and climb, knot the cord, the moon-gust hint. The last press is untouched.
 - Side effects: a slow first-timer in ch4 now usually earns "You got me" (+6 trust) since practice throws add no cold.
 - Not verified: Assist mode with the new steps; real human feel (bots follow the panel at 400 ms).
+
+## Chapters menu
+The title menu always has **Chapters** (between New Game and Settings): pick any chapter and play it from its start. A
+chapter you have reached replays from its stored snapshot (your choices before it are kept); one never reached starts from a
+fresh state. Over a save it asks for a second hold, like New Game. `SL.ALL_CHAPTERS_OPEN` (top of `scenes.js`) is `true` for
+testing, so every chapter is listed; set it `false` and only reached chapters are listed (the item hides until chapter I starts).

@@ -1,6 +1,8 @@
 // scenes.js — title, ending/credits.
 (function () {
   const SL = window.SL, A = SL.art, W = SL.W, H = SL.H, I = SL.input;
+  // shortcut: every chapter is open in the Chapters menu for testing; set false to open each only once it has been reached
+  SL.ALL_CHAPTERS_OPEN = true;
 
   // soft dark pool behind menus (pre-rendered, no shadowBlur)
   let poolCv = null;
@@ -51,16 +53,18 @@
       const items = [];
       if (save) items.push({ label: 'Continue', note: 'Chapter ' + SL.ROMAN[save.chapter] + ' — ' + (save.recap || ''), act: () => start(save) });
       items.push({ label: 'New Game', note: save ? 'begins again (replaces your save)' : 'about 50 minutes · Space only · Esc pauses', confirm: !!save, act: () => start(SL.newState()) });
-      items.push({ label: 'Settings', act: () => { menu = SL.Menu(SL.settingsItems(() => { menu = mainMenu(); })); menu.title = 'Settings'; } });
-      const snaps = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => SL.store.get('snap' + n, null) && SL.chapters[n]);
-      if (SL.store.get('endings', []).length && snaps.length) items.push({ label: 'Chapter select', note: 'replay a chapter — your choices before it are kept', act: () => {
+      // a chapter is open once it has been reached (its snapshot is stored at beat 0); ALL_CHAPTERS_OPEN opens every one
+      const snap = n => { const st = SL.store.get('snap' + n, null); return st && st.v === 1 && st.flags && Array.isArray(st.knots) ? st : null; };
+      const open = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => SL.chapters[n] && (SL.ALL_CHAPTERS_OPEN || SL.debug || snap(n)));
+      if (open.length) items.push({ label: 'Chapters', note: SL.ALL_CHAPTERS_OPEN ? 'play any chapter' : 'play any chapter you have reached', act: () => {
         const last = SL.store.get('lastRun', {}).knots || [];
-        menu = SL.Menu(snaps.map(n => ({ label: SL.ROMAN[n] + '. ' + SL.chapters[n].title, note: save ? 'replaces your save (Chapter ' + SL.ROMAN[save.chapter] + ')' : ((last.find(k => k.ch === n) || {}).label || SL.chapters[n].sub), confirm: !!save, act: () => {
-          const st = SL.store.get('snap' + n, null);
-          if (st && st.v === 1 && st.flags && Array.isArray(st.knots)) { st.chapter = n; st.beat = 0; start(st); }
-        } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }]), { rows: 5 }); menu.title = 'Chapter select';
+        menu = SL.Menu(open.map(n => ({ label: SL.ROMAN[n] + '. ' + SL.chapters[n].title,
+          note: save ? 'replaces your save (Chapter ' + SL.ROMAN[save.chapter] + ')' : ((last.find(k => k.ch === n) || {}).label || SL.chapters[n].sub), confirm: !!save, act: () => {
+            const st = snap(n) || SL.newState(); // never reached: a fresh start at this chapter (only while all are open)
+            st.chapter = n; st.beat = 0; start(st);
+          } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }]), { rows: 5 }); menu.title = 'Chapters';
       } });
-      else if (SL.debug) items.push({ label: 'Chapter select', act: () => { menu = SL.Menu([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => ({ label: n + '. ' + (SL.chapters[n] ? SL.chapters[n].title : '?'), act: () => { const st = SL.newState(); st.chapter = n; start(st); } })).concat([{ label: 'Back', act: () => { menu = mainMenu(); } }]), { rows: 5 }); } });
+      items.push({ label: 'Settings', act: () => { menu = SL.Menu(SL.settingsItems(() => { menu = mainMenu(); })); menu.title = 'Settings'; } });
       return SL.Menu(items);
     }
     menu = mainMenu();
