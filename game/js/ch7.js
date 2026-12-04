@@ -16,7 +16,7 @@
       this.wren = A.Person(Object.assign({}, A.STYLE.wren, { coat: '#d9473f', pants: '#2b3445' }), { s: 0.97, kid: 0, face: 1 });
       this.wren.st.hairLen = 5;
       this.cx = -7; this.wx = 0.5; this.wv = 0; this.wph = 0; this.cph = 0; this.rope = new SL.Rope(32);
-      this.mode = beat === 0 ? 'walk' : beat === 4 ? 'tent' : 'pre'; this.wy = -2.5; this.busyT = 0; this.giveT = 0; this.tentRope = false; SL.tug.reset();
+      this.mode = beat === 0 ? 'walk' : beat === 4 ? 'tent' : 'pre'; this.wy = -2.5; this.busyT = 0; this.giveT = 0; this.tentRope = false; this.sketch = null; SL.tug.reset();
       this.ev = []; this.drags = 0; this.kicks = 0; this.yanks = 0; this.dragT = 0; this.jumps = 0; this.badJumps = 0;
       this.stam = 1; this.slide = 0; this.depth = 3; this.swing = 0; this.saw = 0; this.lipFalls = 0; this.drillT = 0;
       this.flakes = []; for (let i = 0; i < 80; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, s: 0.5 + Math.random() * 1.5 });
@@ -333,7 +333,55 @@
       c.fillStyle = 'rgba(60,30,10,0.6)'; c.fillRect(tx + 18, ty - 6, 22, 14);
       c.fillStyle = 'rgba(255,255,255,0.7)'; for (const f of this.flakes) c.fillRect(f.x, f.y, f.s, f.s);
       A.vignette(c, 0.55); A.grain(c, 0.06);
+      this.drawSketch(c);
       SL.tug.draw(c); // Isa's word on the rope between the bags
+    },
+    // Isa's journal page: four pencil panels of the ridge rule, shown as Cal explains it (screen space)
+    drawSketch(c) {
+      const s = this.sketch; if (!s) return;
+      const a = SL.clamp((SL.time - s.t0) / 0.6, 0, 1) * (s.out ? SL.clamp(1 - (SL.time - s.out) / 0.8, 0, 1) : 1);
+      if (a <= 0) return;
+      const pw = 690, ph = 266, px = W / 2 - pw / 2, py = 24, ink = '#3d2f22';
+      c.save(); c.globalAlpha = a;
+      c.fillStyle = 'rgba(0,0,0,0.35)'; SL.rr(c, px + 6, py + 8, pw, ph, 6); c.fill();
+      c.fillStyle = '#efe4c8'; SL.rr(c, px, py, pw, ph, 6); c.fill();
+      c.strokeStyle = 'rgba(120,95,60,0.22)'; c.lineWidth = 1;
+      for (let y = py + 48; y < py + ph - 8; y += 22) { c.beginPath(); c.moveTo(px + 14, y); c.lineTo(px + pw - 14, y); c.stroke(); }
+      c.fillStyle = ink; c.font = 'italic 19px ' + SL.FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('"When one falls, the other jumps."', W / 2, py + 22);
+      const caps = [['tied together', 'on the crest'], ['one falls:', 'the other can\'t hold'], ['so the other jumps', 'off the far side'], ['the rope over the top', 'holds them both']];
+      for (let i = 0; i < 4; i++) {
+        if (s.at[i] == null) continue;
+        c.globalAlpha = a * SL.clamp((SL.time - s.at[i]) / 0.5, 0, 1);
+        const cx = px + 93 + i * 168;
+        this.sketchPanel(c, i, cx, py + 90, ink);
+        c.fillStyle = ink; c.font = 'italic 15px ' + SL.FONT; c.textAlign = 'center'; c.fillText(caps[i][0], cx, py + ph - 36); c.fillText(caps[i][1], cx, py + ph - 17);
+      }
+      c.restore();
+    },
+    sketchPanel(c, i, cx, top, ink) {
+      const H2 = 118, half = 56, face = (side, d) => [cx + side * half * d, top + H2 * d]; // a point down the left (-1) or right (+1) face
+      c.strokeStyle = ink; c.lineWidth = 2; c.lineCap = 'round'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(cx - half * 1.05, top + H2 * 1.05); c.lineTo(cx, top); c.lineTo(cx + half * 1.05, top + H2 * 1.05); c.stroke(); // the ridge, end-on
+      const fig = (x, y, rot) => { // pencil climber; (x, y) = harness. Returns the tie-in point
+        c.save(); c.translate(x, y); c.rotate(rot); c.lineWidth = 2;
+        c.beginPath(); c.arc(0, -22, 5, 0, 6.283); c.moveTo(0, -17); c.lineTo(0, 0); c.moveTo(0, 0); c.lineTo(-5, 12); c.moveTo(0, 0); c.lineTo(5, 12);
+        c.moveTo(0, -12); c.lineTo(-7, -5); c.moveTo(0, -12); c.lineTo(7, -5); c.stroke(); c.restore();
+        return [x + Math.sin(rot) * 3, y - Math.cos(rot) * 3];
+      };
+      const rope = pts => { c.save(); c.strokeStyle = '#b5472a'; c.lineWidth = 2.2; c.beginPath(); pts.forEach((p, k) => k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); c.restore(); };
+      const apex = [cx, top + 1];
+      if (i === 0) { const A = fig(cx - 9, top - 12, 0), B = fig(cx + 9, top - 12, 0); rope([A, [cx, top - 2], B]); }
+      else if (i === 1) {
+        const f = face(-1, 0.45), A = fig(f[0] - 12, f[1] - 2, -1.1), B = fig(cx + 3, top - 12, -0.45); rope([A, apex, B]);
+        c.beginPath(); c.moveTo(cx + 30, top - 30); c.lineTo(cx + 12, top - 30); c.moveTo(cx + 17, top - 35); c.lineTo(cx + 12, top - 30); c.lineTo(cx + 17, top - 25); c.stroke(); // dragged
+      } else if (i === 2) {
+        const f = face(-1, 0.55), A = fig(f[0] - 9, f[1] + 4, 0.2), B = fig(cx + 34, top + 18, 0.7); rope([A, apex, B]);
+        c.save(); c.setLineDash([3, 4]); c.beginPath(); c.moveTo(cx + 4, top - 8); c.quadraticCurveTo(cx + 26, top - 14, cx + 34, top + 4); c.stroke(); c.restore(); // the leap
+      } else {
+        const fl = face(-1, 0.62), fr = face(1, 0.62), A = fig(fl[0] - 14, fl[1] + 6, 0.12), B = fig(fr[0] + 14, fr[1] + 6, -0.12); rope([A, apex, B]);
+        c.font = '600 18px ' + SL.FONT; c.fillStyle = '#4f7a3a'; c.textAlign = 'center'; c.fillText('✓', cx, top - 16);
+      }
     },
 
     // ---------- beats ----------
@@ -463,8 +511,18 @@
       SL.say('cal', SL.flag('ch7arrest') === 'lip' ? 'I was watching. I nearly went in after you.' : 'I was watching.'); yield 2.8;
       SL.say('wren', 'I brought Mum\'s journal. I\'ve never read you this bit.'); yield 3.2;
       SL.say('wren', '"On a ridge, there is only one rule. When one falls, the other jumps."'); yield 4.4;
-      SL.say('cal', 'Off the other side. The rope over the crest catches you both.'); yield 3.6;
-      SL.say('wren', 'You knew it.'); yield 1.8;
+      SL.say('wren', 'Jumps? That sounds like falling together.'); yield 2.6;
+      // Isa's sketch, one panel per line: the jump is the rescue, not a death wish
+      const sk = this.sketch = { t0: SL.time, at: [] }, panel = i => { sk.at[i] = SL.time; };
+      SL.say('cal', 'It\'s how you save them. Look. She drew it.'); yield 2.6;
+      panel(0); SL.say('cal', 'On a knife-edge you\'re tied to each other, and to nothing else.'); yield 3.6;
+      panel(1); SL.say('cal', 'One slips off this side. The other can\'t hold. Nothing to dig into.'); yield 3.8;
+      panel(2); SL.say('cal', 'So the other jumps off the far side. On purpose.'); yield 3.2;
+      panel(3); SL.say('cal', 'The rope runs over the crest. Each one\'s weight holds the other.'); yield 3.6;
+      SL.say('cal', 'Both hanging. Both held. Then you climb back up.'); yield 3.2;
+      SL.say('wren', 'You have to jump. Off a ridge. On purpose.'); yield 2.6;
+      SL.say('cal', 'Everything in you screams hold on. That\'s what drags you both off.'); yield 3.8;
+      SL.say('wren', 'So the jump is the rescue.'); yield 2.2;
       SL.say('cal', 'She wrote it about me. Kestrel, the first year. I fell. She jumped.'); yield 4;
       SL.say('wren', 'And when she fell? Did you jump?'); yield 2.6;
       SL.say('narr', 'You look at the tent wall.'); yield 3;
@@ -473,7 +531,7 @@
       SL.say('wren', 'Would you? Jump? For me?'); yield 1;
       const jq = SL.choice({ hold: '"I\'d hold on."', release: 'let the wind answer', at: () => [0.3, 2.2], win: 7, silent: { c: 'In the tent she asked if I would jump. I let the wind answer.', w: 'In the tent I asked if you\'d jump. You let the wind answer.', gap: true } });
       yield jq;
-      SL.flag('jumpAnswer', jq.result === 'hold' ? 'hold' : 'quiet');
+      SL.flag('jumpAnswer', jq.result === 'hold' ? 'hold' : 'quiet'); sk.out = SL.time;
       if (jq.result === 'hold') { SL.say('cal', 'I\'d hold on. I always hold on.'); yield 2.6; SL.say('wren', '...That\'s not what I asked.'); yield 2.8; }
       else { SL.say('narr', 'The wind fills the silence. She doesn\'t ask again.'); yield 3.2; }
       SL.say('wren', SL.flag('ch2here') === false ? 'Short, short, long. You said ask when I\'m older. I\'m nineteen.' : 'Her rope code\'s at the back. And the one with no meaning. Short, short, long.'); yield 3.4;

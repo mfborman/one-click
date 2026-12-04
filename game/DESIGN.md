@@ -320,3 +320,10 @@ testing, so every chapter is listed; set it `false` and only reached chapters ar
   still out, or after 14 s of nothing; at least 4 s apart; every third call is wrong, as before.
 - **Judged over 2 s (× Assist):** whichever she sees more of, pulling or letting out, from the moment she calls. A panel
   under the sky shows the word, a bar filling with what you did (gold = pulled, blue = let out), a mid-line, then ✓ or ✗.
+
+## ch7: the ridge rule, made plain
+In the tent Wren reads Isa's rule and says what a first-time player thinks ("That sounds like falling together"). Cal
+explains the counterweight in five short lines while Isa's journal page fills in above the tent, one pencil panel per line:
+tied together on the crest → one falls, the other can't hold → the other jumps off the far side → the rope over the top
+holds them both. Then: "Everything in you screams hold on. That's what drags you both off." / "So the jump is the rescue."
+The page fades after the "Would you? Jump?" choice. Adds ~30 s to the tent. (`drawSketch`, `sketchPanel` in ch7.js.)
