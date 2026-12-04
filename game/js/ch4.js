@@ -16,7 +16,7 @@
       this.boat = new SL.Boat(); this.boat.trim = 0.5;
       this.wind = new SL.Wind(8, 41); this.wind.speed = 12;
       this.pal = beat >= 2 ? SQUALL : BRIGHT; this.palT = beat >= 2 ? 1 : 0;
-      this.rivals = [{ d: 0, v: 2.85, x: -1, col: '#3a6ea5' }, { d: 0, v: 3.12, x: 1, col: '#2e8b57' }];
+      this.rivals = [{ d: 0, v: 2.25, x: -1, col: '#3a6ea5' }, { d: 0, v: 2.6, x: 1, col: '#2e8b57' }]; // ~2.05 and ~2.37 m/s after noise: easing for all dark water (~2.3) is second, reading it well (~2.6) wins
       this.marks = []; this.dist = 0; this.goal = 0; this.rain = 0; this.flow = 0; this.safe = true; this.view = 'stern';
       this.callsF = 0; this.callsI = 0; this.caps = 0; this.call = null;
       this.mob = null;
@@ -110,6 +110,7 @@
       c.globalAlpha = 1;
       c.restore();
       A.vignette(c, 0.4); A.grain(c);
+      this.drawCall(c);
     },
     drawBoat(c) {
       const b = this.boat, hold = I.down, ph = b.phi, t = SL.time;
@@ -160,29 +161,62 @@
     },
     // ---------------- Wren's calls ----------------
     *callLoop() {
-      const self = this; let n = 0;
+      let n = 0, last = SL.time;
       while (this.calling) {
-        yield 5 + Math.random() * 4; // ~12 calls, not a caption flood
-        if (!this.calling || this.capsizing) continue;
-        const ah = this.wind.ahead(0), gustSoon = ah && ah.amp > 0 && ah.d < 2.6;
+        yield 0;
+        if (this.capsizing || SL.time - last < 4) continue;
+        // she calls off the water: "Ease!" as real dark water nears, "Trim!" once it has gone and the sail is still out
+        const ah = this.wind.ahead(0), gustSoon = !!(ah && ah.amp > 4 && ah.d < 2.2);
+        const slack = this.wind.at(0) < this.wind.base + 1 && this.boat.trim < 0.45 && !(ah && ah.amp > 0 && ah.d < 3);
+        if (!gustSoon && !slack && SL.time - last < 14) continue;
+        last = SL.time;
         const wrong = n % 3 === 2; n++;
         let kind = gustSoon ? 'ease' : 'trim';
         if (wrong) kind = kind === 'ease' ? 'trim' : 'ease';
         SL.say('wren', kind === 'ease' ? ['Ease! Ease!', 'Let it out, Dad!', 'EASE!'][n % 3] : ['Trim! Pull it in!', 'Faster! Sheet in!', 'Trim, we\'re slow!'][n % 3], { at: () => this.wrenHead() });
-        // judge 1.6 s of sheet AFTER a reaction lag (the call takes ~0.5 s to read): obeying at 350 ms must count
-        const lag = 0.6 * SL.assistK(); let held = 0, tt = 0;
-        while (tt < lag + 1.6) { yield 0; tt += SL.dt; if (tt > lag && I.down) held += SL.dt; }
-        const followed = kind === 'trim' ? held / 1.6 > 0.55 : held / 1.6 < 0.45;
+        // she watches the next 2 s and goes by whichever she sees more of, pulling or letting out: one stray tap doesn't decide it
+        const win = 2 * SL.assistK(), call = this.call = { kind, win, t: 0, held: 0, marks: [], verdict: null };
+        while (call.t < win) { yield 0; call.t = Math.min(win, call.t + SL.dt); if (I.down) call.held += SL.dt; call.marks.push([call.t / win, I.down]); }
+        const followed = kind === 'trim' ? call.held > win / 2 : call.held < win / 2;
+        call.verdict = followed ? 'ok' : 'no'; call.vt = SL.time;
         yield 1.2;
+        if (this.call === call) this.call = null;
         const ah2 = this.wind.at(0) > this.wind.base + 2 || this.boat.phi > 0.6;
         const right = kind === 'ease' ? (ah2 || gustSoon) : !gustSoon;
         if (followed) { this.callsF++; SL.flag('followed', (SL.flag('followed') || 0) + 1); if (right) this.adjSoft({ freedom: 2 }, 'she felt like a skipper'); else { SL.say('wren', 'Oops. That was the wrong call.', { at: () => this.wrenHead() }); this.adjSoft({ freedom: 1 }); } }
         else { this.callsI++; if (right) { SL.say('wren', 'Dad, I SAID ' + (kind === 'ease' ? 'ease!' : 'trim!'), { at: () => this.wrenHead() }); this.adjSoft({ freedom: -2 }, 'she felt ignored'); } else { SL.say('wren', 'Oh. You were right.', { at: () => this.wrenHead() }); this.adjSoft({ trust: 1 }); } }
       }
     },
-    gustLoop(minGap, maxGap, ampLo, ampHi) {
-      const self = this;
-      return (function* () { while (self.gusting) { yield minGap + Math.random() * (maxGap - minGap); if (!self.gusting) break; self.wind.add(ampLo + Math.random() * (ampHi - ampLo), 2.2 + Math.random() * 1.5, 3 * SL.assistK()); } })();
+    // her call on screen: the word, then 2 s of what you did (gold = pulled in, blue = let out) and her verdict
+    drawCall(c) {
+      const k = this.call; if (!k) return;
+      const x = W / 2, y = 96, w = 300, ease = k.kind === 'ease', col = ease ? '#7fb2ff' : '#ffd48a';
+      c.save(); c.globalAlpha = k.verdict ? SL.clamp(1.6 - (SL.time - k.vt), 0, 1) : 1;
+      c.fillStyle = 'rgba(10,12,20,0.72)'; SL.rr(c, x - w / 2, y - 30, w, 64, 12); c.fill();
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '600 22px ' + SL.FONT; c.fillStyle = col;
+      c.fillText(ease ? 'EASE! (let go)' : 'TRIM! (hold)', x, y - 12);
+      const bx = x - 120, by = y + 10, bw = 240;
+      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(bx, by, bw, 10);
+      let px = 0; for (const [u, d] of k.marks) { c.fillStyle = d ? '#ffd48a' : '#7fb2ff'; c.fillRect(bx + px * bw, by, Math.max(1, (u - px) * bw + 0.5), 10); px = u; }
+      c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(bx + bw / 2 - 1, by - 3, 2, 16); // more than half decides it
+      if (k.verdict) { c.font = '600 26px ' + SL.FONT; c.fillStyle = k.verdict === 'ok' ? '#9be07a' : '#ff8a6a'; c.fillText(k.verdict === 'ok' ? '✓' : '✗', bx + bw + 22, by + 5); }
+      c.restore();
+    },
+    // weather: a quiet stretch, then one of several kinds of wind. k scales strength (squall > race > rig)
+    weather(gap, k) {
+      const self = this, add = (a, d, lead) => self.wind.add(a * k, d, lead * SL.assistK());
+      return (function* () {
+        yield 3 + Math.random() * 3;
+        while (self.gusting) {
+          const r = Math.random(); let span;
+          if (r < 0.25) { add(2.5 + Math.random() * 1.5, 1.5 + Math.random(), 3); span = 2.5; } // a puff: faint water, sail through it
+          else if (r < 0.6) { add(5 + Math.random() * 2.5, 2 + Math.random() * 1.5, 3); span = 3.5; } // a gust: ease
+          else if (r < 0.78) { add(7 + Math.random() * 2, 3.5 + Math.random() * 1.5, 3); span = 5; } // a long hard one: stay eased till it's gone
+          else { const a = 5 + Math.random() * 2, g2 = 1.4 + Math.random(); add(a, 1.6, 3); add(a + 1, 2, 4.6 + g2); span = 6; } // a double: trim in the gap, ease again
+          yield span + gap[0] + Math.random() * (gap[1] - gap[0]);
+        }
+      })();
     },
     // ---------------- beats ----------------
     *beatRig() {
@@ -207,14 +241,14 @@
         SL.say('wren', 'We nearly went OVER! Ease when the dark water hits!', { at: () => this.wrenHead() }); yield 2.6;
       }
       SL.hint('HOLD Space: sheet in.   Let go: ease. Ease before the dark water.', 8);
-      this.goal = this.dist + 95; // the free sail is measured from here: practising doesn't use it up
-      this.gusting = true; SL.run(this.gustLoop(4, 6, 4, 6), this);
+      this.goal = this.dist + 60; // the free sail is measured from here: practising doesn't use it up
+      this.gusting = true; SL.run(this.weather([8, 12], 0.85), this);
       yield () => this.dist > this.goal;
       this.gusting = false;
       SL.say('wren', 'Okay. Okay. We\'re fast. Race time.', { at: () => this.wrenHead() }); yield 2;
     },
     *beatRace() {
-      this.safe = true; this.goal = 330;
+      this.safe = true; this.goal = 160;
       SL.say('narr', 'Three boats on the line, waiting for the gun.'); yield 2.4;
       SL.say('wren', 'I\'ll call it. Trim means pull. Ease means let go.', { at: () => this.wrenHead() }); yield 2.4;
       // her calls, tried before the gun: nothing is judged yet and she can't go over
@@ -225,9 +259,9 @@
       SL.say('cal', 'And if you call it wrong?', { at: () => this.calHead() }); yield 1.8;
       SL.say('wren', 'Then do what the water says. But I won\'t.', { at: () => this.wrenHead() }); yield 2.6;
       this.safe = false; this.dist = 0; this.rivals.forEach(r => r.d = 0);
-      this.marks = [{ d: 110, x: 1.4 }, { d: 220, x: -1.4 }];
+      this.marks = [{ d: 55, x: 1.4 }, { d: 110, x: -1.4 }];
       SL.say('narr', 'The gun.'); SL.audio && SL.audio.thump(1); yield 1.5;
-      this.gusting = true; SL.run(this.gustLoop(3.5, 6, 5, 7.5), this);
+      this.gusting = true; SL.run(this.weather([6, 10], 1), this);
       this.calling = true; SL.run(this.callLoop(), this);
       SL.say('wren', 'I\'ll call the gusts! Do what I say!', { at: () => this.wrenHead() });
       yield () => this.dist > this.goal;
@@ -241,12 +275,12 @@
       SL.say('cal', this.callsF >= this.callsI ? 'You called it well, skipper.' : 'We\'ll work on the calls.', { at: () => this.calHead() }); yield 2.4;
     },
     *beatSquall() {
-      this.safe = false; this.dist = 0; this.goal = 200; this.palGoal = 1;
+      this.safe = false; this.dist = 0; this.goal = 130; this.palGoal = 1;
       SL.audio && SL.audio.music({ root: 62, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], bpm: 100, density: 0.3 });
       SL.say('narr', 'On the way home the sky goes the colour of a bruise.'); yield 3;
       SL.say('wren', 'Dad... that cloud is coming really fast.', { at: () => this.wrenHead() }); yield 2;
       this.rain = 1; this.wind.base = 9.5;
-      this.gusting = true; SL.run(this.gustLoop(2.6, 4.5, 6, 9), this);
+      this.gusting = true; SL.run(this.weather([4, 7], 1.1), this);
       this.calling = true; SL.run(this.callLoop(), this);
       yield () => this.dist > this.goal * 0.65;
       this.calling = false; this.gusting = false;

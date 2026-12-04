@@ -308,3 +308,15 @@ The title menu always has **Chapters** (between New Game and Settings): pick any
 chapter you have reached replays from its stored snapshot (your choices before it are kept); one never reached starts from a
 fresh state. Over a save it asks for a second hold, like New Game. `SL.ALL_CHAPTERS_OPEN` (top of `scenes.js`) is `true` for
 testing, so every chapter is listed; set it `false` and only reached chapters are listed (the item hides until chapter I starts).
+
+## ch4 pacing and Wren's calls (user playtest: "takes way too long", "takes the next key input")
+- **Weather** (`weather(gap, k)` replaces `gustLoop`): a quiet stretch (rig 8–12 s, race 6–10 s, squall 4–7 s), then one of
+  a puff (faint water, sail through it), a gust (ease), a long hard gust (stay eased till it's gone) or a double (trim in the
+  gap, ease again). Strength ×0.85 rig, ×1 race, ×1.1 squall.
+- **Shorter legs:** rig free sail 60 m (was 95), race 160 m with marks at 55/110 (was 330), squall 130 m to the boom at 65%
+  (was 200). Rivals 2.25 / 2.6 m/s (×~0.91 noise). Sim and browser bot: rig ~53 s, race ~80 s, squall ~32 s with intros
+  (was ~90 s, ~300 s, longer). Easing for all dark water places second; reading it well wins; a capsize usually costs a place.
+- **Calls come off the water:** "Ease!" ~2.2 s before a real gust (amp > 4), "Trim!" once it has passed and the sail is
+  still out, or after 14 s of nothing; at least 4 s apart; every third call is wrong, as before.
+- **Judged over 2 s (× Assist):** whichever she sees more of, pulling or letting out, from the moment she calls. A panel
+  under the sky shows the word, a bar filling with what you did (gold = pulled, blue = let out), a mid-line, then ✓ or ✗.
