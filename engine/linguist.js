@@ -35,11 +35,12 @@ export const slips = (a, b) => align(ids(a), ids(b), (i, j) => +(i !== j)).cost;
 // ---------------------------------------------------------------- step 1: which words are cousins?
 // Two words are cousins if their sounds match in ways that keep recurring between the same two languages.
 function cousinScores(A, B, r) {
-  const n = A.length, order = Array.from({ length: n }, (_, i) => i);
+  const order = A.flatMap((a, i) => a && B[i] ? [i] : []), n = order.length; // an inscription knows only a few words
+  if (n < 2) return [];
   let score = (i, j) => D[i][j], real, chance;
   for (let pass = 0; pass < 3; pass++) {
-    real = order.map(i => align(A[i], B[i], score)); chance = [];
-    for (let k = 1; k <= 4; k++) { const off = 1 + Math.floor(r() * (n - 1)); for (const i of order) chance.push([i, (i + off) % n, align(A[i], B[(i + off) % n], score)]); }
+    real = []; for (const i of order) real[i] = align(A[i], B[i], score); chance = [];
+    for (let k = 1; k <= 4; k++) { const off = 1 + Math.floor(r() * (n - 1)); order.forEach((i, q) => { const j = order[(q + off) % n]; chance.push([i, j, align(A[i], B[j], score)]); }); }
     if (pass === 2) break;
     const seen = new Float64Array(S * S), luck = new Float64Array(S * S);
     const count = (t, a, b, al, w) => { for (const [i, j] of al.pairs) t[(i < 0 ? GAP : a[i]) * S + (j < 0 ? GAP : b[j])] += w; };
@@ -56,19 +57,19 @@ function cousinScores(A, B, r) {
   const norm = (al, a, b) => al.cost / Math.max(a.length, b.length);
   const luck = chance.map(([i, j, al]) => norm(al, A[i], B[j])).sort((a, b) => a - b);
   const rank = x => { let lo = 0, hi = luck.length; while (lo < hi) { const m = lo + hi >> 1; luck[m] < x ? lo = m + 1 : hi = m; } return lo / luck.length; };
-  return order.map(i => rank(norm(real[i], A[i], B[i])));  // share of chance pairs that look at least this alike
+  return real.map((al, i) => rank(norm(al, A[i], B[i])));  // share of chance pairs that look at least this alike
 }
 
-export function cousins(lists, r, cut = .12) { // -> sets[concept][language] = label
+export function cousins(lists, r, cut = .06) { // -> sets[concept][language] = label
   const L = lists.length, n = lists[0].length, p = {};
   for (let a = 0; a < L; a++) for (let b = a + 1; b < L; b++) p[a + ',' + b] = cousinScores(lists[a], lists[b], r);
   const sets = [];
   for (let c = 0; c < n; c++) {
-    let groups = Array.from({ length: L }, (_, i) => [i]);
+    let groups = lists.flatMap((l, i) => l[c] ? [[i]] : []);
     for (;;) { // merge the two groups that look most alike on average, until none do
       let best = cut, at = null;
       for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
-        let s = 0; for (const x of groups[i]) for (const y of groups[j]) s += p[Math.min(x, y) + ',' + Math.max(x, y)][c];
+        let s = 0; for (const x of groups[i]) for (const y of groups[j]) s += p[Math.min(x, y) + ',' + Math.max(x, y)][c] ?? 1;
         s /= groups[i].length * groups[j].length;
         if (s < best) { best = s; at = [i, j]; }
       }
@@ -85,9 +86,9 @@ export function cousins(lists, r, cut = .12) { // -> sets[concept][language] = l
 function unrooted(lists, sets, craft) { // -> links[node] = Map(neighbour -> years of change); nodes below L are the languages
   const L = lists.length, n = lists[0].length, d = Array.from({ length: L }, () => Array(L).fill(0));
   for (let a = 0; a < L; a++) for (let b = a + 1; b < L; b++) {
-    let same = 0, off = 0;
-    for (let c = 0; c < n; c++) if (sets[c][a] === sets[c][b]) { same++; off += align(lists[a][c], lists[b][c]).cost / Math.max(lists[a][c].length, lists[b][c].length); }
-    const byWords = -Math.log(Math.max(.02, same / n)) / craft.loss, bySounds = craft.yearsFor(off / Math.max(1, same));
+    let same = 0, off = 0, both = 0;
+    for (let c = 0; c < n; c++) if (lists[a][c] && lists[b][c] && ++both && sets[c][a] === sets[c][b]) { same++; off += align(lists[a][c], lists[b][c]).cost / Math.max(lists[a][c].length, lists[b][c].length); }
+    const byWords = -Math.log(Math.max(.02, (same + .7) / (both + 1))) / craft.loss, bySounds = craft.yearsFor(off / Math.max(1, same));
     d[a][b] = d[b][a] = (byWords + bySounds * 2) / 3;
   }
   const links = Array.from({ length: L }, () => new Map()), join = (a, b, y) => { y = Math.max(25, y); links[a].set(b, y); links[b].set(a, y); };
@@ -135,10 +136,10 @@ function findRoot(links, L, columns, sets, craft) {
 
 // ---------------------------------------------------------------- step 3: which family of cousins is the original word?
 function oldest(tree, labels, rate) { // chance that each label was the one at the root
-  const K = 40, k = Math.max(...labels) + 1;
+  const K = 40, k = Math.max(...labels.filter(l => l !== undefined)) + 1;
   const up = node => {
     if (node.kids) { const [a, b] = node.kids.map(c => { const v = up(c), stay = Math.exp(-rate * c.span), sum = v.reduce((s, x) => s + x, 0); return v.map(x => stay * x + (1 - stay) * sum / K); }); return a.map((x, i) => x * b[i]); }
-    return Array.from({ length: k }, (_, i) => +(labels[node.leaf] === i));
+    const own = labels[node.leaf]; return Array.from({ length: k }, (_, i) => own === undefined ? 1 : +(own === i));
   };
   const v = up(tree), t = v.reduce((s, x) => s + x, 0);
   return { odds: v.map(x => x / t), total: t };
@@ -200,8 +201,8 @@ function chosen(tree, labels, c, lists, craft) { // the likeliest original word'
 }
 
 // Then: guess the ancestor, see which changes each branch must have made, trust the ones that keep happening, guess again.
-export function reconstruct(lists, craft, { rounds = 4, trust = 6, r = Math.random, sets, tree, onStep } = {}) {
-  lists = lists.map(l => l.map(ids));
+export function reconstruct(lists, craft, { rounds = 2, trust = 25, r = Math.random, sets, tree, onStep } = {}) {
+  lists = lists.map(l => l.map(f => f && ids(f)));
   sets ??= cousins(lists, r);
   const n = lists[0].length, branches = [];
   if (!tree) { // line the words up on a rough tree, use that to find the root, then line them up again
