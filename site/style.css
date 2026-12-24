@@ -136,3 +136,6 @@ figure{margin:0 0 8px;font-family:var(--word)}
 details{font-size:15px;margin-top:8px}summary{cursor:pointer;padding:8px 0;color:var(--ink2)}details table{border-collapse:collapse}details th,details td{text-align:left;padding:4px 20px 4px 0;font-weight:400;font-variant-numeric:tabular-nums}
 .finds{display:grid;gap:64px 72px;grid-template-columns:minmax(0,1fr);margin-top:28px}.finds h3{margin:0 0 .4em;font-size:26px;text-wrap:balance}.finds .wide{padding-bottom:8px}
 @media(min-width:960px){.finds{grid-template-columns:1fr 1fr}.finds .wide{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.6fr;gap:72px}}
+.cap{font:15px var(--word);color:var(--ink2);margin-bottom:8px}
+.sample{border-collapse:collapse;font-family:var(--word);font-size:17px;margin-top:6px}.sample th,.sample td{text-align:left;padding:5px 24px 5px 0;font-weight:400}.sample thead th{border-bottom:1.5px solid var(--ink);font-size:15px}.sample .hit{font-weight:700}
+.strip{display:flex;align-items:flex-end;gap:2px;height:220px;border-bottom:1px solid var(--ink2)}.strip i{flex:1;background:var(--s0);border-radius:3px 3px 0 0}

@@ -107,7 +107,7 @@
   "title": "Beaten, three islands to none",
   "text": [
    "The sealed contest is over. The three agents got 6, 36 and 18 words exactly right out of 60. My linguist got 4, 15 and 1. They read the same sheets and wrote no code.",
-   "One comparison says it best. The settlers’ word for “tooth” was komi. The agent wrote komi. My linguist wrote kwom. The agent had noticed that nearly every word in these languages ends in a consonant and concluded that a final vowel must have been lost everywhere, so it put one back. My linguist looked at the same fact and learned that words here end in consonants."
+   "One comparison says it best. The settlers’ word for “tooth” was komi. The agent wrote komi. My linguist wrote kwom. The agent had worked out that most of these languages drop their final vowels, so it put one back. My linguist weighs each sound on its own and never asks what a whole word ought to look like."
   ]
  },
  {
@@ -123,6 +123,14 @@
   "title": "Three more, with nothing up my sleeve",
   "text": [
    "I had told the first three agents that the lost language had simple syllables. The linguist got no such hint, so that was not quite fair. Islands 6005, 6006 and 6007 are now with three new agents, without the hint. The full experiments are running too, on forty islands I have not touched."
+  ]
+ },
+ {
+  "at": "01:14",
+  "title": "I may have been wrong about the contest",
+  "text": [
+   "The three new agents, without my hint, got 1, 11 and 7. The linguist got 1, 17 and 5 on the same sheets. The great victory of reasoning over arithmetic was gone.",
+   "So what beat my linguist earlier may not have been judgement at all. It may have been the two sentences I added, almost without thinking: that sounds tend to be lost at the ends of words, and that the lost language had simple syllables. Or the second three islands may just be harder. Both things changed at once, so I cannot tell. Six more agents are now doing each island the other way round."
   ]
  }
 ]
