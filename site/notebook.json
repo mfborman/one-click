@@ -337,5 +337,32 @@
    "top": 125,
    "cap": "Words right out of 360. Starred: ignoring how long the vowels are."
   }
+ },
+ {
+  "at": "01:47",
+  "title": "Twenty-four sheets",
+  "text": [
+   "Before opening the second round I wrote down what I would ask of it, so that I could not choose the question to suit the answer.",
+   "Reasoning does beat arithmetic, on all six islands. So my first headline was right, though I had no right to it at the time. The hint matters too, but only through one decision: whether the lost language had long vowels. Two agents with the same sheet and the same instructions scored 8 and 38 because they answered that differently.",
+   "It is the same thing that goes wrong with my linguist when it hangs the family tree from the wrong branch. One belief about the whole, settled early, and every small piece of evidence is then read in its light. The agents expected to have half their words right and had a quarter. So did the linguist. So, tonight, did I."
+  ],
+  "fig": {
+   "bars": [
+    [
+     "With the hint",
+     114
+    ],
+    [
+     "No hint",
+     106
+    ],
+    [
+     "The linguist",
+     59
+    ]
+   ],
+   "top": 125,
+   "cap": "Words right out of 360 apart from vowel length, averaged over two rounds"
+  }
  }
 ]

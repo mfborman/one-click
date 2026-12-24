@@ -1,6 +1,6 @@
 import { createWorld, survivors, languages, biography, spell, rng, STEP, NAME, SONG } from '../engine/world.js';
 import { CONCEPTS, INDEX, N, RHYME } from '../engine/concepts.js';
-import { LAWS, tokenize, SEG } from '../engine/sounds.js';
+import { LAWS } from '../engine/sounds.js';
 import { slips, ids, align } from '../engine/linguist.js';
 import { silenced } from '../engine/silence.js';
 import { drawMap } from './map.js';

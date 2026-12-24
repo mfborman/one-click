@@ -1,5 +1,5 @@
 // An island, one boat, three thousand years.
-import { SEG, SEGS, isV, dist, LAWS } from './sounds.js';
+import { dist, LAWS } from './sounds.js';
 import { CONCEPTS, INDEX, N, RHYME, PLACE } from './concepts.js';
 
 export const STEP = 25;               // years per step

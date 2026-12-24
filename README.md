@@ -38,7 +38,7 @@ node cli.js puzzle 6002
 node cli.js grade 6002 answers.json
 ```
 
-`puzzle` prints wordlists and the task, with no answers in it. `grade` marks a JSON object of `{"meaning": "word"}` and also scores the most conservative single language, which is the bar to beat. `node cli.js solve 6002` gives the built-in linguist's answers. Any whole number is a new island. An honest contestant should not read the engine for the seed it is solving, since the answer can be regenerated from it.
+`puzzle` prints wordlists and the task, with no answers in it. `grade` marks a JSON object of `{"meaning": "word"}` and also scores the most conservative single language, which is the bar to beat. `node cli.js solve 6002` gives the built-in linguist's answers. Any whole number is a new island. On seeds 6002 to 6007, 360 words in all, the built-in linguist gets 43 exactly right, and four rounds of Claude agents working by reasoning alone got between 33 and 116. An honest contestant should not read the engine for the seed it is solving, since the answer can be regenerated from it.
 
 ## Check it
 

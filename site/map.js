@@ -1,5 +1,5 @@
 // The island, drawn the way a dialect atlas is: every town is labelled with what people there say.
-import { W, H, rng, languages, spell } from '../engine/world.js';
+import { rng, languages } from '../engine/world.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.append(e); return e; };

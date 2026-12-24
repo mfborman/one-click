@@ -29,7 +29,6 @@ export function align(a, b, cost = (i, j) => D[i][j]) { // -> {cost, pairs: [[i|
   }
   return { cost: T[n * w + m], pairs: pairs.reverse() };
 }
-export const closeness = (a, b) => 1 - align(ids(a), ids(b)).cost / (.55 * Math.max(a.length, b.length)); // 1 same word, about 0 unrelated
 export const slips = (a, b) => align(ids(a), ids(b), (i, j) => +(i !== j)).cost;                             // wrong, missing or extra sounds
 
 // ---------------------------------------------------------------- step 1: which words are cousins?

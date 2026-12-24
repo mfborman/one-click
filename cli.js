@@ -6,7 +6,7 @@
 //   node cli.js life   <seed> <meaning> [town number]                the whole life of one word
 import { readFileSync } from 'node:fs';
 import { createWorld, survivors, biography, spell, rng, NAME } from './engine/world.js';
-import { CONCEPTS, INDEX, N } from './engine/concepts.js';
+import { CONCEPTS, INDEX } from './engine/concepts.js';
 import { LAWS, SEGS, tokenize } from './engine/sounds.js';
 import { reconstruct, unpack, slips } from './engine/linguist.js';
 

@@ -5,7 +5,7 @@ import { Worker, isMainThread, workerData, parentPort } from 'node:worker_thread
 import { availableParallelism } from 'node:os';
 import { createWorld, rng } from '../engine/world.js';
 import { N } from '../engine/concepts.js';
-import { SEGS, dist, isV } from '../engine/sounds.js';
+import { SEGS, dist } from '../engine/sounds.js';
 import { S, GAP, CTX, LAGS, ctx, ids, align } from '../engine/linguist.js';
 
 const [first = 100000, worlds = 150] = process.argv.slice(2).map(Number), team = availableParallelism();

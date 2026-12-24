@@ -1,8 +1,8 @@
 // The reader's turn: the same evidence the linguist had, one lost word at a time.
-import { CONCEPTS, N } from '../engine/concepts.js';
+import { CONCEPTS } from '../engine/concepts.js';
 import { SEG } from '../engine/sounds.js';
-import { slips, ids, align } from '../engine/linguist.js';
-import { spell, rng, NAME } from '../engine/world.js';
+import { slips } from '../engine/linguist.js';
+import { spell, rng } from '../engine/world.js';
 import { h, sayButton } from './dom.js';
 
 export function startPuzzle(box, state) {

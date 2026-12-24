@@ -3,8 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createWorld, survivors, languages, rng, STEP } from '../engine/world.js';
 import { N } from '../engine/concepts.js';
-import { SEGS, SEG } from '../engine/sounds.js';
-import { reconstruct, cousins, unpack, ids, slips, align } from '../engine/linguist.js';
+import { SEG } from '../engine/sounds.js';
+import { reconstruct, unpack, ids, slips, align } from '../engine/linguist.js';
 import { silenced } from '../engine/silence.js';
 import { pool } from './pool.mjs';
 
