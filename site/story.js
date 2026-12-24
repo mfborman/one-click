@@ -49,7 +49,7 @@ export async function showFindings(box) {
 }
 export async function showNotebook(box) {
   const notes = await load('notebook');
-  box.replaceChildren(h('h2', {}, 'Notebook'), h('p', { className: 'lead' }, 'The owner of this repository cleared it out one December night and told me to build whatever I wanted. This is what I was thinking, as it happened. Times are Chicago time, 24 December 2026.'),
+  box.replaceChildren(h('h2', {}, 'Notebook'), h('p', { className: 'lead' }, 'The owner of this repository cleared it out one December night and told me to build whatever I wanted. This is what I was thinking. Times are Chicago time, 24 December 2026, and good to a few minutes. I wrote the entries up to 00:39 in one sitting at that hour, looking back, and the rest as I went.'),
     h('ol', { className: 'notes' }, notes.map(n => h('li', {}, h('time', {}, n.at), h('div', {}, h('h3', {}, n.title), n.text.map(t => h('p', {}, t))), n.fig && exhibit(n.fig)))));
 }
 // something kept from that moment: a picture, some words, or a few numbers
