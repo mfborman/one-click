@@ -127,7 +127,7 @@ export function createWorld(seed, { years = 3000, laws = 1, words = 1, upheaval 
   function settle(cell, from) {
     const src = from ? state[from.id].lex : lex, l = src.slice();
     l[NAME] = nameFor(cell, src);
-    state[cell.id] = { lex: l, marks: from ? state[from.id].marks : new Set(), since: year };
+    state[cell.id] = { lex: l, marks: from ? state[from.id].marks : new Set(), since: year, line: { from: from && state[from.id].line, y: year } }; // line: whose speech this town's speech continues
   }
   settle(landing, null);
   events.push({ y: 0, k: 'landing', at: landing.id });
@@ -245,11 +245,11 @@ export function createWorld(seed, { years = 3000, laws = 1, words = 1, upheaval 
       const t = state[to], s = state[id];
       if (!t || !s || war.held.has(to) || war.left <= 0 || kin(s, t) > .8 || r() > .55 * ease) continue;
       const l = s.lex.slice();
-      l[NAME] = after(t.lex[NAME], nativize(t.lex[NAME].f, s.lex), 'kept', year); // the name of a place outlives the people who gave it
-      for (let i = 0; i < N; i++) if (r() < .035) l[i] = after(t.lex[i], nativize(t.lex[i].f, s.lex), 'kept', year);
+      l[NAME] = after(t.lex[NAME], nativize(t.lex[NAME].f, s.lex), 'kept', year, { town: to }); // the name of a place outlives the people who gave it
+      for (let i = 0; i < N; i++) if (r() < .035) l[i] = after(t.lex[i], nativize(t.lex[i].f, s.lex), 'kept', year, { town: to });
       if (!war.lost.length) war.first = to;
       war.lost.push(to); war.held.add(to); war.left--;
-      state[to] = { lex: l, marks: s.marks, since: year };
+      state[to] = { lex: l, marks: s.marks, since: year, line: { from: s.line, y: year } };
     }
   }
   function sickness() {

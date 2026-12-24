@@ -2,6 +2,7 @@ import { createWorld, survivors, languages, biography, spell, rng, STEP, NAME, S
 import { CONCEPTS, INDEX, N, RHYME } from '../engine/concepts.js';
 import { LAWS, tokenize, SEG } from '../engine/sounds.js';
 import { slips, ids, align } from '../engine/linguist.js';
+import { silenced } from '../engine/silence.js';
 import { drawMap } from './map.js';
 import { $, h, say, sayButton } from './dom.js';
 import { startPuzzle } from './puzzle.js';
@@ -10,7 +11,7 @@ import { showFindings, showNotebook } from './story.js';
 const state = { world: null, map: null, t: 120, concept: INDEX.moon, town: null, law: undefined, study: null };
 const quote = c => `“${CONCEPTS[c].name}”`;
 const townName = (id, t = state.t) => { const s = state.world.history[t][id]; return s ? cap(spell(s.lex[NAME].f)) : 'an empty place'; };
-const cap = s => s[0].toUpperCase() + s.slice(1);
+const cap = s => /^[a-zà-ÿ]/.test(s) ? s[0].toUpperCase() + s.slice(1) : s; // phonetic letters have no capitals worth reading
 const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1);
 
 // ---------------------------------------------------------------- the island
@@ -42,7 +43,7 @@ function chapter(w, i, all) { // one line of a word's life
     case 'little': return 'it takes on the ending that means “little”, and the ending stays';
     case 'loan': return `borrowed from ${townName(w.town, Math.min(world.history.length - 1, w.y / STEP))}`;
     case 'kept': return all[0].k === 'name' ? 'the town is taken by others, who keep its name without knowing what it means' : 'the conquered teach this word to the conquerors';
-    case 'law': return h('button', { type: 'button', ariaPressed: String(state.law === w.m), onclick: () => { state.law = state.law === w.m ? undefined : w.m; render(); } }, LAWS[world.marks[w.m].law].gloss);
+    case 'law': return h('button', { type: 'button', ariaPressed: String(state.law === w.m), onclick: () => { stop(); state.law = state.law === w.m ? undefined : w.m; render(); } }, LAWS[world.marks[w.m].law].gloss);
   }
 }
 const life = word => h('ol', { className: 'life' }, biography(word).map((w, i, all) => h('li', {}, h('time', {}, String(w.y)), h('div', {}, h('b', {}, spell(w.f)), h('span', {}, chapter(w, i, all))))));
@@ -56,7 +57,7 @@ function renderTown() {
   const meaning = biography(name)[0].parts.map(p => CONCEPTS[p.c].name).join(' '), dead = world.events.filter(e => e.k === 'war' && e.y <= t * STEP && e.towns.includes(town));
   box.replaceChildren(
     h('h2', {}, cap(spell(name.f))),
-    h('p', {}, `Founded as ${quote2(meaning)}, though it no longer sounds like that. `, lang.length > 1 ? `Its language is spoken in ${lang.length} towns.` : 'Its language is spoken nowhere else.', dead.length ? ` Taken by newcomers in ${list(dead.map(e => String(e.y)))}.` : ''),
+    h('p', {}, (town === world.landing ? 'Where the first boat landed. ' : '') + (spell(name.f) === spell(biography(name)[0].f) ? `The name means ${quote2(meaning)}. ` : `Founded as ${quote2(meaning)}, though it no longer sounds like that. `), lang.length > 1 ? `Its language is spoken in ${lang.length} towns.` : 'Its language is spoken nowhere else.', dead.length ? ` Taken by newcomers in ${list(dead.map(e => String(e.y)))}.` : ''),
     h('p', {}, `Its word for ${quote(concept)}:`), sayButton(word.f, town),
     life(word),
     h('p', {}, 'The rhyme its children count with:'),
@@ -72,11 +73,12 @@ function lostWords(s) {
 }
 
 let timer;
-function play() {
-  if (timer) { clearInterval(timer); timer = null; $('play').textContent = 'Play'; return; }
+function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+function play(pace = 160) {
+  if (timer) return stop();
   if (state.t >= state.world.history.length - 1) state.t = 0;
   $('play').textContent = 'Pause';
-  timer = setInterval(() => { state.t++; if (state.t >= state.world.history.length - 1) play(); render(); }, 160);
+  timer = setInterval(() => { state.t++; if (state.t >= state.world.history.length - 1) stop(); render(); }, pace);
 }
 
 // ---------------------------------------------------------------- the linguist
@@ -155,6 +157,25 @@ function drawTree(w) { // the family tree it drew, with this word's descendants 
   }));
 }
 
+// ---------------------------------------------------------------- the languages it cannot know about
+const count = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+function renderDead() {
+  const { world, dead, concept } = state, last = world.history.length - 1, bare = dead.filter(d => !d.words.length), shown = dead.slice(0, 12);
+  if (!dead.length) return $('dead').replaceChildren(h('p', { className: 'lead' }, 'On this island every language has a descendant still alive. That is rare. Try another island.'));
+  $('dead').replaceChildren(
+    h('p', { className: 'lead' }, `Nothing in the linguist’s report says that anything is missing. But ${count(dead.length, 'other language')} ended on this island with no descendant left alive. From where the linguist stands there is no gap to notice, so it cannot even wonder about them.${bare.length ? ` ${bare.length === 1 ? 'One' : bare.length} of them did not leave behind a single word.` : ''}`),
+    h('ul', { className: 'graves' }, shown.map(d => {
+      const s = world.history[d.t][d.town], kept = d.words.slice(0, 3).map(w => [`its word for ${quote(w.c)}, `, h('b', {}, spell(w.now)), `, still said in ${count(w.towns, 'town')}`]);
+      if (d.names.length) kept.push(d.names.length === 1 ? ['the name of one town, ', h('b', {}, townName(d.names[0], last))] : `the names of ${d.names.length} towns, whose people cannot say what they mean`);
+      return h('li', {},
+        h('h3', {}, cap(spell(s.lex[NAME].f))),
+        h('p', {}, `Its line parted from all the survivors’ around ${Math.max(1, d.since) * STEP} and filled ${d.height > 1 ? `up to ${d.height} towns` : 'one town'}. ${d.plague ? 'Sickness took its last speakers' : 'Last spoken'} around ${d.t * STEP}. `, h('button', { type: 'button', className: 'link', onclick: () => { stop(); Object.assign(state, { t: d.t, town: d.town, law: undefined }); render(); scrollTo({ top: 0 }); } }, 'See it on the map')),
+        h('p', {}, `Its word for ${quote(concept)}: `, sayButton(s.lex[concept].f, d.town, true)),
+        kept.length ? h('div', {}, 'What is left:', h('ul', {}, kept.map(k => h('li', {}, k)))) : h('p', {}, 'Nothing is left.'));
+    })),
+    dead.length > shown.length ? h('p', {}, `And ${count(dead.length - shown.length, 'smaller language')}.`) : '');
+}
+
 // ---------------------------------------------------------------- one stone
 async function bury() {
   const { world, study: s, map } = state, year = +$('carved').value, button = $('bury'), out = $('stoneSays'), t = Math.round(year / STEP), r = rng(world.seed * 31 + year);
@@ -174,25 +195,29 @@ async function bury() {
 }
 
 // ---------------------------------------------------------------- starting up
-function pick(c) { state.concept = c; $('concept').value = c; state.law = undefined; render(); if (state.study) renderStudy(); }
+function pick(c) { state.concept = c; $('concept').value = c; state.law = undefined; render(); renderDead(); if (state.study) renderStudy(); }
 function open(seed) {
-  if (timer) play();
+  stop();
   $('loading').hidden = false; $('map').style.display = 'none'; state.study = null;
+  $('verdict').hidden = $('score').hidden = $('kind').hidden = true; $('study').hidden = false; $('study').textContent = 'The linguist is waiting for the island to be settled.';
+  $('puzzle').replaceChildren(h('p', { className: 'status' }, 'Waiting for the linguist to finish.'));
   setTimeout(() => { // let the page paint before three thousand years go by
     const world = state.world = createWorld(seed);
     $('loading').hidden = true; $('map').style.display = '';
-    Object.assign(state, { t: world.history.length - 1, law: undefined, map: drawMap($('map'), world, { onPick: id => { state.town = id; state.law = undefined; render(); } }) });
-    state.town = survivors(world, 1)[0].town;
+    Object.assign(state, { t: world.history.length - 1, law: undefined, map: drawMap($('map'), world, { onPick: id => { stop(); state.town = id; state.law = undefined; render(); } }) });
+    state.town = world.landing;
     const at = y => `left:${y / world.years * 100}%`;
     $('marks').replaceChildren(...world.events.map(e => h('i', { style: at(e.y) })), ...world.stones.map(s => h('i', { className: 'carving', style: at(s.y) })));
-    render(); study();
+    state.dead = silenced(world);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { state.t = 0; play(50); } // watch it settle
+    render(); renderDead(); study();
   }, 30);
 }
 $('concept').append(...CONCEPTS.map((c, i) => h('option', { value: String(i) }, c.name)));
 $('concept').value = state.concept;
 $('concept').onchange = e => pick(+e.target.value);
-$('year').oninput = e => { state.t = +e.target.value; render(); };
-$('play').onclick = play;
+$('year').oninput = e => { stop(); state.t = +e.target.value; render(); };
+$('play').onclick = () => play();
 $('island').onclick = () => { const s = 1 + Math.floor(Math.random() * 99999); history.replaceState(null, '', `#island-${s}`); open(s); };
 $('carved').oninput = e => { $('carvedYear').textContent = e.target.value; };
 $('bury').onclick = bury;
