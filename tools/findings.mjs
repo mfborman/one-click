@@ -1,14 +1,15 @@
 // The experiments. Every world here (seeds 5001 and up) is one neither the linguist nor its author has seen before.
-// node tools/findings.mjs [worlds]  ->  site/findings.json
+// node tools/findings.mjs [worlds] [experiment ...]  ->  site/findings.json (naming experiments reruns only those)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createWorld, survivors, languages, rng, STEP } from '../engine/world.js';
 import { N } from '../engine/concepts.js';
 import { SEGS, SEG } from '../engine/sounds.js';
 import { reconstruct, cousins, unpack, ids, slips, align } from '../engine/linguist.js';
+import { silenced } from '../engine/silence.js';
 import { pool } from './pool.mjs';
 
 const craft = unpack(JSON.parse(readFileSync(new URL('../engine/craft.json', import.meta.url))));
-const worlds = +(process.argv[2] || 40), FIRST = 5001;
+const worlds = +(process.argv[2] || 40), FIRST = 5001, only = process.argv.slice(3), file = new URL('../site/findings.json', import.meta.url);
 const forms = L => L.map(l => l.words.map(w => w.f));
 const grade = (fs, truth, only = () => true) => { let n = 0, x = 0, e = 0; fs.forEach((f, c) => { if (!only(c)) return; const p = truth[c].f; n++; x += f.join('') === p.join(''); e += Math.min(1, slips(f, p) / p.length); }); return [x / n, 1 - e / n]; }; // [words exactly right, share of sounds right]
 const best = (lists, truth) => lists.map(l => grade(l, truth)).reduce((a, b) => b[1] > a[1] ? b : a);
@@ -51,29 +52,36 @@ const lab = {
       const f = study(lists, seed).map(x => x.form); return [grade(f, w.proto, c => carved.has(c)), grade(f, w.proto, c => !carved.has(c))];
     });
   },
+  silence(seed) { // what do dead languages leave?
+    return silenced(createWorld(seed)).map(d => [d.words.length, d.names.length, d.height, +d.plague]);
+  },
   upheaval(seed) { return UPHEAVAL.map(u => { const w = createWorld(seed, { upheaval: u }), F = forms(survivors(w, 12)); return { me: grade(study(F, seed).map(x => x.form), w.proto), best: best(F, w.proto), langs: languages(w).length }; }); },
 };
-const jobs = Object.keys(lab).flatMap(k => Array.from({ length: worlds }, (_, i) => [k, FIRST + i]));
+const jobs = Object.keys(lab).filter(k => !only.length || only.includes(k)).flatMap(k => Array.from({ length: worlds }, (_, i) => [k, FIRST + i]));
 const raw = await pool(import.meta.url, jobs, ([k, seed]) => lab[k](seed));
 const of = k => raw.filter((_, i) => jobs[i][0] === k);
 const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
 const stat = xs => { const m = mean(xs), sd = Math.sqrt(mean(xs.map(x => (x - m) ** 2)) * xs.length / (xs.length - 1)); return [+m.toFixed(4), +(1.96 * sd / Math.sqrt(xs.length)).toFixed(4)]; }; // mean, half-width of the 95% interval
 const pairs = xs => ({ exact: stat(xs.map(x => x[0])), sounds: stat(xs.map(x => x[1])) });
-const C = of('count'), D = of('depth'), T = of('stone'), U = of('upheaval'), words = C.flatMap(c => c.words), place = C.flatMap(c => c.place);
+const C = of('count'), D = of('depth'), T = of('stone'), U = of('upheaval'), Q = of('silence'), words = C.flatMap(c => c.words), place = C.flatMap(c => c.place);
 const bins = Array.from({ length: 10 }, (_, b) => words.filter(([p]) => Math.min(9, Math.floor(p * 10)) === b));
 const share = xs => [+mean(xs.map(x => x[2])).toFixed(4), xs.length], kindOf = s => SEG[s].c ? SEG[s].manner : 'vowel';
-const out = {
-  worlds, first: FIRST,
-  depth: DEPTHS.map((y, i) => ({ years: y, me: pairs(D.map(d => d[i].me)), best: pairs(D.map(d => d[i].best)), langs: +mean(D.map(d => d[i].langs)).toFixed(1) })),
+const report = {
+  depth: () => ({ depth: DEPTHS.map((y, i) => ({ years: y, me: pairs(D.map(d => d[i].me)), best: pairs(D.map(d => d[i].best)), langs: +mean(D.map(d => d[i].langs)).toFixed(1) })) }),
+  count: () => ({
   count: COUNTS.map((k, i) => { const xs = C.map(c => c.by[i]).filter(Boolean); return { languages: k, worlds: xs.length, ...pairs(xs) }; }),
   sure: bins.map((b, i) => ({ said: b.length ? +mean(b.map(x => x[0])).toFixed(3) : null, right: b.length ? +mean(b.map(x => x[1])).toFixed(3) : null, n: b.length })),
   place: ['first', 'middle', 'last'].map((name, i) => ({ name, right: share(place.filter(p => p[0] === i)) })),
   kind: ['nasal', 'stop', 'fricative', 'affricate', 'lateral', 'rhotic', 'glide', 'vowel'].map(name => ({ name, right: share(place.filter(p => kindOf(p[1]) === name)) })),
   gone: stat(C.filter(c => c.gone !== undefined).map(c => c.gone)), wrongRoot: stat(C.filter(c => c.told).map(c => c.wrongRoot)),
   told: { without: pairs(C.filter(c => c.told).map(c => c.by[5])), withTruth: pairs(C.filter(c => c.told).map(c => c.told)), gain: stat(C.filter(c => c.told).map(c => c.told[1] - c.by[5][1])) },
-  stone: STONES.map((y, i) => ({ year: y, on: pairs(T.map(t => t[i][0])), off: pairs(T.map(t => t[i][1])), gainOn: stat(T.map(t => t[i][0][1] - t[0][0][1])), gainOff: stat(T.map(t => t[i][1][1] - t[0][1][1])) })),
-  upheaval: UPHEAVAL.map((u, i) => ({ wars: u, me: pairs(U.map(x => x[i].me)), best: pairs(U.map(x => x[i].best)), langs: stat(U.map(x => x[i].langs)) })),
   mountains: ['low', 'high'].map((name, i) => ({ name, townsPerLanguage: +(C.reduce((s, c) => s + c.zones[i][0], 0) / C.reduce((s, c) => s + c.zones[i][1], 0)).toFixed(2), foreignNeighbours: stat(C.filter(c => c.border[i][0]).map(c => c.border[i][1] / c.border[i][0])) })),
+  spread: C.filter(c => c.told).map(c => +c.by[5][0].toFixed(3)).sort((a, b) => a - b), // exact words, island by island
+  }),
+  stone: () => ({ stone: STONES.map((y, i) => ({ year: y, on: pairs(T.map(t => t[i][0])), off: pairs(T.map(t => t[i][1])), gainOn: stat(T.map(t => t[i][0][1] - t[0][0][1])), gainOff: stat(T.map(t => t[i][1][1] - t[0][1][1])) })) }),
+  upheaval: () => ({ upheaval: UPHEAVAL.map((u, i) => ({ wars: u, me: pairs(U.map(x => x[i].me)), best: pairs(U.map(x => x[i].best)), langs: stat(U.map(x => x[i].langs)) })) }),
+  silence: () => { const all = Q.flat(), part = f => +(all.filter(f).length / all.length).toFixed(4); return { silence: { perIsland: stat(Q.map(q => q.length)), languages: all.length, nothing: part(d => !d[0] && !d[1]), namesOnly: part(d => !d[0] && d[1]), named: part(d => d[1]), plagueNothing: +(all.filter(d => d[3] && !d[0] && !d[1]).length / Math.max(1, all.filter(d => d[3]).length)).toFixed(4) } }; },
 };
-writeFileSync(new URL('../site/findings.json', import.meta.url), JSON.stringify(out, null, 1));
+const out = { ...(only.length ? JSON.parse(readFileSync(file)) : {}), worlds, first: FIRST, ...Object.assign({}, ...[...new Set(jobs.map(j => j[0]))].map(k => report[k]())) };
+writeFileSync(file, JSON.stringify(out, null, 1));
 console.log(JSON.stringify(out));
