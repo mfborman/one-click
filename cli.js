@@ -36,7 +36,8 @@ if (cmd === 'puzzle') {
 } else if (cmd === 'grade') {
   const [file, ...size] = rest, { langs, asked } = setup(...size);
   let answers; try { answers = JSON.parse(readFileSync(file)); } catch (e) { fail(`Could not read answers from ${file}: ${e.message}`); }
-  const mark = (get) => { let exact = 0, right = 0; const rows = asked.map(c => { const truth = world.proto[c].f, f = get(c), miss = Math.min(1, slips(f, truth) / truth.length); exact += !miss; right += 1 - miss; return { meaning: CONCEPTS[c].name, said: spell(truth), answer: spell(f), slips: slips(f, truth) }; }); return { exact, of: asked.length, sounds: +(right / asked.length).toFixed(3), rows }; };
+  // judge words as they are written: t and ʃ that happened to meet are spelled like tʃ, and nobody could tell
+  const mark = (get) => { let exact = 0, right = 0; const rows = asked.map(c => { const as = x => tokenize(spell(x)), truth = as(world.proto[c].f), f = as(get(c)), miss = Math.min(1, slips(f, truth) / truth.length); exact += !miss; right += 1 - miss; return { meaning: CONCEPTS[c].name, said: spell(truth), answer: spell(f), slips: slips(f, truth) }; }); return { exact, of: asked.length, sounds: +(right / asked.length).toFixed(3), rows }; };
   const read = c => { const a = answers[CONCEPTS[c].name]; if (!a) return []; try { return tokenize(String(a).replace(/^\*/, '')); } catch (e) { console.error(`${CONCEPTS[c].name}: ${e.message}`); return []; } };
   const best = langs.map(l => ({ language: spell(l.name), ...mark(c => l.words[c].f) })).reduce((a, b) => b.sounds > a.sounds ? b : a);
   const { rows, ...score } = mark(read);

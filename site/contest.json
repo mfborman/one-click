@@ -2,40 +2,48 @@
  {
   "seed": 6002,
   "of": 60,
-  "agent": {
+  "hint": {
    "exact": 6,
    "sounds": 0.667
   },
+  "plain": {
+   "exact": 5,
+   "sounds": 0.58
+  },
   "linguist": {
    "exact": 4,
-   "sounds": 0.556
+   "sounds": 0.561
   },
   "best": {
    "exact": 1,
-   "sounds": 0.463
+   "sounds": 0.462
   },
   "words": [
    [
     "head",
     "fikfu",
     "fikfo",
+    "fikfu",
     "fekfo"
    ],
    [
     "ear",
     "fofas",
     "fɔfas",
+    "fwoːfas",
     "fwofes"
    ],
    [
     "tooth",
     "ʃepi",
     "ʃeber",
+    "ʃeːbe",
     "ʃebe"
    ],
    [
     "heart",
     "orfu",
+    "orfo",
     "orfo",
     "orfo"
    ],
@@ -43,113 +51,132 @@
     "skin",
     "wikare",
     "wigara",
+    "wiːkaːre",
     "wegaːre"
    ],
    [
     "hair",
     "ipuja",
     "iboja",
+    "iːboːja",
     "ebojaːro"
    ],
    [
     "breath",
     "masosi",
     "masose",
+    "maːsoːse",
     "maoer"
    ],
    [
     "milk",
     "potel",
     "pɔdil",
+    "pwoːdil",
     "pwodel"
    ],
    [
     "tear",
     "lofofe",
     "lɔfɔfe",
+    "lwofwoːfe",
     "lwofwofe"
    ],
    [
     "mother",
     "weljit",
     "welɛt",
+    "weːlet",
     "wele"
    ],
    [
     "word",
     "folfino",
     "folfino",
+    "rurul",
     "folfeno"
    ],
    [
     "friend",
     "rorwewis",
     "goge",
+    "goːke",
     "rorwewes"
    ],
    [
     "ghost",
     "fonwolxo",
     "fanwolxe",
+    "fãwol",
     "maːooe"
    ],
    [
     "sun",
     "kosate",
     "kɔsade",
+    "kwoːsaːde",
     "kwoaːde"
    ],
    [
     "night",
     "posa",
     "pɔsa",
+    "pwoːsa",
     "pwoa"
    ],
    [
     "year",
     "ikas",
     "igas",
+    "iːkas",
     "eges"
    ],
    [
     "winter",
     "mowoʃok",
     "mɔwɔʃɔk",
+    "mwoːwoːʃok",
     "mwowoʃo"
    ],
    [
     "cloud",
     "sajal",
     "sajal",
+    "saːjal",
     "sajel"
    ],
    [
     "wind",
     "mexemo",
     "mɛxɛmɔ",
+    "meːxeːmo",
     "mexemo"
    ],
    [
     "thunder",
     "efo",
     "jɛfɔ",
+    "eːfo",
     "efo"
    ],
    [
     "smoke",
     "go",
     "gor",
+    "goːr",
     "maːwoe"
    ],
    [
     "ash",
     "ruwosa",
     "ruwɔsa",
+    "roːwoːsa",
     "rowoa"
    ],
    [
     "water",
     "fokmit",
+    "fokmet",
     "fokmet",
     "fokme"
    ],
@@ -157,136 +184,159 @@
     "salt",
     "ekam",
     "jɛgan",
+    "eːgã",
     "ega"
    ],
    [
     "stone",
     "lapotno",
     "labɔtnɔ",
+    "laːbotno",
     "laːbotno"
    ],
    [
     "path",
     "kisiji",
     "kisijer",
+    "tʃiːsiːje",
     "tʃiijer"
    ],
    [
     "wood",
     "sasjos",
     "sasjɔs",
+    "sasjos",
     "saːsjos"
    ],
    [
     "grass",
     "wamom",
     "wamon",
+    "waːmõ",
     "waːmo"
    ],
    [
     "berry",
     "jasposen",
     "jaspɔsen",
+    "jaspwoːsẽ",
     "ke"
    ],
    [
     "fish",
     "romlina",
     "romlina",
+    "romliːna",
     "romlina"
    ],
    [
     "feather",
     "guwopu",
     "guwɔbo",
+    "goːwoːbu",
     "gowobo"
    ],
    [
     "dog",
     "pilwagol",
     "pilwagɔl",
+    "pilwaːgol",
     "pelwaːgol"
    ],
    [
     "wolf",
     "fefol",
     "fɛfɔl",
+    "feːfol",
     "lelwaːgol"
    ],
    [
     "bear",
     "etʃis",
     "jɛtʃes",
+    "etʃis",
     "etʃes"
    ],
    [
     "snake",
     "somosi",
     "sɔmose",
+    "swoːmoːse",
     "swomoe"
    ],
    [
     "bee",
     "pepik",
     "pebek",
+    "peːbek",
     "pebe"
    ],
    [
     "goat",
     "jujol",
     "lɛron",
+    "leːrõ",
     "liro"
    ],
    [
     "house",
     "wosal",
     "wɔsal",
+    "woːsal",
     "woal"
    ],
    [
     "bread",
     "sulpaxo",
     "solpaxɔ",
+    "sulpaːxo",
     "solpaːxo"
    ],
    [
     "top",
     "womfimet",
     "wonfimet",
+    "wõfiːmet",
     "wofemet"
    ],
    [
     "drink",
     "sasel",
     "sasil",
+    "saːsil",
     "seel"
    ],
    [
     "hear",
     "nefo",
     "nɛfo",
+    "neːfo",
     "nefo"
    ],
    [
     "say",
     "meskunxo",
     "meskunxɔ",
+    "meskũxo",
     "meskuxo"
    ],
    [
     "give",
     "folgisi",
     "folgise",
+    "folgiːse",
     "folges"
    ],
    [
     "sit",
     "gopumji",
     "gobomi",
+    "goːbumje",
     "gobome"
    ],
    [
     "stand",
+    "fatlalxet",
     "fatlalxet",
     "fatlalxet",
     "fatlalxe"
@@ -295,10 +345,12 @@
     "burn",
     "kilri",
     "kelra",
+    "kilre",
     "tʃelre"
    ],
    [
     "fly",
+    "rerkal",
     "rerkal",
     "rerkal",
     "rerkel"
@@ -307,29 +359,34 @@
     "swim",
     "ʃu",
     "ʃor",
+    "ʃuru",
     "ʃoro"
    ],
    [
     "red",
     "pofut",
     "pofot",
+    "poːfut",
     "pofot"
    ],
    [
     "black",
     "osjejol",
     "osjejɔl",
+    "osjeːjol",
     "osejolro"
    ],
    [
     "grey",
     "figikpas",
     "figekpas",
+    "fiːgikpas",
     "fegekpes"
    ],
    [
     "brown",
     "utful",
+    "otfol",
     "otfol",
     "otfolro"
    ],
@@ -337,42 +394,49 @@
     "new",
     "sise",
     "sise",
+    "siːse",
     "siːe"
    ],
    [
     "big",
     "tosot",
     "wofolsa",
+    "woːfolso",
     "two"
    ],
    [
     "long",
     "fomfafi",
     "fonfafa",
+    "fõfaːfe",
     "fofaːfe"
    ],
    [
     "good",
     "fanoru",
     "fanoro",
+    "faːnoːru",
     "faːnoro"
    ],
    [
     "two",
     "jese",
     "jɛse",
+    "eːse",
     "e"
    ],
    [
     "four",
     "foljormim",
     "foljɔrmin",
+    "foljormĩ",
     "foljormi"
    ],
    [
     "who",
     "fisipor",
     "fisibɔr",
+    "fiːsiːbor",
     "ʃofa"
    ]
   ]
@@ -380,9 +444,13 @@
  {
   "seed": 6003,
   "of": 60,
-  "agent": {
+  "hint": {
    "exact": 36,
    "sounds": 0.823
+  },
+  "plain": {
+   "exact": 8,
+   "sounds": 0.635
   },
   "linguist": {
    "exact": 15,
@@ -397,22 +465,26 @@
     "eye",
     "luːdiːta",
     "luːdiːto",
+    "ludito",
     "lugiːto"
    ],
    [
     "nose",
     "aːkbiːmiː",
     "aːkbiː",
+    "akbimi",
     "iːxbiːmiː"
    ],
    [
     "mouth",
     "bojosik",
     "fuːfiːtno",
+    "fofitno",
     "bupiːtno"
    ],
    [
     "face",
+    "regit",
     "regit",
     "regit",
     "rigit"
@@ -421,46 +493,54 @@
     "hand",
     "raːmiː",
     "raːmiː",
+    "rami",
     "ramiː"
    ],
    [
     "foot",
     "aːnrasgaːn",
     "aːnrosgaːn",
+    "anrosgan",
     "aːnrosgaːn"
    ],
    [
     "knee",
     "paːmpanit",
     "paːmponit",
+    "pamponit",
     "paːmpunit"
    ],
    [
     "bone",
     "iʃomaː",
     "eʃomaː",
+    "eʃoma",
     "isomaː"
    ],
    [
     "hair",
     "daːkme",
     "daːkme",
+    "dakme",
     "daːkme"
    ],
    [
     "milk",
     "di",
     "diː",
+    "di",
     "giː"
    ],
    [
     "father",
     "jut",
     "jot",
+    "jot",
     "jut"
    ],
    [
     "child",
+    "suniji",
     "suniji",
     "suniji",
     "suniji"
@@ -469,10 +549,12 @@
     "person",
     "rabiːk",
     "robiːk",
+    "robik",
     "rubiːx"
    ],
    [
     "word",
+    "lure",
     "lure",
     "lure",
     "luri"
@@ -481,22 +563,26 @@
     "friend",
     "gaːsuːl",
     "gaːsuːl",
+    "gasul",
     "gaːsul"
    ],
    [
     "stranger",
     "riːliː",
     "riːliːpeː",
+    "rilipe",
     "riːlpiːpi"
    ],
    [
     "ghost",
     "niːm",
     "niːm",
+    "nim",
     "niːm"
    ],
    [
     "sun",
+    "pumu",
     "pumu",
     "pumu",
     "pumu"
@@ -505,100 +591,117 @@
     "year",
     "siruː",
     "siruː",
+    "siru",
     "siru"
    ],
    [
     "cloud",
     "gipo",
     "gipo",
+    "gifo",
     "gipo"
    ],
    [
     "wind",
     "jaliːru",
     "joliːru",
+    "joliru",
     "jiliːru"
    ],
    [
     "sea",
     "rinsige",
     "rinsige",
+    "rinsike",
     "rinsigi"
    ],
    [
     "earth",
     "raːso",
     "raːso",
+    "raso",
     "raːso"
    ],
    [
     "path",
     "liːdiː",
     "liːdiː",
+    "lidi",
     "liːiː"
    ],
    [
     "tree",
     "duːlaː",
     "duːlaː",
+    "dula",
     "dulaː"
    ],
    [
     "flower",
     "miːgi",
     "miːgi",
+    "miki",
     "miːgi"
    ],
    [
     "berry",
     "siːrojur",
     "siːrojur",
+    "siroju",
     "siːrujur"
    ],
    [
     "bird",
     "guːnriːgaː",
     "guːnriːgaː",
+    "gunriga",
     "gunriːgaː"
    ],
    [
     "egg",
     "bo",
     "boːb",
+    "bob",
     "bob"
    ],
    [
     "feather",
     "gaːsdan",
     "elimiː",
+    "elimi",
     "ilimiːr"
    ],
    [
     "wing",
     "uːmriː",
     "oːmniː",
+    "omni",
     "imniː"
    ],
    [
     "horn",
     "bigi",
     "bigi",
+    "biki",
     "bigi"
    ],
    [
     "tail",
     "ʃiːnlamsiː",
     "giːkiːw",
+    "sinlomsi",
     "siːnlomsiː"
    ],
    [
     "bear",
     "riːr",
     "riːr",
+    "ri",
     "riːbi"
    ],
    [
     "honey",
+    "inpes",
     "inpes",
     "inpes",
     "inpis"
@@ -607,35 +710,41 @@
     "boat",
     "netgilo",
     "netgilob",
+    "netgilob",
     "netgilob"
    ],
    [
     "net",
     "begi",
     "begi",
+    "beki",
     "bigi"
    ],
    [
     "knife",
     "ʃumboruː",
     "ʃumboruː",
+    "ʃumboru",
     "sumburu"
    ],
    [
     "drum",
     "paːkme",
     "paːkme",
+    "pakme",
     "paːkme"
    ],
    [
     "sleep",
     "waːngiriː",
     "waːngiriː",
+    "wangiri",
     "wangiriː"
    ],
    [
     "say",
     "tiwiː",
+    "tiwe",
     "tiwe",
     "tiwejbi"
    ],
@@ -643,23 +752,27 @@
     "sing",
     "ebiːgi",
     "ebiːgi",
+    "ebiki",
     "ibiːgi"
    ],
    [
     "come",
     "aːli",
     "aːli",
+    "ali",
     "aːli"
    ],
    [
     "go",
     "iːjimgir",
     "iːjimgiː",
+    "ijimgi",
     "iːjimgiː"
    ],
    [
     "sit",
     "ali",
+    "olib",
     "olib",
     "ulib"
    ],
@@ -667,10 +780,12 @@
     "fly",
     "matbi",
     "motbi",
+    "motbi",
     "motbi"
    ],
    [
     "swim",
+    "eru",
     "eru",
     "eru",
     "iru"
@@ -679,17 +794,20 @@
     "red",
     "ruːriːl",
     "ruːriːl",
+    "ruril",
     "ruːriːl"
    ],
    [
     "black",
     "uːtumgel",
     "geksiːrit",
+    "geksirit",
     "gigsirit"
    ],
    [
     "grey",
     "linan",
+    "lenon",
     "lenon",
     "linon"
    ],
@@ -697,16 +815,19 @@
     "new",
     "biːmiː",
     "biːmiː",
+    "bimi",
     "biːmiː"
    ],
    [
     "young",
     "gaːn",
     "gaːn",
+    "gan",
     "gaːn"
    ],
    [
     "old",
+    "koruru",
     "koruru",
     "koruru",
     "xururu"
@@ -715,42 +836,49 @@
     "big",
     "lombiːn",
     "lombiːn",
+    "lombin",
     "lombiːn"
    ],
    [
     "bad",
     "diːn",
     "diːn",
+    "din",
     "giːn"
    ],
    [
     "cold",
     "bara",
     "boro",
+    "gilbe",
     "xaːxe"
    ],
    [
     "warm",
     "muːkruːlaː",
     "muːkruːlaː",
+    "mukrula",
     "mukrulaː"
    ],
    [
     "I",
     "saːruːt",
     "saːruːt",
+    "sarutb",
     "saːrutbi"
    ],
    [
     "we",
     "rorilaː",
     "rorilaː",
+    "rorila",
     "rurilaː"
    ],
    [
     "who",
     "risoguːn",
     "resoguːn",
+    "resogun",
     "risuguːn"
    ]
   ]
@@ -758,9 +886,13 @@
  {
   "seed": 6004,
   "of": 60,
-  "agent": {
+  "hint": {
    "exact": 18,
    "sounds": 0.729
+  },
+  "plain": {
+   "exact": 1,
+   "sounds": 0.417
   },
   "linguist": {
    "exact": 1,
@@ -775,197 +907,230 @@
     "eye",
     "gikuge",
     "gikugi",
+    "giːkuːgi",
     "gigug"
    ],
    [
     "ear",
     "lodo",
     "por",
+    "paw",
     "lurit"
    ],
    [
     "face",
     "ʔolika",
     "ʔorika",
+    "ʔøːriːka",
     "ʔworig"
    ],
    [
     "tooth",
     "komi",
     "komi",
+    "køːma",
     "kwom"
    ],
    [
     "hand",
     "uko",
     "uku",
+    "uːka",
     "uk"
    ],
    [
     "knee",
     "exade",
     "exada",
+    "eːxaːda",
     "ixad"
    ],
    [
     "heart",
     "otʃom",
     "otʃon",
+    "oːtʃõ",
     "otʃo"
    ],
    [
     "blood",
     "xixego",
     "xixega",
+    "xiːxeːga",
     "xixjg"
    ],
    [
     "bone",
     "nu",
     "nu",
+    "nuː",
     "nu"
    ],
    [
     "skin",
     "korsera",
     "pekogi",
+    "peːgwoːgi",
     "pegwagsaj"
    ],
    [
     "milk",
     "xema",
     "xema",
+    "xeːma",
     "xjem"
    ],
    [
     "tear",
     "rolo",
     "rora",
+    "rwoːra",
     "rwor"
    ],
    [
     "father",
     "xiko",
     "tomilxa",
+    "xiːka",
     "twomilxa"
    ],
    [
     "name",
     "xuka",
     "xuku",
+    "xuːka",
     "xuk"
    ],
    [
     "friend",
     "nirelu",
     "nirera",
+    "niːreːra",
     "nier"
    ],
    [
     "ghost",
     "tʃeko",
     "tʃeka",
+    "tʃeːka",
     "ʃig"
    ],
    [
     "star",
     "tapigi",
     "tapigi",
+    "taːpiːgi",
     "tapig"
    ],
    [
     "day",
     "goduxa",
     "tosutxon",
+    "twoːzotxõ",
     "twosutxo"
    ],
    [
     "night",
     "ixoxi",
     "ixoxi",
+    "iːxøːxa",
     "ixwox"
    ],
    [
     "wind",
     "pokgo",
     "pokga",
+    "poːka",
     "pakga"
    ],
    [
     "water",
     "xatgiʔen",
     "xatgiʔen",
+    "xatgiːʔẽ",
     "xatgiʔe"
    ],
    [
     "sea",
     "gaʔa",
     "gaʔu",
+    "gaːʔu",
     "gaʔ"
    ],
    [
     "salt",
     "tʃoxu",
     "tʃoxu",
+    "tʃwoːxu",
     "swax"
    ],
    [
     "earth",
     "agok",
     "aguk",
+    "irda",
     "irda"
    ],
    [
     "tree",
     "tale",
     "tara",
+    "taːra",
     "tar"
    ],
    [
     "bark",
     "xotu",
     "xoti",
+    "xwoːti",
     "pigoa"
    ],
    [
     "flower",
     "tali",
     "pu",
+    "poːra",
     "taːrtaj"
    ],
    [
     "berry",
     "suko",
     "suki",
+    "suːka",
     "suk"
    ],
    [
     "fish",
     "ʔixa",
     "ʔixa",
+    "ʔiːxa",
     "ʔix"
    ],
    [
     "horn",
     "goxamko",
     "goxanga",
+    "gwoːxãga",
     "gwoxaga"
    ],
    [
     "bee",
     "kega",
     "kega",
+    "keːga",
     "tʃjeg"
    ],
    [
     "honey",
     "dame",
     "dama",
+    "daːma",
     "dadaj"
    ],
    [
     "goat",
     "xetotxo",
+    "kudu",
     "kudu",
     "woag"
    ],
@@ -973,16 +1138,19 @@
     "house",
     "xade",
     "xada",
+    "xaːd",
     "xad"
    ],
    [
     "door",
     "ige",
     "kulkum",
+    "kulkuma",
     "kulkumi"
    ],
    [
     "knife",
+    "salre",
     "salre",
     "salre",
     "slalra"
@@ -991,83 +1159,97 @@
     "drum",
     "ududo",
     "ududu",
+    "uːduːda",
     "uduird"
    ],
    [
     "drink",
     "olgomso",
     "alkonsa",
+    "algõza",
     "xatgiʔi"
    ],
    [
     "sleep",
     "xaruda",
     "xaruda",
+    "xaːruːda",
     "xaːrudat"
    ],
    [
     "dream",
     "lagugam",
     "lagugan",
+    "laːguːgã",
     "laguga"
    ],
    [
     "dead",
     "emiga",
     "emiga",
+    "eːmiːga",
     "emig"
    ],
    [
     "hear",
     "loletu",
     "loreti",
+    "lwoːreːti",
     "lword"
    ],
    [
     "know",
     "rokem",
     "roken",
+    "rwoːkẽ",
     "rwoge"
    ],
    [
     "say",
     "xota",
     "xota",
+    "xwoːta",
     "xwotwat"
    ],
    [
     "come",
     "saxelor",
     "saxera",
+    "saːxeːra",
     "saxjur"
    ],
    [
     "stand",
     "soxatʃu",
     "soxatʃa",
+    "swoːxaːtʃa",
     "swoka"
    ],
    [
     "bend",
     "xotʃapa",
     "xotʃada",
+    "xwoːtʃad",
     "eʔaetʃ"
    ],
    [
     "burn",
     "koʔa",
     "koʔu",
+    "kwaʔu",
     "kwaa"
    ],
    [
     "fly",
     "peʔon",
     "peʔon",
+    "peːʔõ",
     "pjeʔo"
    ],
    [
     "red",
     "nunro",
+    "nunra",
     "nunra",
     "nunra"
    ],
@@ -1075,60 +1257,70 @@
     "green",
     "igoma",
     "igom",
+    "iːgwoːma",
     "igwam"
    ],
    [
     "new",
     "xoxu",
     "xoxu",
+    "xwoːxu",
     "xwax"
    ],
    [
     "young",
     "teli",
     "tera",
+    "teːra",
     "tjer"
    ],
    [
     "small",
     "xuʔa",
     "xuʔa",
+    "xuːʔa",
     "xuʔ"
    ],
    [
     "bad",
     "tome",
     "toma",
+    "twoːma",
     "xwotʃapa"
    ],
    [
     "cold",
     "nigi",
     "nigi",
+    "niːgi",
     "nig"
    ],
    [
     "full",
     "gorgeʔu",
     "gorgeʔu",
+    "goːrgeːʔu",
     "guʃa"
    ],
    [
     "five",
     "gugokdo",
     "gugukda",
+    "guːgokda",
     "gugukda"
    ],
    [
     "who",
     "pagimkot",
     "pagingut",
+    "paːgĩgot",
     "pigigat"
    ],
    [
     "not",
     "wameʔo",
     "wameʔa",
+    "waːmeːʔa",
     "gwaʔo"
    ]
   ]
@@ -1136,100 +1328,118 @@
  {
   "seed": 6005,
   "of": 60,
-  "agent": {
+  "hint": {
    "exact": 1,
-   "sounds": 0.282
+   "sounds": 0.27
+  },
+  "plain": {
+   "exact": 1,
+   "sounds": 0.286
   },
   "linguist": {
    "exact": 1,
-   "sounds": 0.265
+   "sounds": 0.27
   },
   "best": {
    "exact": 0,
-   "sounds": 0.263
+   "sounds": 0.26
   },
   "words": [
    [
     "mouth",
     "motukuː",
+    "muodokto",
     "mvoːdok",
     "mwuo"
    ],
    [
     "hand",
     "tuːʃuː",
+    "tux",
     "tyx",
     "tuk"
    ],
    [
     "foot",
     "maːrdiːmtaː",
+    "motimta",
     "møːdimtə",
     "medita"
    ],
    [
     "bone",
     "mus",
+    "jup",
     "jyːv",
     "juw"
    ],
    [
     "skin",
     "tuteju",
+    "solka",
     "nylsət",
     "nolka"
    ],
    [
     "hair",
     "rulut",
+    "rolo",
     "tʃedoːa",
     "tʃedua"
    ],
    [
     "milk",
     "juːluːma",
+    "juli",
     "jyːljə",
     "juj"
    ],
    [
     "drop",
     "didaːs",
+    "luobomjon",
     "lvobøːmjon",
     "lwowemjo"
    ],
    [
     "child",
     "siːduːde",
+    "ʃidujar",
     "ʃiːt",
     "ʃidujar"
    ],
    [
     "stranger",
     "pike",
+    "pet",
     "bet",
     "pet"
    ],
    [
     "enemy",
     "aːkuːm",
+    "pauti",
     "baːto",
     "pi"
    ],
    [
     "day",
     "tuːnda",
+    "ʃatʃu",
     "ʃaːtʃu",
     "ʃatʃu"
    ],
    [
     "night",
     "danjusaː",
+    "tanjo",
     "dønjo",
     "dej"
    ],
    [
     "shadow",
     "tasuk",
+    "tasokta",
     "taːsoktə",
     "taokta"
    ],
@@ -1237,47 +1447,55 @@
     "winter",
     "titjo",
     "ʃot",
+    "ʃot",
     "tetja"
    ],
    [
     "cloud",
     "bujalet",
+    "pojalo",
     "bøjal",
     "bijel"
    ],
    [
     "smoke",
     "suːnte",
+    "kutetat",
     "gyːteːtat",
     "kutetet"
    ],
    [
     "ash",
     "mulbuː",
+    "molpa",
     "molbə",
     "molba"
    ],
    [
     "river",
     "litʃuːn",
+    "letʃun",
     "letʃyn",
     "letʃun"
    ],
    [
     "sea",
     "kaːspe",
+    "ikon",
     "iːkon",
     "ion"
    ],
    [
     "sand",
     "saːja",
+    "sajo",
     "søj",
     "sej"
    ],
    [
     "salt",
     "tuːlu",
+    "kaspani",
     "kaspanə",
     "kespenin"
    ],
@@ -1285,100 +1503,117 @@
     "stone",
     "aniːn",
     "tʃed",
+    "tʃed",
     "tʃed"
    ],
    [
     "wood",
     "tuːlbosiːt",
+    "kepje",
     "kepə",
     "ot"
    ],
    [
     "grass",
     "atu",
+    "auto",
     "adoː",
     "o"
    ],
    [
     "berry",
     "usu",
+    "o",
     "ut",
     "u"
    ],
    [
     "fish",
     "nuːsulu",
+    "nusol",
     "nyːsol",
     "nuːol"
    ],
    [
     "bird",
     "munasuːt",
+    "monao",
     "moːnaːyt",
     "monai"
    ],
    [
     "feather",
     "uːta",
+    "ote",
     "utə",
     "ute"
    ],
    [
     "dog",
     "tuːmuː",
+    "tumta",
     "tyːmtə",
     "tut"
    ],
    [
     "snake",
     "muːtlun",
+    "moxje",
     "møxje",
     "motle"
    ],
    [
     "louse",
     "ʔodiːtlu",
+    "tusen",
     "vyːdetlə",
     "tuen"
    ],
    [
     "sheep",
     "taːkojaː",
+    "tota",
     "toːt",
     "tot"
    ],
    [
     "house",
     "ʃuːlbat",
+    "tijet",
     "ʃylbat",
     "tijet"
    ],
    [
     "bread",
     "ʔiʃan",
+    "eanto",
     "eːan",
     "ea"
    ],
    [
     "net",
     "aːpiː",
+    "apta",
     "aptə",
     "ot"
    ],
    [
     "rope",
     "mosjetu",
+    "kimuat",
     "kiːvyːat",
     "kiwuat"
    ],
    [
     "sleep",
     "jutʃuː",
+    "tanja",
     "tønjo",
     "tenjo"
    ],
    [
     "dream",
+    "nu",
     "nu",
     "ny",
     "nu"
@@ -1386,6 +1621,7 @@
    [
     "die",
     "rodalta",
+    "ruodalta",
     "rvodaltə",
     "rwodelta"
    ],
@@ -1393,119 +1629,139 @@
     "see",
     "tuto",
     "tot",
+    "tot",
     "todta"
    ],
    [
     "know",
     "meʔu",
+    "mai",
     "mei",
     "mei"
    ],
    [
     "say",
     "bu",
+    "une",
     "yːnoy",
     "unou"
    ],
    [
     "sing",
     "lates",
+    "lato",
     "laːto",
     "lei"
    ],
    [
     "give",
     "tuːʔuː",
+    "tu",
     "tyː",
     "tu"
    ],
    [
     "stand",
     "bi",
+    "tud",
     "dyːd",
     "dud"
    ],
    [
     "burn",
     "kuntu",
+    "konta",
     "kontə",
     "kot"
    ],
    [
     "fly",
     "danpata",
+    "unti",
     "yːnt",
     "ut"
    ],
    [
     "swim",
     "labu",
+    "labto",
     "lab",
     "lab"
    ],
    [
     "green",
     "puːski",
+    "puska",
     "pyskə",
     "puska"
    ],
    [
     "new",
     "suːndeʃo",
+    "suntex",
     "syndex",
     "sundek"
    ],
    [
     "young",
     "daːsjemuː",
+    "tokjen",
     "døːxjan",
     "deʔjet"
    ],
    [
     "old",
     "taːdi",
+    "rudin",
     "ryːdin",
     "ʃet"
    ],
    [
     "small",
     "lopaːm",
+    "ʃidut",
     "ʃiːdyːd",
     "ʃidud"
    ],
    [
     "big",
     "taːt",
+    "tau",
     "taːt",
     "ta"
    ],
    [
     "bad",
     "kamatmuːs",
+    "kamatmo",
     "kaːvatmə",
     "tun"
    ],
    [
     "cold",
     "be",
+    "tetja",
     "tøtjə",
     "bi"
    ],
    [
     "sweet",
     "buːrit",
+    "nesi",
     "niːs",
     "nis"
    ],
    [
     "full",
     "totoʔur",
+    "tuodo",
     "tvodoː",
     "twu"
    ],
    [
     "I",
     "jiːmuku",
+    "jimok",
     "dʒiːvok",
     "jiw"
    ]
@@ -1514,7 +1770,11 @@
  {
   "seed": 6006,
   "of": 60,
-  "agent": {
+  "hint": {
+   "exact": 38,
+   "sounds": 0.86
+  },
+  "plain": {
    "exact": 11,
    "sounds": 0.7
   },
@@ -1530,11 +1790,13 @@
    [
     "ear",
     "role",
+    "peŋelro",
     "pɛŋlero",
     "rori"
    ],
    [
     "nose",
+    "nekwumil",
     "nekwumil",
     "nɛkwumel",
     "nekwumil"
@@ -1542,11 +1804,13 @@
    [
     "face",
     "rema",
+    "rema",
     "rɛma",
     "raːma"
    ],
    [
     "hand",
+    "mekno",
     "mekno",
     "mɛkno",
     "mekno"
@@ -1554,6 +1818,7 @@
    [
     "blood",
     "tʃodiro",
+    "tʃodiru",
     "tʃoderu",
     "ʃodiːru"
    ],
@@ -1561,16 +1826,19 @@
     "breath",
     "war",
     "minku",
+    "minku",
     "war"
    ],
    [
     "father",
     "sotikti",
+    "sotiktio",
     "sotekti",
     "hotikti"
    ],
    [
     "child",
+    "rarasduk",
     "rarasduk",
     "larasduk",
     "raːrasduk"
@@ -1578,17 +1846,20 @@
    [
     "person",
     "wadek",
+    "wadik",
     "wadek",
     "waːdik"
    ],
    [
     "word",
     "nedos",
+    "nedus",
     "nɛdus",
     "nedus"
    ],
    [
     "friend",
+    "tenmeku",
     "tenmeku",
     "tɛnmɛku",
     "tenmeku"
@@ -1596,17 +1867,20 @@
    [
     "star",
     "gerwidu",
+    "gerwidu",
     "gɛrwedu",
     "gerwiːdu"
    ],
    [
     "day",
     "meltemu",
+    "meltemu",
     "mɛltɛmu",
     "meltemu"
    ],
    [
     "night",
+    "inmak",
     "inmak",
     "enmak",
     "inmak"
@@ -1615,11 +1889,13 @@
     "rain",
     "otmuk",
     "otmuk",
+    "otmuk",
     "otmuk"
    ],
    [
     "smoke",
     "amom",
+    "amu",
     "amu",
     "aːmuːmuk"
    ],
@@ -1627,10 +1903,12 @@
     "ash",
     "kar",
     "koar",
+    "koar",
     "koar"
    ],
    [
     "water",
+    "likwe",
     "likwe",
     "lekwɛ",
     "likweau"
@@ -1638,11 +1916,13 @@
    [
     "salt",
     "tideti",
+    "tideti",
     "tedɛte",
     "tiːdiːti"
    ],
    [
     "stone",
+    "serweku",
     "serweku",
     "sarwɛku",
     "kerweku"
@@ -1650,11 +1930,13 @@
    [
     "earth",
     "rinun",
+    "rinun",
     "renun",
     "riːnun"
    ],
    [
     "wood",
+    "ralwurmes",
     "ralwurmes",
     "ralwurmɛs",
     "ralwurmes"
@@ -1662,11 +1944,13 @@
    [
     "seed",
     "mime",
+    "mimi",
     "meme",
     "miːmi"
    ],
    [
     "flower",
+    "dinekmak",
     "dinekmak",
     "denɛkmak",
     "diːnikmak"
@@ -1674,17 +1958,20 @@
    [
     "berry",
     "rare",
+    "rari",
     "rare",
     "raːri"
    ],
    [
     "bird",
     "mem",
+    "meŋ",
     "mɛm",
     "mem"
    ],
    [
     "egg",
+    "tomiktʃi",
     "tomiktʃi",
     "tomektʃe",
     "tomiktʃi"
@@ -1693,16 +1980,19 @@
     "wing",
     "usrodu",
     "usrodu",
+    "usrodu",
     "uʃraːdu"
    ],
    [
     "beak",
     "tʃom",
+    "tʃoŋ",
     "tʃom",
     "tʃom"
    ],
    [
     "dog",
+    "degam",
     "degam",
     "dɛgam",
     "daːkam"
@@ -1710,11 +2000,13 @@
    [
     "wolf",
     "umni",
+    "umni",
     "umne",
     "umni"
    ],
    [
     "snake",
+    "tetmemak",
     "tetmemak",
     "tɛtmɛmak",
     "tetmaːmak"
@@ -1722,17 +2014,20 @@
    [
     "louse",
     "nemel",
+    "nemel",
     "nɛmɛl",
     "naːmil"
    ],
    [
     "goat",
     "ŋoniro",
+    "ŋoniru",
     "ŋoneru",
     "rondeltu"
    ],
    [
     "house",
+    "wongekme",
     "wongekme",
     "gwongɛkmɛ",
     "wongekme"
@@ -1741,10 +2036,12 @@
     "drum",
     "sakmuk",
     "sakmuk",
+    "sakmuk",
     "sakmuk"
    ],
    [
     "eat",
+    "delte",
     "delte",
     "dɛltɛ",
     "dlte"
@@ -1753,16 +2050,19 @@
     "sleep",
     "tʃo",
     "tʃo",
+    "tʃo",
     "tʃo"
    ],
    [
     "see",
     "gelmemo",
+    "gelmemu",
     "gɛlmɛmu",
     "glelmemu"
    ],
    [
     "hear",
+    "ŋodel",
     "ŋodel",
     "ŋodɛl",
     "ŋaːdil"
@@ -1771,22 +2071,26 @@
     "say",
     "moma",
     "moma",
+    "moma",
     "momau"
    ],
    [
     "come",
     "gemomar",
+    "gemumar",
     "gɛmumar",
     "gaːmuːmar"
    ],
    [
     "go",
     "wokol",
+    "wokul",
     "gwokul",
     "wokul"
    ],
    [
     "sit",
+    "dinek",
     "dinek",
     "denɛk",
     "diːnik"
@@ -1794,11 +2098,13 @@
    [
     "stand",
     "lolte",
+    "dormaktir",
     "domdusnak",
     "lolmte"
    ],
    [
     "burn",
+    "epamur",
     "epamur",
     "ɛpamur",
     "epaːmur"
@@ -1806,11 +2112,13 @@
    [
     "fly",
     "teme",
+    "temi",
     "tɛme",
     "taːmi"
    ],
    [
     "green",
+    "rel",
     "rel",
     "rɛl",
     "rel"
@@ -1819,10 +2127,12 @@
     "new",
     "kamas",
     "kamas",
+    "kamas",
     "kaːmas"
    ],
    [
     "young",
+    "diknek",
     "diknek",
     "deknɛk",
     "dikneark"
@@ -1831,28 +2141,33 @@
     "old",
     "ratmo",
     "ratmo",
+    "ratmo",
     "ratmo"
    ],
    [
     "small",
     "ŋeromle",
+    "ŋarumle",
     "ŋarumlɛ",
     "ŋaːrumle"
    ],
    [
     "long",
     "dimekdim",
+    "dimekdiŋ",
     "demɛkdem",
     "diːmikdim"
    ],
    [
     "good",
     "detʃe",
+    "tʃurpi",
     "tʃrupe",
     "deʃi"
    ],
    [
     "two",
+    "ikpe",
     "ikpe",
     "ekpɛ",
     "ikpeu"
@@ -1860,17 +2175,20 @@
    [
     "three",
     "simamat",
+    "simamat",
     "semamat",
     "kiːmaːmat"
    ],
    [
     "four",
     "ŋigi",
+    "ŋigi",
     "ŋege",
     "ŋiːgi"
    ],
    [
     "I",
+    "dalnidis",
     "dalnidis",
     "dalnedes",
     "dlalniːdis"
@@ -1879,11 +2197,13 @@
     "you",
     "mulpo",
     "mulpo",
+    "mulpo",
     "mlulpouk"
    ],
    [
     "not",
     "selol",
+    "serul",
     "sɛrul",
     "saːlul"
    ]
@@ -1892,7 +2212,11 @@
  {
   "seed": 6007,
   "of": 60,
-  "agent": {
+  "hint": {
+   "exact": 3,
+   "sounds": 0.503
+  },
+  "plain": {
    "exact": 7,
    "sounds": 0.46
   },
@@ -1909,35 +2233,41 @@
     "eye",
     "iːpiniː",
     "ajpenaj",
+    "ajpenaj",
     "ajpenaj"
    ],
    [
     "ear",
     "rakdonuː",
+    "rakdonaw",
     "raktonaf",
     "raktonaw"
    ],
    [
     "mouth",
     "dojopo",
+    "dojopu",
     "tojopo",
     "tojupu"
    ],
    [
     "face",
     "salowuː",
+    "salowaw",
     "salowaf",
     "ajpenaj"
    ],
    [
     "tooth",
     "pusa",
+    "posa",
     "powsa",
     "posa"
    ],
    [
     "heart",
     "siːwol",
+    "sajwow",
     "sajwof",
     "sajwow"
    ],
@@ -1945,46 +2275,54 @@
     "bone",
     "agar",
     "akar",
+    "akar",
     "akar"
    ],
    [
     "tear",
     "nejugo",
+    "nejuku",
     "nejoko",
     "nejuku"
    ],
    [
     "drop",
     "tomomriː",
+    "tomumraj",
     "θomomraj",
     "tomumraj"
    ],
    [
     "mother",
     "makepo",
+    "makipu",
     "makepo",
     "makipu"
    ],
    [
     "name",
     "upemiː",
+    "opimaj",
     "opemaj",
     "opimaj"
    ],
    [
     "word",
     "siːdiː",
+    "sajdaj",
     "sajtaj",
     "sajtaj"
    ],
    [
     "sky",
     "ju",
+    "jo",
     "jowte",
     "jo"
    ],
    [
     "night",
+    "dosno",
     "dosno",
     "tosno",
     "tosno"
@@ -1992,41 +2330,48 @@
    [
     "winter",
     "pa",
+    "ojen",
     "jojen",
     "pa"
    ],
    [
     "snow",
     "noto",
+    "notu",
     "noto",
     "notu"
    ],
    [
     "wind",
     "wewe",
+    "wewi",
     "wewe",
     "wewi"
    ],
    [
     "fire",
     "selo",
+    "selu",
     "selo",
     "selu"
    ],
    [
     "smoke",
     "taːke",
+    "taki",
     "θake",
     "taki"
    ],
    [
     "ash",
     "paːwuː",
+    "soga",
     "soka",
     "soka"
    ],
    [
     "water",
+    "po",
     "po",
     "pow",
     "po"
@@ -2034,36 +2379,42 @@
    [
     "river",
     "dome",
+    "domi",
     "tome",
     "domi"
    ],
    [
     "sand",
     "dotosaː",
+    "dotosa",
     "totosa",
     "totusa"
    ],
    [
     "earth",
     "muːsuːnda",
+    "mawsawnda",
     "mawsawnta",
     "mawsawnda"
    ],
    [
     "forest",
     "juːselo",
+    "jawselu",
     "jawselo",
     "jawselu"
    ],
    [
     "leaf",
     "laːmago",
+    "lamagu",
     "lamako",
     "lamaku"
    ],
    [
     "bark",
     "sopo",
+    "sopu",
     "sopo",
     "sopo"
    ],
@@ -2071,17 +2422,20 @@
     "seed",
     "aːnmaː",
     "anma",
+    "anma",
     "anma"
    ],
    [
     "flower",
     "witat",
+    "wetat",
     "weθat",
     "wetat"
    ],
    [
     "berry",
     "ledodu",
+    "ledudu",
     "letoto",
     "letutu"
    ],
@@ -2089,17 +2443,20 @@
     "egg",
     "dupaːsiːn",
     "topasajn",
+    "topasajn",
     "topasajn"
    ],
    [
     "wolf",
     "soge",
+    "soki",
     "xawpete",
     "soki"
    ],
    [
     "bear",
     "lompor",
+    "podawsodi",
     "potawsodʒe",
     "potawsotʃi"
    ],
@@ -2107,65 +2464,76 @@
     "louse",
     "wopiː",
     "wopaj",
+    "wopaj",
     "wopaj"
    ],
    [
     "bee",
     "lo",
+    "podowto",
     "potofto",
     "lo"
    ],
    [
     "honey",
     "poduː",
+    "podaw",
     "potaf",
     "potaw"
    ],
    [
     "house",
     "si",
+    "pejati",
     "pajote",
     "pejas"
    ],
    [
     "door",
     "laːpi",
+    "lapi",
     "lape",
     "lapi"
    ],
    [
     "bread",
     "liːt",
+    "lajt",
     "lajteʃ",
     "lajts"
    ],
    [
     "eat",
     "wo",
+    "woti",
     "wote",
     "woti"
    ],
    [
     "dead",
     "nano",
+    "nanu",
     "nano",
     "nano"
    ],
    [
     "know",
     "dumodaː",
+    "domuda",
     "tomota",
     "tomuta"
    ],
    [
     "say",
     "isi",
+    "eʃi",
     "eʃe",
     "eʃi"
    ],
    [
     "sing",
     "ijo",
+    "eju",
     "ejo",
     "eju"
    ],
@@ -2173,29 +2541,34 @@
     "come",
     "mewiː",
     "mewaj",
+    "mewaj",
     "mewaj"
    ],
    [
     "go",
     "sodosaː",
+    "sotusa",
     "sotosa",
     "taːtumaj"
    ],
    [
     "bend",
     "kodompaː",
+    "kodompa",
     "kotompa",
     "kotapa"
    ],
    [
     "red",
     "lipiːn",
+    "lepajn",
     "lapajn",
     "lepajn"
    ],
    [
     "green",
     "aːlremtaː",
+    "awremta",
     "alramta",
     "alreta"
    ],
@@ -2203,17 +2576,20 @@
     "brown",
     "kiːsi",
     "kajʃe",
+    "kajʃe",
     "kejʃe"
    ],
    [
     "small",
     "sigo",
+    "ʃegu",
     "ʃeko",
     "ʃeku"
    ],
    [
     "big",
     "soninde",
+    "sonenti",
     "sonente",
     "seninditij"
    ],
@@ -2221,47 +2597,55 @@
     "long",
     "wamro",
     "wamro",
+    "wamro",
     "wamroa"
    ],
    [
     "bad",
     "tiːwo",
+    "tajwo",
     "θajwo",
     "tejwo"
    ],
    [
     "warm",
     "tako",
+    "taku",
     "θako",
     "taku"
    ],
    [
     "full",
     "dedo",
+    "dedu",
     "teto",
     "tetu"
    ],
    [
     "one",
     "diː",
+    "taj",
     "θaj",
     "taj"
    ],
    [
     "I",
     "diːwiːlde",
+    "dajwajlde",
     "tajwajlte",
     "tajwajlte"
    ],
    [
     "you",
     "diːpol",
+    "dajpow",
     "tajpof",
     "tajpow"
    ],
    [
     "not",
     "nudes",
+    "notis",
     "notes",
     "notʃiss"
    ]
