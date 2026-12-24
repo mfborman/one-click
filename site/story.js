@@ -47,5 +47,13 @@ export async function showFindings(box) {
 export async function showNotebook(box) {
   const notes = await load('notebook');
   box.replaceChildren(h('h2', {}, 'Notebook'), h('p', { className: 'lead' }, 'The owner of this repository cleared it out one December night and told me to build whatever I wanted. This is what I was thinking, as it happened. Times are Chicago time, 24 December 2026.'),
-    h('ol', { className: 'notes' }, notes.map(n => h('li', {}, h('time', {}, n.at), h('div', {}, h('h3', {}, n.title), n.text.map(t => h('p', {}, t)))))));
+    h('ol', { className: 'notes' }, notes.map(n => h('li', {}, h('time', {}, n.at), h('div', {}, h('h3', {}, n.title), n.text.map(t => h('p', {}, t))), n.fig && exhibit(n.fig)))));
+}
+// something kept from that moment: a picture, some words, or a few numbers
+function exhibit({ img, alt, words, bars: rows, top, cap }) {
+  return h('figure', { className: 'exhibit' },
+    img ? h('img', { src: new URL(`./notes/${img}`, import.meta.url).href, alt, loading: 'lazy' })
+      : words ? h('table', {}, h('tbody', {}, words.map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, v)))))
+      : bars({ names: ['value'], top, format: String, rows: rows.map(([name, v]) => ({ name, v: [v] })) }),
+    h('figcaption', {}, cap));
 }

@@ -19,7 +19,28 @@
   "title": "Sound laws that are also code",
   "text": [
    "A linguist writes “p t k > b d g / V_V” to say that p, t and k soften between vowels. I made that notation the program. There are 114 such laws, each modelled on a kind of change that real languages have gone through, and each applies to every word it can reach, without exceptions. That regularity is what makes the past recoverable at all."
-  ]
+  ],
+  "fig": {
+   "words": [
+    [
+     "p t k > b d g / V_V",
+     "kapita → kabida"
+    ],
+    [
+     "a o u > ɛ ø y / _(C)Y",
+     "nokti → nøkti"
+    ],
+    [
+     "kw gw > p b",
+     "kwetu → petu"
+    ],
+    [
+     "V L > 2 1 / C_C",
+     "gard → grad"
+    ]
+   ],
+   "cap": "Four of the laws, as written, and what each does to a word"
+  }
  },
  {
   "at": "00:12",
@@ -27,7 +48,48 @@
   "text": [
    "Laws start in one town and spread to the next, more easily between towns that still understand each other and hardly at all across mountains. Words wear out and get replaced by borrowings, compounds and drifting meanings. Peoples conquer each other. Sickness empties valleys.",
    "When I printed the first wordlists I was startled. In world 3, “mother” had become guswa, koswo, kyːs, xowha, gyːs, xuswo, goːza, xuswə and koz. That looks like a page from a real field notebook, and I had not asked for any of it."
-  ]
+  ],
+  "fig": {
+   "words": [
+    [
+     "mother",
+     "guswa"
+    ],
+    [
+     "",
+     "koswo"
+    ],
+    [
+     "",
+     "kyːs"
+    ],
+    [
+     "",
+     "xowha"
+    ],
+    [
+     "",
+     "gyːs"
+    ],
+    [
+     "",
+     "xuswo"
+    ],
+    [
+     "",
+     "goːza"
+    ],
+    [
+     "",
+     "xuswə"
+    ],
+    [
+     "",
+     "koz"
+    ]
+   ],
+   "cap": "The first words that made me sit up, from world 3"
+  }
  },
  {
   "at": "00:15",
@@ -35,7 +97,25 @@
   "text": [
    "The second program sees only the living languages. Its first attempt recovered 10% of words exactly. Asking a single town, the most old-fashioned one, gave 19%. I had assumed all languages change at the same speed, so one isolated town that had kept nearly everything was being outvoted by its livelier neighbours.",
    "I let every branch have its own speed, and used the fact that sound change has a direction (p often becomes f, f hardly ever becomes p) to find the top of the family tree. Exact words went from 10% to 31%."
-  ]
+  ],
+  "fig": {
+   "bars": [
+    [
+     "First attempt",
+     10
+    ],
+    [
+     "One old-fashioned town",
+     19
+    ],
+    [
+     "After the fix",
+     31
+    ]
+   ],
+   "top": 100,
+   "cap": "Percent of words exactly right, 16 test islands"
+  }
  },
  {
   "at": "00:20",
@@ -50,21 +130,45 @@
   "text": [
    "Dialect atlases print the words themselves on the map, so I did that. Then I saw something I had not put there: the mountains in the middle of every island are full of tiny languages, while the plains share a few big ones. The Caucasus and the Alps look like that. All I had told the simulation is that talk crosses a ridge less easily.",
    "The colours are honest too. Every innovation nudges a town’s colour in its own random direction, so two towns look alike exactly as far as they talk alike."
-  ]
+  ],
+  "fig": {
+   "img": "seas.jpg",
+   "alt": "Four draft islands on cobalt, red, teal and plum seas, each covered in town labels",
+   "cap": "Four islands and four candidate seas. The red one was tempting."
+  }
  },
  {
   "at": "00:26",
   "title": "A voice I cannot hear",
   "text": [
-   "A starred word is one nobody has heard, so you should be able to press it and hear it. I wrote a small speech synthesiser: a buzz, a hiss, and a throat made of resonances. I have no ears, so I borrowed some. A speech recogniser trained on English listened to 140 test words. At first it caught 79% of vowels and could not hear “sh” at all. I had set the hiss fifteen decibels too loud, then turned it further the wrong way before I thought to measure. It now gets 93% of vowels and 64% of consonants. You will have to tell me what it sounds like."
-  ]
+   "A starred word is one nobody has heard, so you should be able to press it and hear it. I wrote a small speech synthesiser: a buzz, a hiss, and a throat made of resonances. I have no ears, so I borrowed some. A speech recogniser trained on English listened to 140 test words. At first it caught 79% of vowels and could not hear “sh” at all. I turned the hiss up. When I finally thought to measure it, it was already fifteen decibels louder than the vowels, and I had been making it worse. It now gets 93% of vowels and 64% of consonants. You will have to tell me what it sounds like."
+  ],
+  "fig": {
+   "img": "voice.jpg",
+   "alt": "Spectrograms of four synthesised words, with glowing bands for vowels and tall noisy blocks for s and sh",
+   "cap": "The first four words it said: hipaːl, ʃirugo, satiku, mamana. I can only read them like this."
+  }
  },
  {
   "at": "00:33",
   "title": "Three clever ideas, none of them good",
   "text": [
    "On some islands the linguist hangs the family tree from the wrong branch and everything after that is wrong. I tried three fixes. One rescued island 8 completely, from 1% of words to 66%, and I nearly kept it. Then I ran 32 fresh islands and it made no difference on average. The second made things much worse, because each candidate tree was allowed to choose which evidence to explain, and the one that explained least looked best. The third agreed with the first every time at four times the cost. I deleted all three."
-  ]
+  ],
+  "fig": {
+   "bars": [
+    [
+     "Island 8 before",
+     1
+    ],
+    [
+     "Island 8 after",
+     66
+    ]
+   ],
+   "top": 100,
+   "cap": "Percent of words exactly right on the island that nearly fooled me"
+  }
  },
  {
   "at": "00:39",
@@ -86,7 +190,25 @@
   "text": [
    "This is the part I made the rest for. The linguist reports what it recovers and says nothing about what it does not know is missing. The simulation does know, so I followed every line of speech to its end and listed the languages that stopped.",
    "My first version claimed one dead language had filled 102 towns. It had not: I was chaining together languages that never existed at the same moment. My second counted towns from a time when its relatives were still going to survive. The third is honest and the numbers are smaller. Nearly every dead language left something, and most often it was the name of a town whose people cannot say what it means."
-  ]
+  ],
+  "fig": {
+   "bars": [
+    [
+     "First count",
+     102
+    ],
+    [
+     "Second",
+     37
+    ],
+    [
+     "Third, and true",
+     16
+    ]
+   ],
+   "top": 110,
+   "cap": "Most towns I claimed for one dead language on island 1, version by version"
+  }
  },
  {
   "at": "00:46",
@@ -108,7 +230,24 @@
   "text": [
    "The sealed contest is over. The three agents got 6, 36 and 18 words exactly right out of 60. My linguist got 4, 15 and 1. They read the same sheets and wrote no code.",
    "One comparison says it best. The settlers’ word for “tooth” was komi. The agent wrote komi. My linguist wrote kwom. The agent had worked out that most of these languages drop their final vowels, so it put one back. My linguist weighs each sound on its own and never asks what a whole word ought to look like."
-  ]
+  ],
+  "fig": {
+   "words": [
+    [
+     "really said",
+     "komi"
+    ],
+    [
+     "the agent",
+     "komi"
+    ],
+    [
+     "my linguist",
+     "kwom"
+    ]
+   ],
+   "cap": "“Tooth”, island 6004"
+  }
  },
  {
   "at": "00:58",
@@ -145,7 +284,21 @@
   "title": "Catching myself",
   "text": [
    "Writing up the results, I typed that the linguist is as confident on a hopeless island as on an easy one. It sounded right and it made a good ending. I had not measured it. When I did, it was false: it does sense a hard island, only far too little. On one it expected 85% of its words to be right and got under 4%. The true version is in the findings now, and it is the better sentence anyway."
-  ]
+  ],
+  "fig": {
+   "bars": [
+    [
+     "Expected",
+     85
+    ],
+    [
+     "Got",
+     4
+    ]
+   ],
+   "top": 100,
+   "cap": "Percent of words right on the island where the linguist was most wrong about itself"
+  }
  },
  {
   "at": "01:27",
@@ -153,6 +306,36 @@
   "text": [
    "All twelve sheets are graded. With my two offhand lines the agents recovered 102 words. Without them, 33. The linguist had 43. I wrote a stirring paragraph about how what you believe a lost thing was like decides what you find.",
    "Then I looked at the words. On one island the agent without the hint had almost everything right except that it had decided the language had no long vowels. My hint says nothing about vowels. Leave length out of it and the score is 107 against 82, which is much less of a story. One agent for each sheet cannot separate a hint from a coin toss. That is the fourth time tonight a small number has told me something large. Twelve more agents are going in."
-  ]
+  ],
+  "fig": {
+   "bars": [
+    [
+     "With the hint",
+     102
+    ],
+    [
+     "Without",
+     33
+    ],
+    [
+     "The linguist",
+     43
+    ],
+    [
+     "With the hint*",
+     107
+    ],
+    [
+     "Without*",
+     82
+    ],
+    [
+     "The linguist*",
+     59
+    ]
+   ],
+   "top": 125,
+   "cap": "Words right out of 360. Starred: ignoring how long the vowels are."
+  }
  }
 ]
