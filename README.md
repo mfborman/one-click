@@ -20,11 +20,12 @@ and go to http://localhost:8000. There is nothing to install or build.
 | `engine/concepts.js` | 142 meanings: how readily each word is replaced, what it drifts from, what it is built out of |
 | `engine/world.js` | The island, its settlement, sound laws and new words spreading town to town, conquest, sickness, inscriptions |
 | `engine/linguist.js` | Finds cousins, draws the family tree, infers each branch's sound changes, works out the first words with a probability for every sound |
-| `engine/craft.json` | What the linguist learned from 200 other islands before it saw this one |
+| `engine/craft.json` | What the linguist learned from 200 other islands before it saw this one, and from 40 more how far to trust itself |
 | `engine/silence.js` | The languages that ended without descendants, and what they left behind |
 | `engine/voice.js` | A formant speech synthesiser, so a starred word can be heard |
 | `site/` | The page, including `notebook.json` (how this was made) and `findings.json` (the experiments) |
-| `tools/apprentice.mjs`, `tools/findings.mjs` | Retrain the linguist; rerun the experiments |
+| `tools/apprentice.mjs`, then `tools/practice.mjs` | Retrain the linguist |
+| `tools/findings.mjs` | Rerun the experiments |
 
 ## For agents
 

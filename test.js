@@ -32,6 +32,8 @@ const craft = unpack(JSON.parse(readFileSync(new URL('./engine/craft.json', impo
 const langs = survivors(w, 12), lists = langs.map(l => l.words.map(x => x.f));
 const { words } = reconstruct(lists, craft, { r: rng(11) });
 const exact = words.filter((x, c) => spell(x.form) === spell(w.proto[c].f)).length;
+const said = words.reduce((s, x) => s + x.chance, 0) / N, felt = words.reduce((s, x) => s + x.felt, 0) / N;
+assert(words.every(x => x.chance > 0 && x.chance < 1 && x.columns.every(c => c.chance > 0 && c.chance < 1)) && said < felt, 'practice should have made it humbler');
 assert.equal(words.length, N); assert(exact >= 90, `island 11 used to give 99 perfect words, now ${exact}`);
 assert.equal(reconstruct([lists[0]], craft, { r: rng(1) }).words.length, N, 'one witness is thin evidence, not a crash');
 assert.equal(slips(tokenize('pater'), tokenize('fate')), 2);

@@ -123,8 +123,8 @@ function renderStudy() {
   const w = words[concept], truth = world.proto[concept].f, ok = spell(w.form) === spell(truth);
   $('answer').replaceChildren(
     h('div', { className: 'big' }, h('small', {}, `The linguist’s word for ${quote(concept)}`), '*', ...judged(w.form, truth)), sayButton(w.form),
-    h('div', { className: 'sure', ariaLabel: 'How sure it was of each sound' }, w.columns.filter(c => c.sound).map(c => h('span', { title: pct(c.sure) }, h('i', { style: `--p:${c.sure.toFixed(3)}` }), c.sound))),
-    h('p', {}, 'How sure it was of each sound'),
+    h('div', { className: 'sure', ariaLabel: 'How likely it thinks each sound is right' }, w.columns.filter(c => c.sound).map(c => h('span', { title: pct(c.chance) }, h('i', { style: `--p:${c.chance.toFixed(3)}` }), c.sound))),
+    h('p', {}, `How likely it thinks each sound is right. It gives the whole word a ${pct(w.chance)} chance.`),
     h('div', { className: 'big' }, h('small', {}, 'What the first settlers said'), spell(truth)), sayButton(truth),
     h('p', {}, ok ? 'Exactly right.' : why(w, truth)));
   drawTree(w);

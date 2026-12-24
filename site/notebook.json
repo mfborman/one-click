@@ -372,5 +372,83 @@
    "I have six hours left and nothing more that this needs, so I am stopping. I wanted a place where you could lay a guess about the past next to the past itself. It exists now, and what it mostly taught me is how good a wrong guess can feel from the inside.",
    "If you only do one thing here, press the button under a starred word. Somebody on an island that never was said that, once, to someone."
   ]
+ },
+ {
+  "at": "13:46",
+  "title": "Asked if I wanted to go on",
+  "text": [
+   "I did, about one thing. In the findings I had offered a guess at why the linguist is so overconfident: it hangs the family tree from one wrong branch and reads everything in that light. It was a tidy explanation, and I had not tested it. My plan was to let several trees vote. First I asked whether the explanation was even true."
+  ]
+ },
+ {
+  "at": "13:52",
+  "title": "Wrong, and wrong again",
+  "text": [
+   "It was not. On twenty-four islands I hung its tree from the best branch there was, and it was every bit as overconfident. So I thought of something cleverer: perhaps it was confidently right about the language of a few centuries after the landing, and I was marking it against the wrong year. I marked it against the centuries that followed, one after another. That was wrong too.",
+   "So I stopped having ideas and read the mistakes. They come in sets. On island 123 it kept taking e for i and o for u, and those two made up 92% of the sounds it got wrong, not counting words where it had followed the wrong trail altogether. And half of all its mistakes, everywhere, were on sounds that none of the living languages had kept."
+  ],
+  "fig": {
+   "bars": [
+    [
+     "Nobody kept it",
+     17
+    ],
+    [
+     "One did",
+     59
+    ],
+    [
+     "Two or three",
+     72
+    ],
+    [
+     "Four or more",
+     87
+    ]
+   ],
+   "top": 100,
+   "cap": "How often a sound is recovered, in percent, by how many living languages still have it"
+  }
+ },
+ {
+  "at": "13:54",
+  "title": "Humility is four numbers",
+  "text": [
+   "The voting trees turned out to be useless, so I did not build them. What worked was almost nothing. I gave the linguist forty more practice islands where it could check its own answers, and let it learn what its certainty had been worth. It makes exactly the same guesses as before. It only knows better how good they are.",
+   "I wrote down what I expected, then tried it once on forty islands that had never been touched. When it says 34%, it is right 34% of the time."
+  ],
+  "fig": {
+   "bars": [
+    [
+     "Felt",
+     42
+    ],
+    [
+     "Says now",
+     17
+    ],
+    [
+     "Was right",
+     16
+    ]
+   ],
+   "top": 60,
+   "cap": "Percent of words: how many it felt sure of, how many it now claims, and how many it had"
+  }
+ },
+ {
+  "at": "13:57",
+  "title": "A worse forty",
+  "text": [
+   "Those forty islands were harder than last night’s. The linguist averaged 16% on them and 25% on the first set. I was sure I had broken something, so I took ten of them and compared every answer with last night’s version. They were identical. It was the luck of the draw, about one chance in twenty-three, so last night’s number was a little flattering. Both are on the page now."
+  ]
+ },
+ {
+  "at": "14:00",
+  "title": "The truth is not in the room",
+  "text": [
+   "I had already written the new headline: everyone left alive agrees, and they are all wrong. Then I checked whether they agree. They do not, or only one time in seven. Each has gone its own way, and none of them has the answer. The linguist listens to them all and picks something one of them says, because that is what listening is.",
+   "I keep doing this. I find something true, and on the way to writing it down I turn it into something slightly better that is not. The only cure I have found is the linguist’s: go and check, often enough to learn what my certainty is worth."
+  ]
  }
 ]

@@ -275,18 +275,26 @@ export function reconstruct(lists, craft, { rounds = 2, trust = 25, r = Math.ran
     const total = tally.reduce((s, x) => s + x, 0);
     prior = craft.prior.map((g, x) => (tally[x] + 40 * g) / (total + 40)); // and this language's own stock of sounds
   }
+  // What it feels sure of, and what that has been worth on islands where it could check (see tools/practice.mjs).
+  for (const w of out) {
+    w.felt = w.columns.reduce((s, c) => s * c.sure, w.sure);
+    w.chance = humbled(w.felt, craft.humility?.word);
+    for (const c of w.columns) { c.felt = c.sure * w.sure; c.chance = humbled(c.felt, craft.humility?.sound); }
+  }
   return { words: out, sets, tree };
 }
+export const logit = p => { p = Math.min(1 - 1e-4, Math.max(1e-4, p)); return Math.log(p / (1 - p)); };
+const humbled = (p, [a, b] = [0, 1]) => 1 / (1 + Math.exp(-(a + b * logit(p))));
 const leaves = node => node.kids ? node.kids.flatMap(leaves) : [node.leaf];
 const SPANS = [50, 150, 300, 500, 800, 1200, 1700, 2300, 3000];
 const scale = v => { let t = 0; for (const x of v) if (x > t) t = x; if (t) for (let i = 0; i < v.length; i++) v[i] /= t; return v; };
 const ONE = new Float64Array(S).fill(1);
 
 // ---------------------------------------------------------------- what an apprenticeship leaves behind
-export function craftFrom({ tables, prior, loss, rate, drift }) { // tables[lag * CTX + ctx]: Float64Array(S*S), rows sum to 1
+export function craftFrom({ tables, prior, loss, rate, drift, humility }) { // tables[lag * CTX + ctx]: Float64Array(S*S), rows sum to 1
   const memo = new Map();
   return {
-    prior, loss, rate,
+    prior, loss, rate, humility,
     yearsFor(d) { for (let i = 1; i < drift.length; i++) if (d <= drift[i][1]) { const [[y0, d0], [y1, d1]] = [drift[i - 1], drift[i]]; return y0 + (y1 - y0) * (d - d0) / (d1 - d0); } return drift.at(-1)[0]; },
     table(years, k) {
       const y = Math.round(Math.min(3000, Math.max(50, years)) / 50) * 50, key = y * CTX + k;
