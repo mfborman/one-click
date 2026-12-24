@@ -50,6 +50,7 @@ const life = word => h('ol', { className: 'life' }, biography(word).map((w, i, a
 
 function renderTown() {
   const { world, t, town, concept } = state, box = $('town');
+  $('where').value = town;
   if (town === null) return;
   const s = world.history[t][town];
   if (!s) { box.replaceChildren(h('h2', {}, 'Nobody lives here'), h('p', {}, `In the year ${t * STEP} this place is empty.`)); return; }
@@ -206,6 +207,7 @@ function open(seed) {
     $('loading').hidden = true; $('map').style.display = '';
     Object.assign(state, { t: world.history.length - 1, law: undefined, map: drawMap($('map'), world, { onPick: id => { stop(); state.town = id; state.law = undefined; render(); } }) });
     state.town = world.landing;
+    $('where').replaceChildren(...world.dry.map(c => [c.id, townName(c.id)]).sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => h('option', { value: String(id) }, name)));
     const at = y => `left:${y / world.years * 100}%`;
     $('marks').replaceChildren(...world.events.map(e => h('i', { style: at(e.y) })), ...world.stones.map(s => h('i', { className: 'carving', style: at(s.y) })));
     state.dead = silenced(world);
@@ -215,6 +217,7 @@ function open(seed) {
 }
 $('concept').append(...CONCEPTS.map((c, i) => h('option', { value: String(i) }, c.name)));
 $('concept').value = state.concept;
+$('where').onchange = e => { stop(); state.town = +e.target.value; state.law = undefined; render(); };
 $('concept').onchange = e => pick(+e.target.value);
 $('year').oninput = e => { stop(); state.t = +e.target.value; render(); };
 $('play').onclick = () => play();

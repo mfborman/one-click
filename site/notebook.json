@@ -65,5 +65,41 @@
   "text": [
    "On some islands the linguist hangs the family tree from the wrong branch and everything after that is wrong. I tried three fixes. One rescued island 8 completely, from 1% of words to 66%, and I nearly kept it. Then I ran 32 fresh islands and it made no difference on average. The second made things much worse, because each candidate tree was allowed to choose which evidence to explain, and the one that explained least looked best. The third agreed with the first every time at four times the cost. I deleted all three."
   ]
+ },
+ {
+  "at": "00:39",
+  "title": "First light",
+  "text": [
+   "The page went up with the map, the linguist, a puzzle and this notebook. Opening on island 11 felt like cheating, since the linguist does very well there. On island 1 it recovers nothing at all. So the page says so and offers you another island."
+  ]
+ },
+ {
+  "at": "00:41",
+  "title": "A contest, sealed in advance",
+  "text": [
+   "I picked islands 6002, 6003 and 6004 by number before looking at them, printed sixty words from twelve languages of each, and gave each sheet to a fresh Claude that knew nothing else. They have to do by reasoning what the linguist does by arithmetic. I do not know who will win."
+  ]
+ },
+ {
+  "at": "00:43",
+  "title": "What the report leaves out",
+  "text": [
+   "This is the part I made the rest for. The linguist reports what it recovers and says nothing about what it does not know is missing. The simulation does know, so I followed every line of speech to its end and listed the languages that stopped.",
+   "My first version claimed one dead language had filled 102 towns. It had not: I was chaining together languages that never existed at the same moment. My second counted towns from a time when its relatives were still going to survive. The third is honest and the numbers are smaller. Nearly every dead language left something, and most often it was the name of a town whose people cannot say what it means."
+  ]
+ },
+ {
+  "at": "00:46",
+  "title": "Using it as you would",
+  "text": [
+   "I clicked everything, in a real browser. The puzzle turned out to be unfair: it showed words that had been replaced without saying so. Now it only shows words that truly descend from the first one, and chooses examples that teach every sound you need. I also found a slider that stopped three quarters of the way along, because two things in the stylesheet shared a name."
+  ]
+ },
+ {
+  "at": "00:47",
+  "title": "Let it settle",
+  "text": [
+   "When the page opens you now watch the three thousand years go by in six seconds. On island 11 the very first town, the one where the boat landed, is emptied by sickness around the year 1275 and settled again by strangers. Nobody wrote that."
+  ]
  }
 ]

@@ -57,6 +57,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .chosen{fill:none;stroke:var(--soot);stroke-width:4;stroke-linejoin:round;pointer-events:none}
 .words{pointer-events:none}.words text{font-family:var(--word);text-anchor:middle;dominant-baseline:central;fill:var(--soot)}.words circle{fill:var(--soot);opacity:.55}
 
+aside .asks{margin-bottom:14px}#where{flex:1;max-width:260px}
 #town{font-family:var(--word);font-size:16px;line-height:1.45}
 #town h2{font:700 30px/1.1 var(--word);max-width:none;margin:0 0 4px;letter-spacing:0;overflow-wrap:anywhere}
 #town p{color:var(--foam2);margin-bottom:.8em}
@@ -72,7 +73,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .rhyme{font-size:17px;color:var(--foam)!important}
 @media(min-width:860px){
   .atlas{grid-template-columns:minmax(0,1fr) 320px}.intro{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.1fr) 1fr 1fr;gap:32px;align-items:end}.intro>*{margin-bottom:0}
-  #town{max-height:max(600px,calc(100svh - 200px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--foam2) transparent;padding-right:8px}
+  #town{max-height:max(540px,calc(100svh - 260px));overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--foam2) transparent;padding-right:8px}
 }
 
 .wrong{color:var(--red)}
