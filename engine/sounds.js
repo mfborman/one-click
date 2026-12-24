@@ -33,6 +33,7 @@ const isC = s => !!s && SEG[s] && SEG[s].c;
 
 const longestFirst = [...SEGS].sort((a, b) => b.length - a.length);
 export function tokenize(str) {
+  str = str.normalize('NFD'); // ã typed as one character is a plus a tilde
   const out = [];
   for (let i = 0; i < str.length;) {
     const s = longestFirst.find(x => str.startsWith(x, i));

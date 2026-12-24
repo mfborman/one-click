@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unattested</title>
+<meta name="claude:search" content="An interactive atlas of an invented island where one language splits into dozens over 3,000 years. Drag through the centuries, click a town to hear its words and read each word's life story, watch a simulated linguist reconstruct the lost first language, try reconstructing a word yourself, and read the notebook of how it was made. Cobalt sea, pastel dialect map, phonetic lettering.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Gentium+Plus:ital,wght@0,400;0,700;1,400&family=Noto+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="site/style.css">
+</head>
+<body>
+<header class="sea band">
+  <nav aria-label="Sections"><b>Unattested</b><a href="#linguist">The linguist</a><a href="#try">Your turn</a><a href="#findings">Findings</a><a href="#notebook">Notebook</a></nav>
+  <div class="atlas">
+    <div class="intro">
+      <h1>A language nobody wrote down</h1>
+      <p>When linguists write <span class="ipa">*wódr̥</span>, the asterisk means no one has ever heard it. It is a best guess at a word lost six thousand years ago, and nobody can go back and check.</p>
+      <p>So I made an island where you can. One boat lands with one language. Three thousand years later its towns can hardly understand each other, and every change on the way is on record.</p>
+    </div>
+    <div class="sheet">
+      <div class="asks"><label for="concept">What each town says for</label> <select id="concept"></select> <button id="island" type="button">Another island</button></div>
+      <svg id="map" role="img" aria-label="Map of the island. Each town is labelled with its own word."></svg>
+      <p id="loading">Settling the island…</p>
+      <div class="time">
+        <button id="play" type="button" aria-label="Play three thousand years">Play</button>
+        <div class="track"><input id="year" type="range" min="0" max="120" value="120" aria-label="Year"><div id="marks" aria-hidden="true"></div></div>
+        <output id="when" for="year"></output>
+      </div>
+      <p id="news" aria-live="off"></p>
+    </div>
+    <aside id="town" aria-label="The chosen town"></aside>
+  </div>
+</header>
+
+<main>
+<section id="linguist" class="band paper">
+  <div class="opening">
+  <h2>Now forget all that and guess it back</h2>
+  <div>
+  <p class="lead">A second program plays the linguist. It gets the wordlists of up to twelve living languages. It gets no map, no history and no answer. It decides which words are cousins, draws the family tree, works out each branch's sound changes, and runs them backwards to a starred form. Then we do what no linguist on Earth has been able to do, and look.</p>
+  <p id="study" class="status" role="status">The linguist is waiting for the island to be settled.</p>
+  </div>
+  <div><dl id="score"></dl>
+  <p id="kind" hidden>This is a kind island. There are others where the same linguist gets nothing exactly right. Press “Another island” at the top and see.</p></div>
+  </div>
+  <div id="verdict" hidden>
+    <div class="case">
+      <div id="answer"></div>
+      <div class="scroll"><div id="tree"></div></div>
+    </div>
+    <h3>Every word it recovered</h3>
+    <p>Sounds it got wrong are in <span class="wrong">red</span>, and a dash marks one it missed. Choose any word to see the evidence.</p>
+    <div id="wall"></div>
+    <div class="stone">
+      <div><h3>Put a stone in the ground</h3>
+      <p>Suppose that long ago somebody carved twenty words on a rock, and it survived. Pick a year and give the linguist that one extra page.</p></div>
+      <div class="carve"><label for="carved">Carved in the year <output id="carvedYear">250</output></label><input id="carved" type="range" min="100" max="2900" step="50" value="250"><button id="bury" type="button">Find the stone</button></div>
+      <div id="stoneSays" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="try" class="band blush">
+  <h2>Your turn with the asterisk</h2>
+  <div id="puzzle"><p class="status">Waiting for the island.</p></div>
+</section>
+
+<section id="findings" class="band paper"></section>
+
+<section id="notebook" class="band sea"></section>
+</main>
+<script type="module" src="site/app.js"></script>
+</body>
+</html>

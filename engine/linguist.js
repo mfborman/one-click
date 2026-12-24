@@ -112,7 +112,8 @@ function hang(links, L, [a, b], t) { // hold the tree up by a point on the edge 
 const edges = links => links.flatMap((m, a) => [...m.keys()].filter(b => b > a).map(b => [a, b]));
 // ... then find the top. Sounds change in one direction more than the other (p turns into f, f hardly ever into p),
 // so only from the right starting point do all the changes run downhill.
-function findRoot(links, L, columns, sets, craft) {
+const wordsFit = (tree, sets, craft) => sets.reduce((q, lab, c) => q + Math.log(oldest(tree, lab, craft.loss * craft.rate[c]).total), 0);
+function findRoot(links, L, columns, sets, craft) { // columns: matching sounds, as lined up on a rough tree
   const flat = new Map(), table = y => { y = Math.round(Math.max(50, y) / 50) * 50; let M = flat.get(y); if (!M) { M = new Float64Array(S * S); for (let k = 0; k < CTX; k++) craft.table(y, k).forEach((p, i) => { M[i] += p / CTX; }); flat.set(y, M); } return M; };
   const all = edges(links), spots = [0, .5, 1], score = all.map(() => spots.map(() => 0));
   for (const at of columns) {
@@ -129,9 +130,8 @@ function findRoot(links, L, columns, sets, craft) {
       spots.forEach((t, k) => { const u = A && through(table(y * t), A), v = B && through(table(y * (1 - t)), B); let s = 0; for (let x = 0; x < S; x++) s += craft.prior[x] * (u ? u[x] : 1) * (v ? v[x] : 1); score[e][k] += Math.log(s + 1e-300); });
     });
   }
-  let top = -Infinity, tree;
-  all.forEach((e, i) => spots.forEach((t, k) => { const T = hang(links, L, e, t), s = score[i][k] + sets.reduce((q, lab, c) => q + Math.log(oldest(T, lab, craft.loss * craft.rate[c]).total), 0); if (s > top) { top = s; tree = T; } }));
-  return tree;
+  const options = all.flatMap((e, i) => spots.map((t, k) => { const T = hang(links, L, e, t); return { T, s: score[i][k] + wordsFit(T, sets, craft) }; }));
+  return options.reduce((a, b) => b.s > a.s ? b : a).T;
 }
 
 // ---------------------------------------------------------------- step 3: which family of cousins is the original word?
@@ -202,6 +202,7 @@ function chosen(tree, labels, c, lists, craft) { // the likeliest original word'
 
 // Then: guess the ancestor, see which changes each branch must have made, trust the ones that keep happening, guess again.
 export function reconstruct(lists, craft, { rounds = 2, trust = 25, r = Math.random, sets, tree, onStep } = {}) {
+  if (lists.length === 1) lists = [lists[0], lists[0]]; // a lone witness has only itself to agree with
   lists = lists.map(l => l.map(f => f && ids(f)));
   sets ??= cousins(lists, r);
   const n = lists[0].length, branches = [];

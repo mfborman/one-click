@@ -162,7 +162,7 @@ export function createWorld(seed, { years = 3000, laws = 1, words = 1, upheaval 
   function newLaw(cell) {
     const lex = state[cell.id].lex, before = clashes(lex);
     for (let tries = 0; tries < 8; tries++) {
-      const m = { k: 'law', law: r.weighted(lawIds, lawWeights), y: year, from: cell.id, seen: new Map() };
+      const m = { k: 'law', id: marks.length, law: r.weighted(lawIds, lawWeights), y: year, from: cell.id, seen: new Map() };
       const { out, hit } = applyLaw(m, lex);
       if (hit < 5 || clashes(out) > before + 6) continue; // too rare to notice, or too many words would fall together
       mark(m); carry(cell, m, out);
