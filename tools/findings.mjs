@@ -52,15 +52,19 @@ const lab = {
       const f = study(lists, seed).map(x => x.form); return [grade(f, w.proto, c => carved.has(c)), grade(f, w.proto, c => !carved.has(c))];
     });
   },
+  confidence(seed) { // does it know when an island has beaten it? [words exactly right, words it expected to have right]
+    const w = createWorld(seed), R = study(forms(survivors(w, 12)), seed);
+    return [grade(R.map(x => x.form), w.proto)[0], mean(R.map(x => x.sure * x.columns.reduce((s, q) => s * q.sure, 1)))];
+  },
   silence(seed) { // what do dead languages leave?
     return silenced(createWorld(seed)).map(d => [d.words.length, d.names.length, d.height, +d.plague]);
   },
   upheaval(seed) { return UPHEAVAL.map(u => { const w = createWorld(seed, { upheaval: u }), F = forms(survivors(w, 12)); return { me: grade(study(F, seed).map(x => x.form), w.proto), best: best(F, w.proto), langs: languages(w).length }; }); },
 };
 const jobs = Object.keys(lab).filter(k => !only.length || only.includes(k)).flatMap(k => Array.from({ length: worlds }, (_, i) => [k, FIRST + i]));
+const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
 const raw = await pool(import.meta.url, jobs, ([k, seed]) => lab[k](seed));
 const of = k => raw.filter((_, i) => jobs[i][0] === k);
-const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
 const stat = xs => { const m = mean(xs), sd = Math.sqrt(mean(xs.map(x => (x - m) ** 2)) * xs.length / (xs.length - 1)); return [+m.toFixed(4), +(1.96 * sd / Math.sqrt(xs.length)).toFixed(4)]; }; // mean, half-width of the 95% interval
 const pairs = xs => ({ exact: stat(xs.map(x => x[0])), sounds: stat(xs.map(x => x[1])) });
 const C = of('count'), D = of('depth'), T = of('stone'), U = of('upheaval'), Q = of('silence'), words = C.flatMap(c => c.words), place = C.flatMap(c => c.place);
@@ -80,6 +84,7 @@ const report = {
   }),
   stone: () => ({ stone: STONES.map((y, i) => ({ year: y, on: pairs(T.map(t => t[i][0])), off: pairs(T.map(t => t[i][1])), gainOn: stat(T.map(t => t[i][0][1] - t[0][0][1])), gainOff: stat(T.map(t => t[i][1][1] - t[0][1][1])) })) }),
   upheaval: () => ({ upheaval: UPHEAVAL.map((u, i) => ({ wars: u, me: pairs(U.map(x => x[i].me)), best: pairs(U.map(x => x[i].best)), langs: stat(U.map(x => x[i].langs)) })) }),
+  confidence: () => ({ confidence: of('confidence').map(x => x.map(v => +v.toFixed(3))).sort((a, b) => a[0] - b[0]) }),
   silence: () => { const all = Q.flat(), part = f => +(all.filter(f).length / all.length).toFixed(4); return { silence: { perIsland: stat(Q.map(q => q.length)), languages: all.length, nothing: part(d => !d[0] && !d[1]), namesOnly: part(d => !d[0] && d[1]), named: part(d => d[1]), plagueNothing: +(all.filter(d => d[3] && !d[0] && !d[1]).length / Math.max(1, all.filter(d => d[3]).length)).toFixed(4) } }; },
 };
 const out = { ...(only.length ? JSON.parse(readFileSync(file)) : {}), worlds, first: FIRST, ...Object.assign({}, ...[...new Set(jobs.map(j => j[0]))].map(k => report[k]())) };
